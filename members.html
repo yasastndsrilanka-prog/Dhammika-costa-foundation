@@ -1,0 +1,1162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Manage Members - Dhammika Costa Foundation</title>
+    <link rel="icon" type="image/png" href="/assets/logo/favicon.png">
+    <link rel="apple-touch-icon" href="/assets/logo/favicon.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Yaldevi:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; }
+        .nav-active { background-color: #2563eb; color: white; border-radius: 0.5rem; box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.3); }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        .db-tab-active { border-bottom: 2px solid #2563eb; color: #2563eb; font-weight: 600; background-color: white;}
+        .modal-enter { animation: fadeIn 0.3s ease-out forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+        
+        @media print {
+            html, body, #app-body, main { background: white !important; height: auto !important; min-height: 0 !important; width: 100% !important; overflow: visible !important; position: static !important; margin: 0 !important; padding: 0 !important; }
+            #sidebar, header, #db-tabs, #sidebar-overlay, .no-print, .non-print-wrapper { display: none !important; }
+            #modal-view-member, #modal-view-member > div, #modal-view-member .overflow-y-auto { display: block !important; position: static !important; width: 100% !important; max-width: none !important; height: auto !important; max-height: none !important; overflow: visible !important; transform: none !important; margin: 0 !important; padding: 0 !important; box-shadow: none !important; border: none !important; background: white !important; }
+            
+            #member-form-print-area { display: block !important; width: 100% !important; max-width: none !important; border: none !important; box-shadow: none !important; margin: 0 !important; padding: 0 !important; font-family: 'Yaldevi', sans-serif !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+            
+            /* Increased Left Margin for Hole Punching (20mm left) */
+            @page { margin: 10mm 10mm 10mm 20mm; size: A4 portrait; }
+            
+            .avoid-break { page-break-inside: avoid !important; break-inside: avoid !important; }
+            table { page-break-inside: auto; width: 100% !important; border-collapse: collapse; }
+            tr { page-break-inside: avoid; page-break-after: auto; }
+            td, th { padding: 4px 6px !important; color: black !important; } /* Force Black text for print */
+            thead { display: table-header-group; }
+        }
+        
+        /* Fixed layout for perfect vertical alignment of colons and data */
+        .info-grid { display: grid; grid-template-columns: 140px 10px 1fr; align-items: center; gap: 4px; margin-bottom: 6px; }
+        .info-grid-short { display: grid; grid-template-columns: 85px 10px 1fr; align-items: center; gap: 4px; margin-bottom: 6px; }
+        .info-label { font-weight: 600; color: #4b5563; }
+        .info-colon { font-weight: 600; color: #4b5563; text-align: center; }
+        .info-value { font-weight: 700; color: #111827; font-size: 14px; }
+        .info-value-eng { font-family: 'Inter', sans-serif; font-weight: 700; font-size: 13px; color: #111827; }
+        
+        /* Highlight Classes for Status */
+        .highlight-green { background-color: #dcfce7 !important; } /* Light Green */
+        .highlight-red { background-color: #fee2e2 !important; } /* Light Red */
+    </style>
+</head>
+<body class="flex h-screen overflow-hidden bg-slate-100 hidden" id="app-body">
+
+    <!-- Mobile Sidebar Overlay -->
+    <div id="sidebar-overlay" class="fixed inset-0 bg-slate-900 bg-opacity-50 z-40 hidden md:hidden backdrop-blur-sm" onclick="window.toggleSidebar()"></div>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="fixed inset-y-0 left-0 w-64 bg-[#070e1c] text-slate-300 flex flex-col transition-transform duration-300 z-50 transform -translate-x-full md:relative md:translate-x-0 shrink-0 shadow-2xl border-r border-slate-800">
+        <div class="p-5 text-center border-b border-slate-800/80 flex justify-between items-center md:block bg-[#050912]">
+            <div class="w-full flex flex-col items-center justify-center">
+                <img src="/assets/logo/logo.png" alt="DCF Logo" class="w-full max-w-[160px] h-auto object-contain px-2">
+            </div>
+            <button class="md:hidden text-slate-400 hover:text-white absolute right-4 top-4" onclick="window.toggleSidebar()"><i class="fas fa-times text-xl"></i></button>
+        </div>
+        
+        <div class="p-4 border-b border-slate-800/80 flex items-center space-x-3 bg-slate-900/30">
+            <div class="w-10 h-10 bg-blue-600 text-white rounded-full flex items-center justify-center font-bold shadow-inner text-sm shrink-0" id="user-avatar">U</div>
+            <div class="flex-1 overflow-hidden">
+                <p class="text-sm font-bold truncate text-slate-100" id="user-name-display">User</p>
+                <p class="text-[10px] text-blue-400 truncate font-medium flex items-center"><i class="fas fa-circle text-[6px] mr-1 text-emerald-400"></i> <span id="logged-branch-display">Branch</span></p>
+            </div>
+            <button onclick="window.handleLogout()" class="text-slate-500 hover:text-red-400 transition p-2 rounded-lg shrink-0" title="Logout"><i class="fas fa-power-off"></i></button>
+        </div>
+
+        <nav class="flex-1 p-4 space-y-1.5 overflow-y-auto" id="nav-menu"></nav>
+        
+        <div class="p-4 bg-[#050912] text-[10px] text-center flex flex-col space-y-2 border-t border-slate-800/80 shrink-0">
+            <div class="flex justify-between items-center text-slate-400 px-2">
+                <span class="flex items-center"><i class="fas fa-wifi text-[8px] mr-1 text-emerald-400"></i> Connected</span>
+                <span id="idle-timer-display" class="flex items-center"><i class="fas fa-clock mr-1"></i> 10m</span>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 flex flex-col h-screen overflow-hidden relative bg-[#f4f7fb]">
+        <header class="bg-white shadow-sm p-4 md:px-6 flex justify-between items-center z-10 shrink-0 border-b border-slate-200">
+            <div class="flex items-center">
+                <button class="md:hidden text-slate-500 hover:text-blue-600 mr-4 transition" onclick="window.toggleSidebar()"><i class="fas fa-bars text-xl"></i></button>
+                <h2 class="text-xl font-bold text-slate-800 tracking-tight">Database Management</h2>
+            </div>
+            <div class="flex items-center space-x-3">
+                <span class="text-xs md:text-sm font-medium text-blue-700 bg-blue-50 py-1.5 px-4 rounded-full border border-blue-100 shadow-sm" id="current-date"></span>
+            </div>
+        </header>
+
+        <div class="flex-1 overflow-y-auto p-4 md:p-6 relative scroll-smooth non-print-wrapper">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden mb-10 max-w-6xl mx-auto">
+                
+                <div class="flex border-b border-slate-200 bg-slate-50 flex-wrap" id="db-tabs">
+                    <a href="members.html" class="db-tab-active flex-1 py-3.5 text-center text-sm font-semibold transition text-blue-600 whitespace-nowrap px-4 outline-none border-r border-slate-200 shadow-sm">Manage Members</a>
+                    <a href="branches.html" class="flex-1 py-3.5 text-center text-sm font-semibold transition text-slate-600 hover:bg-slate-100 whitespace-nowrap px-4 outline-none border-r border-slate-200">Manage Branches</a>
+                    <a href="groups.html" class="flex-1 py-3.5 text-center text-sm font-semibold transition text-slate-600 hover:bg-slate-100 whitespace-nowrap px-4 outline-none">Manage Groups</a>
+                </div>
+
+                <div class="p-4 md:p-6 bg-white">
+                    <div id="db-sec-members" class="space-y-4">
+                        <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
+                            <h4 class="font-bold text-slate-800 flex items-center text-base md:text-lg">
+                                Members List <span class="mx-2 text-slate-300">|</span> <span id="db-branch-context" class="text-blue-600 text-sm md:text-base"></span> 
+                                <span id="db-member-count" class="ml-3 text-[10px] bg-blue-100 text-blue-800 px-2.5 py-0.5 rounded-full font-bold">0 shown</span>
+                            </h4>
+                            <div class="flex space-x-2 w-full md:w-auto">
+                                <button onclick="window.resetMemberFilters()" class="text-xs text-slate-500 hover:text-blue-600 font-medium px-3 py-2 transition flex items-center bg-slate-50 rounded-xl border border-slate-200 flex-1 md:flex-none justify-center"><i class="fas fa-rotate-left mr-1.5"></i>Reset Filters</button>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-200 shadow-sm">
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wide mb-1.5">Search Name / Mem No / NIC</label>
+                                <div class="relative">
+                                    <i class="fas fa-search absolute left-3.5 top-3 text-slate-400 text-xs"></i>
+                                    <input type="text" id="filter-mem-search" placeholder="Type here..." oninput="window.renderDatabase(true)" class="w-full border border-slate-300 rounded-xl pl-9 pr-3 py-2 text-sm focus:ring-1 focus:ring-blue-500 outline-none bg-white shadow-sm">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wide mb-1.5">Branch Filter</label>
+                                <select id="filter-mem-branch" onchange="window.onMemberBranchFilterChange()" class="w-full border border-slate-300 rounded-xl p-2 text-sm focus:ring-1 focus:ring-blue-500 outline-none bg-white shadow-sm font-medium text-slate-700">
+                                    <option value="ALL">All Branches</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wide mb-1.5">Group Filter</label>
+                                <select id="filter-mem-group" onchange="window.renderDatabase(true)" class="w-full border border-slate-300 rounded-xl p-2 text-sm focus:ring-1 focus:ring-blue-500 outline-none bg-white shadow-sm font-medium text-slate-700">
+                                    <option value="ALL">All Groups</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wide mb-1.5">Status Filter</label>
+                                <select id="filter-mem-status" onchange="window.renderDatabase(true)" class="w-full border border-slate-300 rounded-xl p-2 text-sm focus:ring-1 focus:ring-blue-500 outline-none bg-white shadow-sm font-medium text-slate-700">
+                                    <option value="ALL">All Statuses</option>
+                                    <option value="Active">Active Only</option>
+                                    <option value="Temporary Deactive">Temporary Deactive Only</option>
+                                    <option value="Permanently Deactivate">Permanently Deactivate Only</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="border border-slate-200 rounded-2xl shadow-sm bg-white flex flex-col max-h-[70vh]">
+                            <div class="overflow-x-auto overflow-y-auto flex-1 custom-scroll">
+                                <table class="w-full min-w-[900px] text-sm text-left text-slate-600">
+                                    <thead class="text-xs text-slate-500 uppercase bg-slate-100 border-b border-slate-200 sticky top-0 z-10">
+                                        <tr><th class="px-4 py-3 font-semibold">Mem. No</th><th class="px-4 py-3 font-semibold">Name & Type</th><th class="px-4 py-3 font-semibold">NIC & Phone</th><th class="px-4 py-3 font-semibold">Branch & Group</th><th class="px-4 py-3 text-center font-semibold">Status</th><th class="px-4 py-3 text-center font-semibold">Actions</th></tr>
+                                    </thead>
+                                    <tbody id="db-table-members" class="divide-y divide-slate-100"></tbody>
+                                </table>
+                            </div>
+                            <div class="flex justify-between items-center p-4 border-t border-slate-200 bg-slate-50 rounded-b-2xl">
+                                <span class="text-sm text-slate-500 font-medium" id="db-mem-page-info">Showing 0 to 0 of 0</span>
+                                <div class="flex space-x-2">
+                                    <button onclick="window.prevDbMemPage()" id="db-mem-prev-btn" class="px-4 py-2 border border-slate-300 rounded-xl hover:bg-slate-100 disabled:opacity-50 text-sm font-medium transition disabled:cursor-not-allowed">Previous</button>
+                                    <button onclick="window.nextDbMemPage()" id="db-mem-next-btn" class="px-4 py-2 border border-slate-300 rounded-xl hover:bg-slate-100 disabled:opacity-50 text-sm font-medium transition disabled:cursor-not-allowed">Next</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="h-10 w-full"></div>
+        </div>
+    </main>
+
+    <!-- View Member Form Modal (Native Print Form) -->
+    <div id="modal-view-member" class="fixed inset-0 bg-slate-900 bg-opacity-80 backdrop-blur-sm z-[120] hidden items-center justify-center p-4 md:p-8">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[95vh] flex flex-col modal-enter overflow-hidden relative">
+            
+            <div class="p-4 border-b border-slate-200 flex flex-wrap justify-between items-center bg-slate-50 shrink-0 no-print z-50 gap-3">
+                <h3 class="font-bold text-slate-800 whitespace-nowrap"><i class="fas fa-id-card text-blue-600 mr-2 bg-blue-100 p-1.5 rounded-lg"></i> Member Application Document</h3>
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="window.downloadMemberPDF()" class="bg-slate-800 hover:bg-slate-900 text-white px-5 py-2.5 rounded-xl text-sm font-semibold shadow shadow-slate-500/30 transition flex items-center" title="Print or Save to PDF natively">
+                        <i class="fas fa-print mr-2"></i> Print & Save PDF
+                    </button>
+                    <button onclick="window.closeModal('modal-view-member')" class="text-slate-400 hover:text-red-500 hover:bg-red-50 p-2 rounded-xl transition">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <div class="p-4 md:p-8 overflow-y-auto flex-1 scroll-smooth bg-slate-100 flex justify-center custom-scroll">
+                
+                <!-- Print Container -->
+                <div id="member-form-print-area" class="bg-white p-6 md:p-10 shadow-sm w-full max-w-3xl text-black relative rounded-xl border border-slate-300 mx-auto" style="font-family: 'Yaldevi', sans-serif;">
+                    
+                    <div class="text-center pt-2 pb-4 mb-4 avoid-break border-b-2 border-gray-800">
+                        <h1 class="text-[22px] font-bold uppercase tracking-wider text-black leading-tight">ධම්මික කොස්තා පදනම</h1>
+                        <h2 class="text-[16px] font-bold text-black mt-1">නිල සාමාජික අයදුම්පත</h2>
+                    </div>
+                    
+                    <div class="flex justify-between items-end mb-4 avoid-break text-[13px] font-bold text-black">
+                        <div class="text-left">
+                            සාමාජික අංකය: <span id="v-mno" class="info-value-eng text-black ml-1"></span>
+                        </div>
+                        <div class="text-right">
+                            ශාඛාව: <span id="v-branch" class="info-value-eng ml-1 mr-3"></span> | 
+                            කණ්ඩායම: <span id="v-group" class="info-value-eng ml-1"></span>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3 avoid-break text-[13px] text-black">
+                        
+                        <div class="info-grid avoid-break">
+                            <div class="info-label text-black">සාමාජිකයාගේ නම</div>
+                            <div class="info-colon text-black">:</div>
+                            <div class="info-value text-black" id="v-name"></div>
+                        </div>
+                        
+                        <div class="grid grid-cols-2 gap-2 mt-0.5">
+                            <div class="info-grid avoid-break">
+                                <div class="info-label text-black">ජා.හැ.ප අංකය</div>
+                                <div class="info-colon text-black">:</div>
+                                <div class="info-value-eng text-black" id="v-nic"></div>
+                            </div>
+                            <div class="info-grid-short avoid-break">
+                                <div class="info-label text-black">උපන් දිනය</div>
+                                <div class="info-colon text-black">:</div>
+                                <div class="info-value-eng text-black" id="v-dob"></div>
+                            </div>
+                        </div>
+                        
+                        <div class="info-grid avoid-break mt-0.5">
+                            <div class="info-label text-black">දුරකථන අංකය</div>
+                            <div class="info-colon text-black">:</div>
+                            <div class="info-value-eng text-black" id="v-phone"></div>
+                        </div>
+
+                        <div class="info-grid avoid-break items-start mt-0.5">
+                            <div class="info-label text-black">ස්ථිර ලිපිනය</div>
+                            <div class="info-colon text-black">:</div>
+                            <div class="info-value text-black" id="v-address"></div>
+                        </div>
+                        
+                        <!-- Solid Light Separator -->
+                        <div class="border-b border-gray-300 my-3"></div>
+
+                        <div class="info-grid avoid-break">
+                            <div class="info-label text-black">ගෘහ මූලිකයාගේ නම</div>
+                            <div class="info-colon text-black">:</div>
+                            <div class="info-value text-black" id="v-chief-name"></div>
+                        </div>
+                        
+                        <div class="grid grid-cols-2 gap-2 mt-0.5">
+                            <div class="info-grid avoid-break">
+                                <div class="info-label text-black">ඥාතිත්වය</div>
+                                <div class="info-colon text-black">:</div>
+                                <div class="info-value text-black" id="v-chief-rel"></div>
+                            </div>
+                            <div class="info-grid-short avoid-break">
+                                <div class="info-label text-black">දුරකථන අංකය</div>
+                                <div class="info-colon text-black">:</div>
+                                <div class="info-value-eng text-black" id="v-chief-phone"></div>
+                            </div>
+                        </div>
+                        
+                        <!-- Solid Light Separator -->
+                        <div class="border-b border-gray-300 my-3"></div>
+
+                        <div class="info-grid avoid-break">
+                            <div class="info-label text-black">පසු උරුමක්කරුගේ නම</div>
+                            <div class="info-colon text-black">:</div>
+                            <div class="info-value text-black" id="v-nomi-name"></div>
+                        </div>
+                        
+                        <div class="grid grid-cols-2 gap-2 mt-0.5">
+                            <div class="info-grid avoid-break">
+                                <div class="info-label text-black">ජා.හැ.ප අංකය</div>
+                                <div class="info-colon text-black">:</div>
+                                <div class="info-value-eng text-black" id="v-nomi-nic"></div>
+                            </div>
+                            <div class="info-grid-short avoid-break">
+                                <div class="info-label text-black">ඥාතිත්වය</div>
+                                <div class="info-colon text-black">:</div>
+                                <div class="info-value text-black" id="v-nomi-rel"></div>
+                            </div>
+                        </div>
+                        
+                        <div class="info-grid avoid-break mt-0.5">
+                            <div class="info-label text-black">දුරකථන අංකය</div>
+                            <div class="info-colon text-black">:</div>
+                            <div class="info-value-eng text-black" id="v-nomi-phone"></div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3 mt-4">
+                        <div class="font-bold text-black text-[14px] mb-1.5 avoid-break">ප්‍රතිලාභ ලබන්නන්ගේ විස්තර</div>
+                        <div class="avoid-break">
+                            <table class="w-full text-[12px] text-left border-collapse border border-gray-400">
+                                <thead>
+                                    <tr class="bg-gray-100 font-bold text-black">
+                                        <th class="border border-gray-400 px-2 py-1 w-8 text-center font-sans">#</th>
+                                        <th class="border border-gray-400 px-2 py-1">නම</th>
+                                        <th class="border border-gray-400 px-2 py-1">ඥාතීත්වය</th>
+                                        <th class="border border-gray-400 px-2 py-1 text-center">ජා.හැ.ප අංකය</th>
+                                        <th class="border border-gray-400 px-2 py-1 text-center">උපන් දිනය</th>
+                                        <th class="border border-gray-400 px-2 py-1 text-center">තත්ත්වය</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="v-beneficiaries"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="mb-4 avoid-break mt-2">
+                        <div class="font-bold text-black text-[11px] mb-1">එකතු කරගත් ලිපි ලේඛන:</div>
+                        <div class="flex flex-wrap gap-x-4 gap-y-1 text-[10px] font-medium text-black">
+                            <div class="flex items-center"><i class="far fa-square text-[11px] mr-1" id="v-doc-chief-bc"></i> ගෘහ මූලිකයාගෙ උප්පැන්නය</div>
+                            <div class="flex items-center"><i class="far fa-square text-[11px] mr-1" id="v-doc-chief-nic"></i> ගෘහ මූලිකයාගේ හැදුනුම්පත</div>
+                            <div class="flex items-center"><i class="far fa-square text-[11px] mr-1" id="v-doc-spouse-bc"></i> කලත්‍රයාගෙ උප්පැන්නය</div>
+                            <div class="flex items-center"><i class="far fa-square text-[11px] mr-1" id="v-doc-spouse-nic"></i> කලත්‍රයාගෙ හැදුනුම්පත</div>
+                            <div class="flex items-center"><i class="far fa-square text-[11px] mr-1" id="v-doc-mc"></i> විවාහ සහතිකය</div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-4 mb-8 avoid-break text-[12px] text-black text-justify leading-snug font-medium">
+                        ඉහත සඳහන් තොරතුරු මා දන්නා තරමින් සත්‍ය හා නිවැරදි බවට ප්‍රකාශ කරමි. එමෙන්ම ධම්මික කොස්තා පදනමේ ව්‍යවස්ථාවට අනුකූලව කටයුතු කිරීමටත් බහුතර මතයට එකඟ වීමටත් කාරුණික වන අතර එසේ නොකරන්නෙ නම් ධම්මික කොස්තා පදනම විසින් ගන්නා ඕනෑම තීරණයකට එකඟ වන බවට මෙයින් සහතික වෙමි.
+                    </div>
+                    
+                    <div class="flex justify-between items-end px-2 avoid-break mt-12 font-bold text-[13px] text-black">
+                        <div class="text-left w-1/2">
+                            <p>සාමාජික ලියාපදිංචි දිනය: <span id="v-regdate2" class="font-normal font-sans ml-1"></span></p>
+                        </div>
+                        <div class="text-center w-1/3">
+                            <div class="border-t border-gray-800 mb-1"></div>
+                            <p>සාමාජිකයාගේ අත්සන</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Member Modal -->
+    <div id="modal-edit-member" class="fixed inset-0 bg-slate-900 bg-opacity-75 backdrop-blur-sm z-[110] hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-5xl max-h-[95vh] flex flex-col modal-enter overflow-hidden">
+            <div class="p-4 border-b border-slate-200 flex justify-between items-center bg-slate-50 shrink-0"><h3 class="font-bold text-slate-800"><i class="fas fa-user-edit text-blue-600 mr-2 bg-blue-100 p-1.5 rounded-xl"></i> Edit Member Data</h3><button onclick="window.closeModal('modal-edit-member')" class="text-slate-400 hover:text-red-500 hover:bg-red-50 p-2 rounded transition"><i class="fas fa-times text-xl"></i></button></div>
+            <div class="p-6 overflow-y-auto flex-1 scroll-smooth bg-white custom-scroll">
+                <form id="form-edit-member" onsubmit="window.submitEditMember(event)" class="space-y-6">
+                    <input type="hidden" id="edit-original-mno">
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div><label class="block text-xs font-semibold text-slate-600 mb-1">Mem No <span class="text-red-500">*</span></label><input type="text" id="edit-m-no" required class="w-full border border-slate-300 rounded-xl p-2.5 text-sm focus:ring-1 focus:ring-blue-500 outline-none"></div>
+                        <div class="md:col-span-2"><label class="block text-xs font-semibold text-slate-600 mb-1">Full Name <span class="text-red-500">*</span></label><input type="text" id="edit-m-name" required class="w-full border border-slate-300 rounded-xl p-2.5 text-sm focus:ring-1 focus:ring-blue-500 outline-none"></div>
+                        <div><label class="block text-xs font-semibold text-slate-600 mb-1">Branch <span class="text-red-500">*</span></label><select id="edit-m-branch" required onchange="window.updateEditGroups()" class="w-full border border-slate-300 rounded-xl p-2.5 text-sm bg-slate-50 outline-none"></select></div>
+                        <div><label class="block text-xs font-semibold text-slate-600 mb-1">Group <span class="text-red-500">*</span></label><select id="edit-m-group" required class="w-full border border-slate-300 rounded-xl p-2.5 text-sm bg-slate-50 outline-none"></select></div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Member Type <span class="text-red-500">*</span></label>
+                            <select id="edit-m-type" required class="w-full border border-slate-300 rounded-xl p-2.5 text-sm focus:ring-1 focus:ring-blue-500 outline-none">
+                                <option value="Permanent">Permanent Member</option>
+                                <option value="Temporary">Temporary Member</option>
+                            </select>
+                        </div>
+                        <div><label class="block text-xs font-semibold text-slate-600 mb-1">Register Date <span class="text-red-500">*</span></label><input type="date" id="edit-m-regdate" required class="w-full border border-slate-300 rounded-xl p-2.5 text-sm focus:ring-1 focus:ring-blue-500 outline-none"></div>
+                        
+                        <div><label class="block text-xs font-semibold text-slate-600 mb-1">NIC <span class="text-red-500">*</span></label><input type="text" id="edit-m-nic" required class="w-full border border-slate-300 rounded-xl p-2.5 text-sm focus:ring-1 focus:ring-blue-500 outline-none"></div>
+                        <div><label class="block text-xs font-semibold text-slate-600 mb-1">Phone <span class="text-red-500">*</span></label><input type="text" id="edit-m-phone" required class="w-full border border-slate-300 rounded-xl p-2.5 text-sm focus:ring-1 focus:ring-blue-500 outline-none"></div>
+                        <div><label class="block text-xs font-semibold text-slate-600 mb-1">DOB <span class="text-red-500">*</span></label><input type="date" id="edit-m-dob" required class="w-full border border-slate-300 rounded-xl p-2.5 text-sm focus:ring-1 focus:ring-blue-500 outline-none"></div>
+                        <div class="md:col-span-3"><label class="block text-xs font-semibold text-slate-600 mb-1">Address <span class="text-red-500">*</span></label><input type="text" id="edit-m-address" required class="w-full border border-slate-300 rounded-xl p-2.5 text-sm focus:ring-1 focus:ring-blue-500 outline-none"></div>
+                        
+                        <div class="col-span-full border-t border-slate-100 pt-3 mt-1"><h5 class="font-bold text-xs text-blue-700 uppercase tracking-wide">Chief Householder</h5></div>
+                        <div class="md:col-span-2"><label class="block text-xs font-semibold text-slate-600 mb-1">Chief Name</label><input type="text" id="edit-m-chief-name" class="w-full border border-slate-300 rounded-xl p-2.5 text-sm focus:ring-1 focus:ring-blue-500 outline-none"></div>
+                        <div><label class="block text-xs font-semibold text-slate-600 mb-1">Relation</label><select id="edit-m-chief-rel" class="w-full border border-slate-300 rounded-xl p-2.5 text-sm focus:ring-1 focus:ring-blue-500 outline-none cursor-pointer"></select></div>
+                        <div><label class="block text-xs font-semibold text-slate-600 mb-1">Phone</label><input type="text" id="edit-m-chief-phone" class="w-full border border-slate-300 rounded-xl p-2.5 text-sm focus:ring-1 focus:ring-blue-500 outline-none"></div>
+                        
+                        <div class="col-span-full border-t border-slate-100 pt-3 mt-1"><h5 class="font-bold text-xs text-blue-700 uppercase tracking-wide">Nominee</h5></div>
+                        <div class="md:col-span-2"><label class="block text-xs font-semibold text-slate-600 mb-1">Nominee Name</label><input type="text" id="edit-m-nomi-name" class="w-full border border-slate-300 rounded-xl p-2.5 text-sm focus:ring-1 focus:ring-blue-500 outline-none"></div>
+                        <div><label class="block text-xs font-semibold text-slate-600 mb-1">Relation</label><select id="edit-m-nomi-rel" class="w-full border border-slate-300 rounded-xl p-2.5 text-sm focus:ring-1 focus:ring-blue-500 outline-none cursor-pointer"></select></div>
+                        <div><label class="block text-xs font-semibold text-slate-600 mb-1">NIC</label><input type="text" id="edit-m-nomi-nic" class="w-full border border-slate-300 rounded-xl p-2.5 text-sm focus:ring-1 focus:ring-blue-500 outline-none"></div>
+                        <div><label class="block text-xs font-semibold text-slate-600 mb-1">Phone</label><input type="text" id="edit-m-nomi-phone" class="w-full border border-slate-300 rounded-xl p-2.5 text-sm focus:ring-1 focus:ring-blue-500 outline-none"></div>
+                    </div>
+
+                    <div class="border-t border-slate-100 pt-4">
+                        <div class="flex justify-between items-center mb-3">
+                            <h4 class="text-sm font-bold text-blue-800 uppercase tracking-wide flex items-center"><i class="fas fa-users-rays mr-2"></i> Edit Beneficiaries (ප්‍රතිලාභ ලබන්නන්)</h4>
+                            <button type="button" onclick="window.addEditBeneficiaryRow()" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-1.5 px-3 rounded-lg border border-slate-300 transition-colors shadow-sm">
+                                <i class="fas fa-plus mr-1"></i> Add More Rows
+                            </button>
+                        </div>
+                        <div class="overflow-x-auto border border-slate-200 rounded-xl shadow-sm">
+                            <table class="w-full text-sm text-left text-slate-600 min-w-[900px]">
+                                <thead class="text-xs text-slate-500 uppercase bg-slate-50 border-b border-slate-200">
+                                    <tr>
+                                        <th class="px-3 py-2 font-semibold w-12 text-center">#</th>
+                                        <th class="px-3 py-2 font-semibold">Name (නම)</th>
+                                        <th class="px-3 py-2 font-semibold w-48">Relation (ඥාතීත්වය)</th>
+                                        <th class="px-3 py-2 font-semibold w-36">NIC</th>
+                                        <th class="px-3 py-2 font-semibold w-36">DOB</th>
+                                        <th class="px-3 py-2 font-semibold w-44">Status</th>
+                                        <th class="px-2 py-2 w-10 text-center">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="edit-beneficiary-table-body" class="divide-y divide-slate-100 bg-white"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="border-t border-slate-100 pt-4">
+                        <h4 class="text-sm font-bold text-blue-800 mb-3 uppercase tracking-wide flex items-center"><i class="fas fa-file-circle-check mr-2"></i> Collected Documents (ලිපි ලේඛන)</h4>
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
+                            <label class="flex items-center space-x-2 cursor-pointer"><input type="checkbox" id="edit-doc-chief-bc" class="w-4 h-4 text-blue-600"><span class="text-sm font-medium">ගෘහ මූලිකයාගෙ උප්පැන්නය</span></label>
+                            <label class="flex items-center space-x-2 cursor-pointer"><input type="checkbox" id="edit-doc-chief-nic" class="w-4 h-4 text-blue-600"><span class="text-sm font-medium">ගෘහ මූලිකයාගේ හැදුනුම්පත</span></label>
+                            <label class="flex items-center space-x-2 cursor-pointer"><input type="checkbox" id="edit-doc-spouse-bc" class="w-4 h-4 text-blue-600"><span class="text-sm font-medium">කලත්‍රයාගෙ උප්පැන්නය</span></label>
+                            <label class="flex items-center space-x-2 cursor-pointer"><input type="checkbox" id="edit-doc-spouse-nic" class="w-4 h-4 text-blue-600"><span class="text-sm font-medium">කලත්‍රයාගෙ හැදුනුම්පත</span></label>
+                            <label class="flex items-center space-x-2 cursor-pointer"><input type="checkbox" id="edit-doc-mc" class="w-4 h-4 text-blue-600"><span class="text-sm font-medium">විවාහ සහතිකය</span></label>
+                        </div>
+                    </div>
+                    
+                    <div class="border-t border-slate-100 pt-4 mt-4">
+                        <h4 class="text-sm font-bold text-indigo-800 mb-2 uppercase tracking-wide flex items-center"><i class="fas fa-user-cog mr-2"></i> Personal Settings (පෞද්ගලික සැකසුම්)</h4>
+                        <div class="bg-indigo-50 border border-indigo-100 p-4 rounded-xl shadow-sm">
+                            <div class="text-[11px] text-indigo-700 font-medium mb-3 flex items-start">
+                                <i class="fas fa-info-circle mt-0.5 mr-1.5"></i> Set a custom Personal Loan Interest Rate for this specific member. This overrides the default Branch Rate ONLY within the selected date range. Outside this range, the default Branch Rate applies automatically.
+                            </div>
+                            
+                            <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Branch Base Rate <span id="base-rate-year"></span></label>
+                                    <input type="text" id="edit-base-rate" readonly class="w-full border border-slate-300 bg-slate-100 rounded-lg p-2.5 text-sm outline-none font-bold text-slate-500 cursor-not-allowed">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-indigo-700 mb-1">Personal Custom Rate (%)</label>
+                                    <input type="number" id="edit-personal-rate" placeholder="e.g. 10.5" min="0" step="0.01" class="w-full border border-indigo-300 rounded-lg p-2.5 text-sm focus:ring-1 focus:ring-indigo-500 outline-none font-bold text-indigo-900 bg-white">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-indigo-700 mb-1">Valid From</label>
+                                    <input type="date" id="edit-personal-rate-from" class="w-full border border-indigo-300 rounded-lg p-2.5 text-sm focus:ring-1 focus:ring-indigo-500 outline-none bg-white">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-indigo-700 mb-1">Valid To</label>
+                                    <input type="date" id="edit-personal-rate-to" class="w-full border border-indigo-300 rounded-lg p-2.5 text-sm focus:ring-1 focus:ring-indigo-500 outline-none bg-white">
+                                </div>
+                            </div>
+                            <div class="text-right mt-2">
+                                <button type="button" onclick="window.clearPersonalRate()" class="text-xs text-red-500 hover:text-red-700 font-semibold underline">Clear Personal Rate</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-end pt-5 border-t border-slate-200 mt-6"><button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 px-8 rounded-xl shadow-md shadow-blue-500/30 transition">Update Full Member Record</button></div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { createDbClient, logoutSession } from "/src/db-client.ts";
+
+        const navMap = [
+            { id: 'dashboard', icon: 'fa-home', label: 'Dashboard', file: 'dashboard.html', color: 'text-blue-400' },
+            { id: 'incomes', icon: 'fa-hand-holding-dollar', label: 'Income Receipts', file: 'income.html', color: 'text-emerald-400' },
+            { id: 'payments', icon: 'fa-file-invoice-dollar', label: 'Payments Vouchers', file: 'payment.html', color: 'text-orange-400' },
+            { id: 'registration', icon: 'fa-user-plus', label: 'Member Registration', file: 'memberreg.html', color: 'text-blue-400' },
+            { id: 'database', icon: 'fa-database', label: 'Database Management', file: 'members.html', color: 'text-indigo-400' },
+            { id: 'history', icon: 'fa-history', label: 'Transaction History', file: 'transaction.html', color: 'text-teal-400' },
+            { id: 'reports', icon: 'fa-chart-pie', label: 'Advanced Reports', file: 'reports.html', color: 'text-pink-400' },
+            { id: 'admin', icon: 'fa-user-shield', label: 'User Control / Admin', file: 'usercontrol.html', color: 'text-slate-300', isBottom: true }
+        ];
+        
+        const beneficiaryRelationOptions = `
+            <option value="">- Select -</option>
+            <option value="ගෘහ මූලිකයා">ගෘහ මූලිකයා</option>
+            <option value="කලත්‍රයා">කලත්‍රයා</option>
+            <option value="පියා">පියා</option>
+            <option value="මව">මව</option>
+            <option value="කලත්‍රයාගේ පියා">කලත්‍රයාගේ පියා</option>
+            <option value="කලත්‍රයාගේ මව">කලත්‍රයාගේ මව</option>
+            <option value="පුතා">පුතා</option>
+            <option value="දුව">දුව</option>
+            <option value="වෙනත්">වෙනත්</option>
+        `;
+
+        // Utility to extract only Sinhala relation from old data format like "Son (පුතා)"
+        function extractSinhalaRelation(relString) {
+            if (!relString) return "";
+            const match = relString.match(/\((.*?)\)/);
+            if (match && match[1]) {
+                return match[1].trim(); 
+            }
+            return relString; 
+        }
+
+        let client;
+        window.appState = { currentUser: null, branches: [], groups: [], members: [] };
+        window.currentFilteredMembers = [];
+        window.editBeneficiaryCount = 0;
+        
+        window.dbMemCurrentPage = 1;
+        window.dbMemItemsPerPage = 20;
+
+        window.addEventListener('afterprint', function() {
+            // Un-comment to close modal automatically after print
+            // window.closeModal('modal-view-member');
+        });
+
+        window.prevDbMemPage = function() {
+            if (window.dbMemCurrentPage > 1) {
+                window.dbMemCurrentPage--;
+                window.renderDatabase(false);
+            }
+        }
+        window.nextDbMemPage = function() {
+            window.dbMemCurrentPage++;
+            window.renderDatabase(false);
+        }
+
+        const session = localStorage.getItem('dcf_session');
+        if (!session) { window.location.href = 'index.html'; }
+        else {
+            const user = JSON.parse(session);
+            if (!user.access.includes('database')) window.location.href = 'dashboard.html';
+            
+            window.appState.currentUser = user;
+            document.getElementById('user-name-display').innerText = user.username;
+            document.getElementById('user-avatar').innerText = user.username.charAt(0).toUpperCase();
+            document.getElementById('logged-branch-display').innerText = user.branchName;
+            document.getElementById('current-date').textContent = new Date().toDateString();
+
+            const navMenu = document.getElementById('nav-menu');
+            navMap.forEach(item => {
+                if (user.access.includes(item.id)) {
+                    const isActive = item.id === 'database' ? 'nav-active text-white' : 'text-slate-400 hover:bg-slate-800/50 hover:text-white';
+                    const mt = item.isBottom ? 'border-t border-slate-800 mt-2 pt-3' : '';
+                    navMenu.innerHTML += `<a href="${item.file}" class="nav-item flex items-center p-3 text-sm font-medium rounded-lg transition-all ${isActive} ${mt}">
+                        <i class="fas ${item.icon} w-6 text-center ${item.id==='database'?'':item.color}"></i> ${item.label}
+                    </a>`;
+                }
+            });
+            document.getElementById('app-body').classList.remove('hidden');
+
+            client = createDbClient();
+
+            function safeParse(val, fallback) {
+                if (!val) return fallback;
+                try { return JSON.parse(val); } catch(e) { return fallback; }
+            }
+
+            client.execute("ALTER TABLE members ADD COLUMN personalSettings TEXT DEFAULT '{}'").catch(()=>{});
+
+            Promise.all([
+                client.execute("SELECT * FROM branches"),
+                client.execute("SELECT * FROM groups"),
+                client.execute("SELECT * FROM members ORDER BY regDate DESC")
+            ]).then(([bRes, gRes, memRes]) => {
+                window.appState.branches = bRes.rows.map(b => ({
+                    ...b, 
+                    fyStartMonth: parseInt(b.fyStartMonth || 1),
+                    interestRates: safeParse(b.interestRates, {}),
+                    feeSettings: safeParse(b.feeSettings, {})
+                }));
+                window.appState.groups = gRes.rows;
+                window.appState.members = memRes.rows.map(m => ({
+                    ...m, 
+                    memberType: m.memberType || 'Permanent', 
+                    beneficiaries: safeParse(m.beneficiaries, []),
+                    docsCollected: safeParse(m.docsCollected, []),
+                    personalSettings: safeParse(m.personalSettings, {})
+                }));
+                
+                window.populateDropdownsGlobal();
+                window.renderDatabase(true);
+            }).catch(console.error);
+        }
+
+        window.toggleSidebar = function() {
+            document.getElementById('sidebar').classList.toggle('-translate-x-full');
+            document.getElementById('sidebar-overlay').classList.toggle('hidden');
+        }
+        window.handleLogout = function() { logoutSession(); }
+
+        window.formatDateForInput = function(d) {
+            if (!d || d === '-') return '';
+            if (d.includes('.')) { let p = d.split('.'); if (p.length === 3) return `${p[2]}-${p[1].padStart(2,'0')}-${p[0].padStart(2,'0')}`; }
+            if (d.includes('/')) { let p = d.split('/'); if (p.length === 3 && p[2].length === 4) return `${p[2]}-${p[1].padStart(2,'0')}-${p[0].padStart(2,'0')}`; }
+            return d;
+        };
+        
+        window.getBranchId = function(val) {
+            if (!val || val === '-') return '';
+            const strVal = String(val).trim();
+            const b = window.appState.branches.find(x => String(x.id) === strVal || String(x.name) === strVal);
+            return b ? b.id : strVal;
+        };
+        window.getGroupId = function(val) {
+            if (!val || val === '-') return '';
+            const strVal = String(val).trim();
+            const g = window.appState.groups.find(x => String(x.id) === strVal || String(x.name) === strVal);
+            return g ? g.id : strVal;
+        };
+        window.getBranchName = function(val) {
+            if (!val || val === '-') return '-';
+            const strVal = String(val).trim();
+            const b = window.appState.branches.find(x => String(x.id) === strVal || String(x.name) === strVal);
+            return b ? b.name : strVal;
+        };
+        window.getGroupName = function(val) {
+            if (!val || val === '-') return '-';
+            const strVal = String(val).trim();
+            const g = window.appState.groups.find(x => String(x.id) === strVal || String(x.name) === strVal);
+            return g ? g.name : strVal;
+        };
+        
+        window.getAccessibleMembers = function() {
+            if(window.appState.currentUser.currentSessionBranchId === 'ALL') return window.appState.members;
+            return window.appState.members.filter(m => window.getBranchId(m.branchId) === String(window.appState.currentUser.currentSessionBranchId));
+        }
+
+        window.populateDropdownsGlobal = function() {
+            const isAll = window.appState.currentUser.currentSessionBranchId === 'ALL';
+            const activeBranches = window.appState.branches.filter(b => b.status === 'Active');
+            const accessibleBranches = isAll ? activeBranches : activeBranches.filter(b => String(b.id) === String(window.appState.currentUser.currentSessionBranchId));
+
+            const branchFilterOpts = `<option value="ALL">All Branches</option>` + accessibleBranches.map(b => `<option value="${b.id}">${b.name}</option>`).join('');
+            document.getElementById('filter-mem-branch').innerHTML = branchFilterOpts;
+            
+            document.getElementById('edit-m-branch').innerHTML = activeBranches.map(b => `<option value="${b.id}">${b.name}</option>`).join('');
+            window.onMemberBranchFilterChange(false);
+        }
+
+        window.onMemberBranchFilterChange = function(shouldRender = true) {
+            const bVal = document.getElementById('filter-mem-branch').value;
+            const allowedGroups = window.appState.currentUser.currentSessionBranchId === 'ALL'
+                ? window.appState.groups
+                : window.appState.groups.filter(g => window.getBranchId(g.branchId) === String(window.appState.currentUser.currentSessionBranchId));
+            
+            const filteredGroups = bVal === 'ALL' ? allowedGroups : allowedGroups.filter(g => window.getBranchId(g.branchId) === String(bVal));
+            document.getElementById('filter-mem-group').innerHTML = `<option value="ALL">All Groups</option>` + filteredGroups.map(g => `<option value="${g.id}">${g.name}</option>`).join('');
+            if (shouldRender) window.renderDatabase(true);
+        }
+
+        window.resetMemberFilters = function() {
+            document.getElementById('filter-mem-search').value = '';
+            document.getElementById('filter-mem-branch').value = 'ALL';
+            document.getElementById('filter-mem-status').value = 'ALL';
+            window.onMemberBranchFilterChange(true);
+        }
+
+        window.changeMemberStatus = async function(mNo, newStatus) {
+            const m = window.appState.members.find(x => String(x.mNo) === String(mNo));
+            if(m) {
+                m.status = newStatus;
+                window.renderDatabase(false);
+                try { await client.execute({ sql: "UPDATE members SET status = ? WHERE mNo = ?", args: [newStatus, mNo] }); } catch(err) { console.error(err); }
+            }
+        }
+
+        window.renderDatabase = function(resetPage = true) {
+            if (resetPage) window.dbMemCurrentPage = 1;
+
+            const searchQ = (document.getElementById('filter-mem-search')?.value || '').toLowerCase().trim();
+            const branchFilter = document.getElementById('filter-mem-branch')?.value || 'ALL';
+            const groupFilter = document.getElementById('filter-mem-group')?.value || 'ALL';
+            const statusFilter = document.getElementById('filter-mem-status')?.value || 'ALL';
+
+            let branchDisplay = window.appState.currentUser.branchName;
+            if (branchFilter !== 'ALL') {
+                const b = window.appState.branches.find(x => String(x.id) === String(branchFilter));
+                if (b) branchDisplay = b.name;
+            } else if (window.appState.currentUser.currentSessionBranchId === 'ALL') {
+                branchDisplay = 'Main Branch (All)';
+            }
+            document.getElementById('db-branch-context').innerText = branchDisplay;
+
+            const filteredMembers = window.getAccessibleMembers().filter(m => {
+                if (branchFilter !== 'ALL' && window.getBranchId(m.branchId) !== branchFilter) return false;
+                if (groupFilter !== 'ALL' && window.getGroupId(m.groupId) !== groupFilter) return false;
+                if (statusFilter !== 'ALL' && m.status !== statusFilter) return false;
+                if (searchQ) {
+                    const matchNo = String(m.mNo || '').toLowerCase().includes(searchQ);
+                    const matchName = String(m.name || '').toLowerCase().includes(searchQ);
+                    const matchNic = String(m.nic || '').toLowerCase().includes(searchQ);
+                    const matchPhone = String(m.phone || '').toLowerCase().includes(searchQ);
+                    if (!matchNo && !matchName && !matchNic && !matchPhone) return false;
+                }
+                return true;
+            });
+            
+            window.currentFilteredMembers = filteredMembers;
+            document.getElementById('db-member-count').innerText = `${filteredMembers.length} shown`;
+
+            const totalItems = filteredMembers.length;
+            const totalPages = Math.ceil(totalItems / window.dbMemItemsPerPage) || 1;
+            if (window.dbMemCurrentPage > totalPages) window.dbMemCurrentPage = totalPages;
+
+            const startIndex = (window.dbMemCurrentPage - 1) * window.dbMemItemsPerPage;
+            const paginatedMembers = filteredMembers.slice(startIndex, startIndex + window.dbMemItemsPerPage);
+
+            document.getElementById('db-table-members').innerHTML = paginatedMembers.length === 0 
+                ? `<tr><td colspan="6" class="text-center py-8 text-slate-400">No matching members found.</td></tr>`
+                : paginatedMembers.map(m => {
+                    const b = window.getBranchName(m.branchId);
+                    const g = window.getGroupName(m.groupId);
+                    const statusColor = m.status === 'Active' ? 'bg-emerald-100 text-emerald-700' : (m.status === 'Temporary Deactive' ? 'bg-orange-100 text-orange-700' : 'bg-red-100 text-red-700');
+                    const statusSelect = `<select onchange="window.changeMemberStatus('${String(m.mNo).replace(/'/g, "\\'")}', this.value)" class="px-2 py-1 text-[10px] rounded font-bold ${statusColor} outline-none cursor-pointer mt-1 border-none shadow-sm">
+                        <option value="Active" ${m.status==='Active'?'selected':''}>Active</option>
+                        <option value="Temporary Deactive" ${m.status==='Temporary Deactive'?'selected':''}>Temporary Deactive</option>
+                        <option value="Permanently Deactivate" ${m.status==='Permanently Deactivate'?'selected':''}>Permanently Deactivate</option>
+                    </select>`;
+
+                    return `<tr class="hover:bg-blue-50/50 border-b border-slate-100 transition"><td class="px-4 py-3 font-semibold text-slate-800">${m.mNo}</td><td class="px-4 py-3 font-medium text-slate-800">${m.name}<br><span class="text-[10px] text-blue-500 bg-blue-50 px-1.5 py-0.5 rounded">${m.memberType || 'Permanent'}</span></td><td class="px-4 py-3 text-xs">${m.nic}<br><span class="text-slate-400">${m.phone || '-'}</span></td><td class="px-4 py-3 text-xs font-medium">${b}<br><span class="text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded text-[10px]">${g}</span></td><td class="px-4 py-3 text-center">${statusSelect}</td><td class="px-4 py-3 text-center space-x-2 whitespace-nowrap"><button onclick="window.viewMemberForm('${String(m.mNo).replace(/'/g, "\\'")}')" title="View Document" class="text-emerald-500 hover:text-emerald-700 bg-emerald-50 hover:bg-emerald-100 p-1.5 rounded transition"><i class="fas fa-id-card text-base"></i></button><button onclick="window.openEditMember('${String(m.mNo).replace(/'/g, "\\'")}')" title="Edit Member" class="text-blue-500 hover:text-blue-700 bg-blue-50 hover:bg-blue-100 p-1.5 rounded transition ml-1"><i class="fas fa-edit text-base"></i></button></td></tr>`;
+                }).join('');
+                
+            const pageInfoEl = document.getElementById('db-mem-page-info');
+            if(pageInfoEl) {
+                pageInfoEl.innerText = `Showing ${totalItems === 0 ? 0 : startIndex + 1} to ${Math.min(startIndex + window.dbMemItemsPerPage, totalItems)} of ${totalItems}`;
+                document.getElementById('db-mem-prev-btn').disabled = window.dbMemCurrentPage <= 1;
+                document.getElementById('db-mem-next-btn').disabled = window.dbMemCurrentPage >= totalPages;
+            }
+        }
+
+        window.viewMemberForm = function(mNo) {
+            const m = window.appState.members.find(x => String(x.mNo) === String(mNo));
+            if(!m) return;
+            
+            document.getElementById('modal-view-member').dataset.mno = m.mNo;
+            document.getElementById('modal-view-member').dataset.mname = m.name; 
+            
+            document.getElementById('v-mno').innerText = m.mNo || '-';
+            document.getElementById('v-name').innerText = m.name || '-';
+            document.getElementById('v-nic').innerText = m.nic || '-';
+            document.getElementById('v-dob').innerText = window.formatDateForInput(m.dob) || '-';
+            document.getElementById('v-phone').innerText = m.phone || '-';
+            document.getElementById('v-address').innerText = m.address || '-';
+            
+            document.getElementById('v-branch').innerText = window.getBranchName(m.branchId);
+            document.getElementById('v-group').innerText = window.getGroupName(m.groupId);
+            
+            document.getElementById('v-chief-name').innerText = m.chiefName || '-';
+            document.getElementById('v-chief-rel').innerText = extractSinhalaRelation(m.chiefRel) || '-';
+            document.getElementById('v-chief-phone').innerText = m.chiefPhone || '-';
+            
+            document.getElementById('v-nomi-name').innerText = m.nomiName || '-';
+            document.getElementById('v-nomi-nic').innerText = m.nomiNic || '-';
+            document.getElementById('v-nomi-rel').innerText = extractSinhalaRelation(m.nomiRel) || '-';
+            document.getElementById('v-nomi-phone').innerText = m.nomiPhone || '-';
+
+            const vBenBody = document.getElementById('v-beneficiaries');
+            
+            let benRowsHtml = "";
+            let parsedBens = [];
+            try { 
+                parsedBens = typeof m.beneficiaries === 'string' ? JSON.parse(m.beneficiaries) : (m.beneficiaries || []); 
+            } catch(e){}
+            
+            const totalRows = Math.max(10, parsedBens.length);
+            
+            for(let i=0; i<totalRows; i++) {
+                if (i < parsedBens.length && parsedBens[i] && parsedBens[i].name) {
+                    const b = parsedBens[i];
+                    
+                    let statusLabel = 'සක්‍රිය';
+                    let highlightClass = '';
+                    
+                    // Kept text black, background highlighted without bold
+                    if (b.status === 'Benefited') {
+                        statusLabel = 'ප්‍රතිලාභ ලබා ඇත';
+                        highlightClass = 'highlight-red'; 
+                    } else if (b.status === 'Removed (Marriage)') {
+                        statusLabel = 'අක්‍රීය(විවාහක)';
+                        highlightClass = 'highlight-green';
+                    }
+                    
+                    benRowsHtml += `
+                    <tr class="${highlightClass}">
+                        <td class="border border-gray-400 px-2 py-1 text-center font-sans tracking-wide text-[11px] text-black">${i+1}</td>
+                        <td class="border border-gray-400 px-2 py-1 text-black">${b.name}</td>
+                        <td class="border border-gray-400 px-2 py-1 text-black">${extractSinhalaRelation(b.relation)}</td>
+                        <td class="border border-gray-400 px-2 py-1 text-center font-sans tracking-wide text-[11px] text-black">${b.nic || '-'}</td>
+                        <td class="border border-gray-400 px-2 py-1 text-center font-sans tracking-wide text-[11px] text-black">${b.dob || '-'}</td>
+                        <td class="border border-gray-400 px-2 py-1 text-center text-black">${statusLabel}</td>
+                    </tr>
+                    `;
+                } else {
+                    benRowsHtml += `
+                    <tr>
+                        <td class="border border-gray-400 px-2 py-1 text-center font-sans tracking-wide text-[11px] text-black">${i+1}</td>
+                        <td class="border border-gray-400 px-2 py-1 text-black">&nbsp;</td>
+                        <td class="border border-gray-400 px-2 py-1 text-black">&nbsp;</td>
+                        <td class="border border-gray-400 px-2 py-1 text-black">&nbsp;</td>
+                        <td class="border border-gray-400 px-2 py-1 text-black">&nbsp;</td>
+                        <td class="border border-gray-400 px-2 py-1 text-black">&nbsp;</td>
+                    </tr>
+                    `;
+                }
+            }
+            vBenBody.innerHTML = benRowsHtml;
+
+            const docs = m.docsCollected || [];
+            document.getElementById('v-doc-chief-bc').className = docs.includes('Chief Birth Certificate') ? "far fa-check-square text-[11px] mr-1 text-gray-800" : "far fa-square text-[11px] mr-1 text-gray-500";
+            document.getElementById('v-doc-chief-nic').className = docs.includes('Chief NIC') ? "far fa-check-square text-[11px] mr-1 text-gray-800" : "far fa-square text-[11px] mr-1 text-gray-500";
+            document.getElementById('v-doc-spouse-bc').className = docs.includes('Spouse Birth Certificate') ? "far fa-check-square text-[11px] mr-1 text-gray-800" : "far fa-square text-[11px] mr-1 text-gray-500";
+            document.getElementById('v-doc-spouse-nic').className = docs.includes('Spouse NIC') ? "far fa-check-square text-[11px] mr-1 text-gray-800" : "far fa-square text-[11px] mr-1 text-gray-500";
+            document.getElementById('v-doc-mc').className = docs.includes('Marriage Certificate') ? "far fa-check-square text-[11px] mr-1 text-gray-800" : "far fa-square text-[11px] mr-1 text-gray-500";
+
+            const regDateStr = m.regDate ? window.formatDateForInput(m.regDate) : new Date().toISOString().split('T')[0];
+            document.getElementById('v-regdate2').innerText = regDateStr;
+            
+            document.getElementById('modal-view-member').classList.remove('hidden');
+            document.getElementById('modal-view-member').classList.add('flex');
+        }
+        
+        window.downloadMemberPDF = function() {
+            // Using Native Browser Print - Guaranteed 100% Font Quality & No Loading Freezes
+            // Allows saving to PDF locally from print dialog
+            const memberName = document.getElementById('modal-view-member').dataset.mname || "Member_Application";
+            const originalTitle = document.title;
+            document.title = memberName.trim(); 
+            
+            window.print();
+            
+            setTimeout(() => { document.title = originalTitle; }, 1000);
+        }
+
+        window.updateEditGroups = function() {
+            const bId = document.getElementById('edit-m-branch').value;
+            document.getElementById('edit-m-group').innerHTML = window.appState.groups
+                .filter(g => window.getBranchId(g.branchId) === String(bId) && g.status === 'Active')
+                .map(g => `<option value="${g.id}">${g.name}</option>`).join('');
+                
+            window.updateBaseRateDisplay();
+        }
+        
+        window.updateBaseRateDisplay = function() {
+            const bId = document.getElementById('edit-m-branch').value;
+            const branch = window.appState.branches.find(b => String(b.id) === String(bId));
+            const baseRateInput = document.getElementById('edit-base-rate');
+            const baseRateYearLabel = document.getElementById('base-rate-year');
+            
+            if (branch && branch.interestRates) {
+                const cy = new Date().getFullYear();
+                let rate = branch.interestRates[cy];
+                if (rate !== undefined) {
+                    baseRateInput.value = `${rate}%`;
+                    baseRateYearLabel.innerText = `(FY ${cy})`;
+                } else {
+                    const years = Object.keys(branch.interestRates).sort((a,b)=>b-a);
+                    if (years.length > 0) {
+                        baseRateInput.value = `${branch.interestRates[years[0]]}%`;
+                        baseRateYearLabel.innerText = `(FY ${years[0]})`;
+                    } else {
+                        baseRateInput.value = 'Not Set';
+                        baseRateYearLabel.innerText = '';
+                    }
+                }
+            } else {
+                baseRateInput.value = 'Not Set';
+                baseRateYearLabel.innerText = '';
+            }
+        }
+
+        window.clearPersonalRate = function() {
+            document.getElementById('edit-personal-rate').value = '';
+            document.getElementById('edit-personal-rate-from').value = '';
+            document.getElementById('edit-personal-rate-to').value = '';
+        }
+
+        window.generateEditBeneficiaryRow = function(b, index) {
+            let pureRel = extractSinhalaRelation(b.relation);
+            let updatedOptions = beneficiaryRelationOptions.replace(`value="${pureRel}"`, `value="${pureRel}" selected`);
+            
+            if (!updatedOptions.includes("selected") && pureRel) {
+                 updatedOptions = `<option value="${pureRel}" selected>${pureRel}</option>` + updatedOptions;
+            }
+
+            const statusOptions = `
+                <option value="Active" ${b.status==='Active'?'selected':''}>Active</option>
+                <option value="Benefited" ${b.status==='Benefited'?'selected':''}>Benefited</option>
+                <option value="Removed (Marriage)" ${b.status==='Removed (Marriage)'?'selected':''}>Removed (Marriage)</option>
+            `;
+
+            let rowClass = "hover:bg-slate-50 transition edit-beneficiary-row";
+            if (b.status === 'Benefited') rowClass += " bg-red-50"; 
+            if (b.status === 'Removed (Marriage)') rowClass += " bg-emerald-50";
+            
+            // Lock inputs by default if it's existing data (b.name exists)
+            const disabledState = b.name ? 'disabled' : '';
+            const bgClass = b.name ? 'bg-slate-50 opacity-70 cursor-not-allowed' : 'bg-transparent';
+
+            return `
+            <tr class="${rowClass}" data-index="${index}" id="edit-ben-row-${index}">
+                <td class="px-3 py-2 text-center text-xs font-semibold text-slate-400 border-r border-slate-100">${index}</td>
+                <td class="px-3 py-2 border-r border-slate-100"><input type="text" id="edit-ben-name-${index}" value="${b.name||''}" ${disabledState} class="w-full border-0 border-b border-slate-200 focus:border-blue-500 outline-none text-sm py-1 ben-input-${index} ${bgClass}"></td>
+                <td class="px-3 py-2 border-r border-slate-100"><select id="edit-ben-rel-${index}" ${disabledState} class="w-full border-0 border-b border-slate-200 focus:border-blue-500 outline-none text-sm py-1 ben-input-${index} ${bgClass}">${updatedOptions}</select></td>
+                <td class="px-3 py-2 border-r border-slate-100"><input type="text" id="edit-ben-nic-${index}" value="${b.nic||''}" ${disabledState} class="w-full border-0 border-b border-slate-200 focus:border-blue-500 outline-none text-sm py-1 ben-input-${index} ${bgClass}"></td>
+                <td class="px-3 py-2 border-r border-slate-100"><input type="date" id="edit-ben-dob-${index}" value="${b.dob||''}" ${disabledState} class="w-full border-0 border-b border-slate-200 focus:border-blue-500 outline-none text-sm py-1 ben-input-${index} ${bgClass}"></td>
+                <td class="px-3 py-2 border-r border-slate-100"><select id="edit-ben-status-${index}" ${disabledState} class="w-full border-0 border-b border-slate-200 focus:border-blue-500 outline-none text-xs py-1 text-slate-600 font-medium ben-input-${index} ${bgClass}" onchange="window.updateEditBenRowStyle(${index})">${statusOptions}</select></td>
+                <td class="px-2 py-2 text-center flex items-center justify-center space-x-2">
+                    <button type="button" onclick="window.enableBeneficiaryRow(${index})" class="text-blue-500 hover:text-blue-700 p-1 transition" title="Enable editing for this row"><i class="fas fa-edit"></i></button>
+                </td>
+            </tr>`;
+        }
+
+        window.enableBeneficiaryRow = function(index) {
+            const inputs = document.querySelectorAll(`.ben-input-${index}`);
+            inputs.forEach(input => {
+                input.disabled = false;
+                input.classList.remove('bg-slate-50', 'opacity-70', 'cursor-not-allowed');
+                input.classList.add('bg-transparent');
+            });
+            Swal.fire({ toast: true, position: 'top-end', icon: 'info', title: 'Row editing enabled', timer: 1500, showConfirmButton: false });
+        }
+
+        window.updateEditBenRowStyle = function(index) {
+            const row = document.getElementById(`edit-ben-row-${index}`);
+            const status = document.getElementById(`edit-ben-status-${index}`).value;
+            row.classList.remove('bg-emerald-50', 'bg-red-50');
+            if (status === 'Benefited') row.classList.add('bg-red-50');
+            if (status === 'Removed (Marriage)') row.classList.add('bg-emerald-50');
+        }
+
+        window.addEditBeneficiaryRow = function() {
+            window.editBeneficiaryCount++;
+            const tbody = document.getElementById('edit-beneficiary-table-body');
+            // Empty rows are enabled by default and have a delete button inside them
+            const index = window.editBeneficiaryCount;
+            const updatedOptions = beneficiaryRelationOptions;
+            const statusOptions = `
+                <option value="Active" selected>Active</option>
+                <option value="Benefited">Benefited</option>
+                <option value="Removed (Marriage)">Removed (Marriage)</option>
+            `;
+            const rowClass = "hover:bg-slate-50 transition edit-beneficiary-row bg-white";
+            
+            const newRowHtml = `
+            <tr class="${rowClass}" data-index="${index}" id="edit-ben-row-${index}">
+                <td class="px-3 py-2 text-center text-xs font-semibold text-slate-400 border-r border-slate-100">${index}</td>
+                <td class="px-3 py-2 border-r border-slate-100"><input type="text" id="edit-ben-name-${index}" value="" class="w-full border-0 border-b border-slate-200 focus:border-blue-500 outline-none text-sm py-1 bg-transparent ben-input-${index}"></td>
+                <td class="px-3 py-2 border-r border-slate-100"><select id="edit-ben-rel-${index}" class="w-full border-0 border-b border-slate-200 focus:border-blue-500 outline-none text-sm py-1 bg-transparent ben-input-${index}">${updatedOptions}</select></td>
+                <td class="px-3 py-2 border-r border-slate-100"><input type="text" id="edit-ben-nic-${index}" value="" class="w-full border-0 border-b border-slate-200 focus:border-blue-500 outline-none text-sm py-1 bg-transparent ben-input-${index}"></td>
+                <td class="px-3 py-2 border-r border-slate-100"><input type="date" id="edit-ben-dob-${index}" value="" class="w-full border-0 border-b border-slate-200 focus:border-blue-500 outline-none text-sm py-1 bg-transparent ben-input-${index}"></td>
+                <td class="px-3 py-2 border-r border-slate-100"><select id="edit-ben-status-${index}" class="w-full border-0 border-b border-slate-200 focus:border-blue-500 outline-none text-xs py-1 text-slate-600 font-medium bg-transparent ben-input-${index}" onchange="window.updateEditBenRowStyle(${index})">${statusOptions}</select></td>
+                <td class="px-2 py-2 text-center">
+                    <button type="button" onclick="window.removeEditBenRow(${index})" class="text-red-400 hover:text-red-600 transition" title="Remove newly added row"><i class="fas fa-trash-alt"></i></button>
+                </td>
+            </tr>`;
+            
+            tbody.insertAdjacentHTML('beforeend', newRowHtml);
+        }
+
+        window.removeEditBenRow = function(index) {
+            document.getElementById(`edit-ben-row-${index}`).remove();
+        }
+
+        window.openEditMember = function(mNo) {
+            const m = window.appState.members.find(x => String(x.mNo) === String(mNo)); 
+            if(!m) return;
+            
+            document.getElementById('edit-original-mno').value = m.mNo; 
+            
+            document.getElementById('edit-m-branch').value = window.getBranchId(m.branchId); 
+            window.updateEditGroups(); 
+            document.getElementById('edit-m-group').value = window.getGroupId(m.groupId); 
+            
+            document.getElementById('edit-m-type').value = m.memberType || 'Permanent';
+            
+            document.getElementById('edit-m-no').value = m.mNo; 
+            document.getElementById('edit-m-name').value = m.name; 
+            document.getElementById('edit-m-regdate').value = window.formatDateForInput(m.regDate) || ''; 
+            document.getElementById('edit-m-nic').value = m.nic; 
+            document.getElementById('edit-m-phone').value = m.phone; 
+            document.getElementById('edit-m-dob').value = window.formatDateForInput(m.dob); 
+            
+            document.getElementById('edit-m-address').value = m.address;
+            
+            if (document.getElementById('edit-m-chief-name')) document.getElementById('edit-m-chief-name').value = m.chiefName || ''; 
+            
+            const relChiefEl = document.getElementById('edit-m-chief-rel');
+            if (relChiefEl) {
+                let pRel = extractSinhalaRelation(m.chiefRel);
+                let updatedOpts = beneficiaryRelationOptions.replace(`value="${pRel}"`, `value="${pRel}" selected`);
+                if (!updatedOpts.includes("selected") && pRel) updatedOpts = `<option value="${pRel}" selected>${pRel}</option>` + updatedOpts;
+                relChiefEl.innerHTML = updatedOpts; 
+            }
+            
+            if (document.getElementById('edit-m-chief-phone')) document.getElementById('edit-m-chief-phone').value = m.chiefPhone || '';
+            
+            if (document.getElementById('edit-m-nomi-name')) document.getElementById('edit-m-nomi-name').value = m.nomiName || ''; 
+            
+            const relNomiEl = document.getElementById('edit-m-nomi-rel');
+            if (relNomiEl) {
+                let pRel = extractSinhalaRelation(m.nomiRel);
+                let updatedOpts = beneficiaryRelationOptions.replace(`value="${pRel}"`, `value="${pRel}" selected`);
+                if (!updatedOpts.includes("selected") && pRel) updatedOpts = `<option value="${pRel}" selected>${pRel}</option>` + updatedOpts;
+                relNomiEl.innerHTML = updatedOpts;
+            }
+
+            if (document.getElementById('edit-m-nomi-nic')) document.getElementById('edit-m-nomi-nic').value = m.nomiNic || ''; 
+            if (document.getElementById('edit-m-nomi-phone')) document.getElementById('edit-m-nomi-phone').value = m.nomiPhone || ''; 
+            
+            const tbody = document.getElementById('edit-beneficiary-table-body');
+            tbody.innerHTML = "";
+            const bens = m.beneficiaries || [];
+            window.editBeneficiaryCount = bens.length;
+            
+            if(window.editBeneficiaryCount === 0) {
+                window.addEditBeneficiaryRow();
+            } else {
+                bens.forEach((b, idx) => {
+                    tbody.innerHTML += window.generateEditBeneficiaryRow(b, idx + 1);
+                });
+            }
+
+            // Load docs checkmarks
+            const docs = m.docsCollected || [];
+            if(document.getElementById('edit-doc-chief-bc')) document.getElementById('edit-doc-chief-bc').checked = docs.includes('Chief Birth Certificate');
+            if(document.getElementById('edit-doc-chief-nic')) document.getElementById('edit-doc-chief-nic').checked = docs.includes('Chief NIC');
+            if(document.getElementById('edit-doc-spouse-bc')) document.getElementById('edit-doc-spouse-bc').checked = docs.includes('Spouse Birth Certificate');
+            if(document.getElementById('edit-doc-spouse-nic')) document.getElementById('edit-doc-spouse-nic').checked = docs.includes('Spouse NIC');
+            if(document.getElementById('edit-doc-mc')) document.getElementById('edit-doc-mc').checked = docs.includes('Marriage Certificate');
+
+            // Personal Settings Loading
+            const pSet = m.personalSettings || {};
+            document.getElementById('edit-personal-rate').value = pSet.customRate || '';
+            document.getElementById('edit-personal-rate-from').value = pSet.rateFrom || '';
+            document.getElementById('edit-personal-rate-to').value = pSet.rateTo || '';
+            window.updateBaseRateDisplay();
+
+            document.getElementById('modal-edit-member').classList.remove('hidden'); document.getElementById('modal-edit-member').classList.add('flex');
+        }
+        
+        window.submitEditMember = async function(e) {
+            e.preventDefault(); const orig = document.getElementById('edit-original-mno').value; const idx = window.appState.members.findIndex(x => String(x.mNo) === String(orig));
+            if(idx > -1) {
+                const m = window.appState.members[idx];
+                m.mNo = document.getElementById('edit-m-no').value; 
+                m.branchId = document.getElementById('edit-m-branch').value; 
+                m.groupId = document.getElementById('edit-m-group').value; 
+                m.name = document.getElementById('edit-m-name').value; 
+                m.regDate = document.getElementById('edit-m-regdate').value; 
+                m.nic = document.getElementById('edit-m-nic').value; 
+                m.phone = document.getElementById('edit-m-phone').value; 
+                m.dob = document.getElementById('edit-m-dob').value; 
+                m.address = document.getElementById('edit-m-address').value; 
+                m.memberType = document.getElementById('edit-m-type').value;
+                
+                if (document.getElementById('edit-m-chief-name')) m.chiefName = document.getElementById('edit-m-chief-name').value; 
+                if (document.getElementById('edit-m-chief-rel')) m.chiefRel = document.getElementById('edit-m-chief-rel').value; 
+                if (document.getElementById('edit-m-chief-phone')) m.chiefPhone = document.getElementById('edit-m-chief-phone').value; 
+                if (document.getElementById('edit-m-nomi-name')) m.nomiName = document.getElementById('edit-m-nomi-name').value; 
+                if (document.getElementById('edit-m-nomi-nic')) m.nomiNic = document.getElementById('edit-m-nomi-nic').value; 
+                if (document.getElementById('edit-m-nomi-phone')) m.nomiPhone = document.getElementById('edit-m-nomi-phone').value; 
+                if (document.getElementById('edit-m-nomi-rel')) m.nomiRel = document.getElementById('edit-m-nomi-rel').value;
+                
+                let bens = [];
+                const benRows = document.querySelectorAll('.edit-beneficiary-row');
+                benRows.forEach(row => {
+                    const i = row.getAttribute('data-index');
+                    const name = document.getElementById(`edit-ben-name-${i}`) ? document.getElementById(`edit-ben-name-${i}`).value.trim() : '';
+                    if (name) {
+                        bens.push({ 
+                            name: name, 
+                            relation: document.getElementById(`edit-ben-rel-${i}`).value, 
+                            nic: document.getElementById(`edit-ben-nic-${i}`).value.trim(), 
+                            dob: document.getElementById(`edit-ben-dob-${i}`).value,
+                            status: document.getElementById(`edit-ben-status-${i}`).value
+                        });
+                    }
+                });
+                m.beneficiaries = bens;
+
+                let docs = [];
+                if(document.getElementById('edit-doc-chief-bc') && document.getElementById('edit-doc-chief-bc').checked) docs.push('Chief Birth Certificate');
+                if(document.getElementById('edit-doc-chief-nic') && document.getElementById('edit-doc-chief-nic').checked) docs.push('Chief NIC');
+                if(document.getElementById('edit-doc-spouse-bc') && document.getElementById('edit-doc-spouse-bc').checked) docs.push('Spouse Birth Certificate');
+                if(document.getElementById('edit-doc-spouse-nic') && document.getElementById('edit-doc-spouse-nic').checked) docs.push('Spouse NIC');
+                if(document.getElementById('edit-doc-mc') && document.getElementById('edit-doc-mc').checked) docs.push('Marriage Certificate');
+                m.docsCollected = docs;
+
+                const pRate = document.getElementById('edit-personal-rate').value;
+                const pFrom = document.getElementById('edit-personal-rate-from').value;
+                const pTo = document.getElementById('edit-personal-rate-to').value;
+                
+                m.personalSettings = {};
+                if (pRate !== '') {
+                    if(!pFrom || !pTo) return Swal.fire('Validation Error', 'Please select both Valid From and Valid To dates for the Personal Custom Rate.', 'error');
+                    if(pFrom > pTo) return Swal.fire('Validation Error', 'Valid From date cannot be after Valid To date.', 'error');
+                    
+                    m.personalSettings = { customRate: parseFloat(pRate), rateFrom: pFrom, rateTo: pTo };
+                }
+
+                window.renderDatabase(false); window.closeModal('modal-edit-member'); Swal.fire({toast:true, icon:'success', title:'Saved', timer:1500, showConfirmButton:false});
+                try { await client.execute({ sql: "UPDATE members SET mNo=?, branchId=?, groupId=?, name=?, nic=?, phone=?, dob=?, address=?, chiefName=?, chiefRel=?, chiefPhone=?, nomiName=?, nomiNic=?, nomiPhone=?, nomiRel=?, memberType=?, beneficiaries=?, docsCollected=?, personalSettings=?, regDate=? WHERE mNo=?", args: [m.mNo, m.branchId, m.groupId, m.name, m.nic, m.phone, m.dob, m.address, m.chiefName, m.chiefRel, m.chiefPhone, m.nomiName, m.nomiNic, m.nomiPhone, m.nomiRel, m.memberType, JSON.stringify(m.beneficiaries), JSON.stringify(m.docsCollected), JSON.stringify(m.personalSettings), m.regDate, orig] }); } catch(err) { console.error(err); }
+            }
+        }
+
+        window.closeModal = function(id) { 
+            const el = document.getElementById(id);
+            if(el) {
+                el.classList.add('hidden'); 
+                el.classList.remove('flex', 'block'); 
+            }
+        }
+
+        let idleSeconds = 600;
+        let warningShown = false;
+
+        window.resetIdleTimer = function() {
+            idleSeconds = 600;
+            warningShown = false;
+        };
+
+        window.startIdleTimer = function() {
+            setInterval(() => {
+                idleSeconds--;
+                const mins = Math.ceil(idleSeconds / 60);
+                const displayEl = document.getElementById('idle-timer-display');
+                if (displayEl) {
+                    displayEl.innerHTML = `<i class="fas fa-clock mr-1"></i> ${mins}m`;
+                    if (mins <= 2) {
+                        displayEl.classList.remove('text-slate-400');
+                        displayEl.classList.add('text-red-500', 'font-bold', 'animate-pulse');
+                    } else {
+                        displayEl.classList.add('text-slate-400');
+                        displayEl.classList.remove('text-red-500', 'font-bold', 'animate-pulse');
+                    }
+                }
+
+                if (idleSeconds <= 60 && !warningShown) {
+                    warningShown = true;
+                    Swal.fire({
+                        toast: true,
+                        position: 'top-end',
+                        icon: 'warning',
+                        title: 'Session Expiring Soon!',
+                        text: 'තවත් විනාඩි 1කින් පද්ධතිය ස්වයංක්‍රීයව Logout වේ.',
+                        timer: 5000,
+                        showConfirmButton: false
+                    });
+                }
+
+                if (idleSeconds <= 0) {
+                    Swal.fire({
+                        title: 'Session Expired!',
+                        text: 'ඔබේ Session කාලය අවසන් වූ බැවින් ස්වයංක්‍රීයව Logout විය.',
+                        icon: 'info',
+                        timer: 2500,
+                        showConfirmButton: false
+                    }).then(() => {
+                        window.handleLogout();
+                    });
+                }
+            }, 1000);
+        };
+
+        ['mousemove', 'mousedown', 'keypress', 'touchmove', 'scroll'].forEach(evt => {
+            document.addEventListener(evt, window.resetIdleTimer, true);
+        });
+
+        if (localStorage.getItem('dcf_session')) {
+            window.startIdleTimer();
+        }
+    </script>
+</body>
+</html>

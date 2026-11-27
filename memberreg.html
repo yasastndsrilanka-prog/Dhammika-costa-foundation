@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Member Registration - Dhammika Costa Foundation</title>
+    <link rel="icon" type="image/png" href="/assets/logo/favicon.png">
+    <link rel="apple-touch-icon" href="/assets/logo/favicon.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; }
+        .nav-active { background-color: #2563eb; color: white; border-radius: 0.5rem; box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.3); }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+    </style>
+</head>
+<body class="flex h-screen overflow-hidden bg-slate-100 hidden" id="app-body">
+
+    <!-- Mobile Sidebar Overlay -->
+    <div id="sidebar-overlay" class="fixed inset-0 bg-slate-900 bg-opacity-50 z-40 hidden md:hidden backdrop-blur-sm" onclick="window.toggleSidebar()"></div>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="fixed inset-y-0 left-0 w-64 bg-[#070e1c] text-slate-300 flex flex-col transition-transform duration-300 z-50 transform -translate-x-full md:relative md:translate-x-0 shrink-0 shadow-2xl border-r border-slate-800">
+        <div class="p-5 text-center border-b border-slate-800/80 flex justify-between items-center md:block bg-[#050912]">
+            <div class="w-full flex flex-col items-center justify-center">
+                <img src="/assets/logo/logo.png" alt="DCF Logo" class="w-full max-w-[160px] h-auto object-contain px-2">
+            </div>
+            <button class="md:hidden text-slate-400 hover:text-white absolute right-4 top-4" onclick="window.toggleSidebar()"><i class="fas fa-times text-xl"></i></button>
+        </div>
+        
+        <div class="p-4 border-b border-slate-800/80 flex items-center space-x-3 bg-slate-900/30">
+            <div class="w-10 h-10 bg-blue-600 text-white rounded-full flex items-center justify-center font-bold shadow-inner text-sm shrink-0" id="user-avatar">U</div>
+            <div class="flex-1 overflow-hidden">
+                <p class="text-sm font-bold truncate text-slate-100" id="user-name-display">User</p>
+                <p class="text-[10px] text-blue-400 truncate font-medium flex items-center"><i class="fas fa-circle text-[6px] mr-1 text-emerald-400"></i> <span id="logged-branch-display">Branch</span></p>
+            </div>
+            <button onclick="window.handleLogout()" class="text-slate-500 hover:text-red-400 transition p-2 rounded-lg shrink-0" title="Logout"><i class="fas fa-power-off"></i></button>
+        </div>
+
+        <nav class="flex-1 p-4 space-y-1.5 overflow-y-auto" id="nav-menu"></nav>
+        
+        <div class="p-4 bg-[#050912] text-[10px] text-center flex flex-col space-y-2 border-t border-slate-800/80 shrink-0">
+            <div class="flex justify-between items-center text-slate-400 px-2">
+                <span class="flex items-center"><i class="fas fa-wifi text-[8px] mr-1 text-emerald-400"></i> Connected</span>
+                <span id="idle-timer-display" class="flex items-center"><i class="fas fa-clock mr-1"></i> 10m</span>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 flex flex-col h-screen overflow-hidden relative bg-[#f4f7fb]">
+        <header class="bg-white shadow-sm p-4 md:px-6 flex justify-between items-center z-10 shrink-0 border-b border-slate-200">
+            <div class="flex items-center">
+                <button class="md:hidden text-slate-500 hover:text-blue-600 mr-4 transition" onclick="window.toggleSidebar()"><i class="fas fa-bars text-xl"></i></button>
+                <h2 class="text-xl font-bold text-slate-800 tracking-tight">Member Registration</h2>
+            </div>
+            <div class="flex items-center space-x-3">
+                <span class="text-xs md:text-sm font-medium text-blue-700 bg-blue-50 py-1.5 px-4 rounded-full border border-blue-100 shadow-sm" id="current-date"></span>
+            </div>
+        </header>
+
+        <div class="flex-1 overflow-y-auto p-4 md:p-6 relative scroll-smooth">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 md:p-8 max-w-6xl mx-auto mb-10">
+                <h3 class="text-xl font-bold text-slate-800 mb-6 border-b border-slate-100 pb-3 flex items-center"><i class="fas fa-user-plus text-blue-600 mr-2 bg-blue-50 p-2 rounded-xl"></i> New Member Registration</h3>
+                
+                <form id="form-registration" onsubmit="window.saveNewMember(event)" class="space-y-8">
+                    
+                    <!-- Basic Details -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                        <div class="md:col-span-4 lg:col-span-2">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Branch <span class="text-red-500">*</span></label>
+                            
+                            <div id="branch-field-container">
+                                <input type="text" id="reg-branch" required readonly class="w-full border border-slate-300 rounded-xl p-3 bg-slate-100 text-slate-600 font-bold cursor-not-allowed outline-none shadow-sm text-sm hidden" value="Loading...">
+                                <select id="reg-branch-admin" class="hidden w-full border border-blue-300 bg-blue-50 rounded-xl p-3 text-slate-800 font-bold focus:ring-1 focus:ring-blue-500 outline-none shadow-sm text-sm" onchange="window.updateRegGroupsForAdmin()">
+                                    <option value="">-- Select Branch --</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Membership Number <span class="text-red-500">*</span></label>
+                            <input type="text" id="reg-mno" required placeholder="e.g. M001" class="w-full border border-slate-300 rounded-xl p-3 focus:ring-1 focus:ring-blue-500 outline-none shadow-sm text-sm bg-white">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Group Number <span class="text-red-500">*</span></label>
+                            <select id="reg-group" required class="w-full border border-slate-300 rounded-xl p-3 focus:ring-1 focus:ring-blue-500 outline-none shadow-sm text-sm bg-white cursor-pointer font-medium">
+                                <option value="">-- Loading Groups --</option>
+                            </select>
+                        </div>
+                        
+                        <div class="sm:col-span-2 lg:col-span-1">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Member Type <span class="text-red-500">*</span></label>
+                            <select id="reg-mem-type" required class="w-full border border-slate-300 rounded-xl p-3 focus:ring-1 focus:ring-blue-500 outline-none shadow-sm text-sm bg-white font-medium">
+                                <option value="Permanent">Permanent Member</option>
+                                <option value="Temporary">Temporary Member</option>
+                            </select>
+                        </div>
+                        <div class="md:col-span-3">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Member Full Name <span class="text-red-500">*</span></label>
+                            <input type="text" id="reg-name" required placeholder="Enter full name" class="w-full border border-slate-300 rounded-xl p-3 focus:ring-1 focus:ring-blue-500 outline-none shadow-sm text-sm bg-white">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Phone Number <span class="text-red-500">*</span></label>
+                            <input type="text" id="reg-phone" required placeholder="07XXXXXXXX" class="w-full border border-slate-300 rounded-xl p-3 focus:ring-1 focus:ring-blue-500 outline-none shadow-sm text-sm bg-white">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Birthday (DOB) <span class="text-red-500">*</span></label>
+                            <input type="date" id="reg-dob" required class="w-full border border-slate-300 rounded-xl p-3 focus:ring-1 focus:ring-blue-500 outline-none shadow-sm text-sm bg-white">
+                        </div>
+                        <div class="md:col-span-2">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">NIC Number <span class="text-red-500">*</span></label>
+                            <input type="text" id="reg-nic" required placeholder="National Identity Card No" class="w-full border border-slate-300 rounded-xl p-3 focus:ring-1 focus:ring-blue-500 outline-none shadow-sm text-sm bg-white">
+                        </div>
+                        
+                        <div class="md:col-span-2 lg:col-span-4">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Full Address <span class="text-red-500">*</span></label>
+                            <input type="text" id="reg-address" required placeholder="Permanent postal address" class="w-full border border-slate-300 rounded-xl p-3 focus:ring-1 focus:ring-blue-500 outline-none shadow-sm text-sm bg-white">
+                        </div>
+                    </div>
+
+                    <!-- Family / Nominee -->
+                    <div class="border-t border-slate-100 pt-6">
+                        <h4 class="text-sm font-bold text-blue-800 mb-4 uppercase tracking-wide">Family & Nominee Information</h4>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                            <div class="col-span-full border-b border-slate-100 pb-2 mb-2"><h5 class="font-bold text-xs text-slate-500 uppercase tracking-wide">Chief Householder (ගෘහමූලිකයා)</h5></div>
+                            
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Full Name <span class="text-red-500">*</span></label>
+                                <input type="text" id="reg-chief-name" required placeholder="Name of Chief Householder" class="w-full border border-slate-300 rounded-xl p-3 focus:ring-1 focus:ring-blue-500 outline-none shadow-sm text-sm bg-white">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Relation <span class="text-red-500">*</span></label>
+                                <select id="reg-chief-rel" required class="w-full border border-slate-300 rounded-xl p-3 focus:ring-1 focus:ring-blue-500 outline-none shadow-sm text-sm bg-white cursor-pointer font-medium"></select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Phone <span class="text-red-500">*</span></label>
+                                <input type="text" id="reg-chief-phone" required placeholder="07XXXXXXXX" class="w-full border border-slate-300 rounded-xl p-3 focus:ring-1 focus:ring-blue-500 outline-none shadow-sm text-sm bg-white">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+                            <div class="col-span-full border-b border-slate-100 pb-2 mb-2"><h5 class="font-bold text-xs text-slate-500 uppercase tracking-wide">Nominee (නම් කරන ලද තැනැත්තා)</h5></div>
+                            
+                            <div class="md:col-span-2">
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Nominee Name</label>
+                                <input type="text" id="reg-nomi-name" placeholder="Name of Nominee" class="w-full border border-slate-300 rounded-xl p-3 focus:ring-1 focus:ring-blue-500 outline-none shadow-sm text-sm bg-white">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Relation</label>
+                                <select id="reg-nomi-rel" class="w-full border border-slate-300 rounded-xl p-3 focus:ring-1 focus:ring-blue-500 outline-none shadow-sm text-sm bg-white cursor-pointer font-medium"></select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">NIC</label>
+                                <input type="text" id="reg-nomi-nic" placeholder="NIC Number" class="w-full border border-slate-300 rounded-xl p-3 focus:ring-1 focus:ring-blue-500 outline-none shadow-sm text-sm bg-white">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Phone</label>
+                                <input type="text" id="reg-nomi-phone" placeholder="07XXXXXXXX" class="w-full border border-slate-300 rounded-xl p-3 focus:ring-1 focus:ring-blue-500 outline-none shadow-sm text-sm bg-white">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Beneficiaries Table -->
+                    <div class="border-t border-slate-100 pt-6">
+                        <h4 class="text-sm font-bold text-blue-800 mb-4 uppercase tracking-wide flex items-center"><i class="fas fa-users-rays mr-2"></i> Beneficiaries (ප්‍රතිලාභ ලබන්නන්ගේ විස්තර)</h4>
+                        <div class="overflow-x-auto border border-slate-200 rounded-xl shadow-sm">
+                            <table class="w-full text-sm text-left text-slate-600 min-w-[950px]">
+                                <thead class="text-xs text-slate-500 uppercase bg-slate-50 border-b border-slate-200">
+                                    <tr>
+                                        <th class="px-4 py-3 font-semibold w-12 text-center">#</th>
+                                        <th class="px-4 py-3 font-semibold">Name (නම)</th>
+                                        <th class="px-4 py-3 font-semibold w-52">Relation (නෑදෑකම)</th>
+                                        <th class="px-4 py-3 font-semibold w-36">NIC (ජා.හැ.ප)</th>
+                                        <th class="px-4 py-3 font-semibold w-36">DOB (උපන් දිනය)</th>
+                                        <th class="px-4 py-3 font-semibold w-52">Status (තත්ත්වය)</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="beneficiary-table-body" class="divide-y divide-slate-100 bg-white">
+                                    <!-- Populated automatically with 6 default rows -->
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="flex justify-between items-center mt-3 px-2">
+                            <p class="text-xs text-slate-400 font-medium"><i class="fas fa-info-circle mr-1 text-blue-500"></i> අවශ්‍ය නම් තවත් සාමාජිකයින් ඇතුළත් කිරීමට බොත්තම ඔබන්න.</p>
+                            <button type="button" id="btn-add-more-member" onclick="window.addBeneficiaryRow()" class="text-xs bg-white hover:bg-slate-50 text-blue-600 font-bold py-2.5 px-4 rounded-xl border border-blue-200 hover:border-blue-400 transition shadow-sm flex items-center cursor-pointer">
+                                <i class="fas fa-user-plus mr-1.5"></i> Add More Member
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Document Checklist -->
+                    <div class="border-t border-slate-100 pt-6">
+                        <h4 class="text-sm font-bold text-blue-800 mb-4 uppercase tracking-wide flex items-center"><i class="fas fa-file-circle-check mr-2"></i> Document Checklist (එකතු කරගත් ලිපි ලේඛන)</h4>
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 bg-slate-50 p-5 rounded-xl border border-slate-200 shadow-inner">
+                            
+                            <label class="flex items-start space-x-3 cursor-pointer group">
+                                <input type="checkbox" id="doc-chief-bc" class="mt-1 w-4 h-4 text-blue-600 border-slate-300 rounded focus:ring-blue-500">
+                                <span class="text-sm font-medium text-slate-700 group-hover:text-blue-700 transition">ගෘහ මූලිකයාගෙ උප්පැන්නය <br><span class="text-[10px] text-slate-500 font-normal">(Chief Householder's Birth Certificate)</span></span>
+                            </label>
+                            
+                            <label class="flex items-start space-x-3 cursor-pointer group">
+                                <input type="checkbox" id="doc-chief-nic" class="mt-1 w-4 h-4 text-blue-600 border-slate-300 rounded focus:ring-blue-500">
+                                <span class="text-sm font-medium text-slate-700 group-hover:text-blue-700 transition">ගෘහ මූලිකයාගේ හැදුනුම්පත <br><span class="text-[10px] text-slate-500 font-normal">(Chief Householder's NIC)</span></span>
+                            </label>
+                            
+                            <label class="flex items-start space-x-3 cursor-pointer group">
+                                <input type="checkbox" id="doc-spouse-bc" class="mt-1 w-4 h-4 text-blue-600 border-slate-300 rounded focus:ring-blue-500">
+                                <span class="text-sm font-medium text-slate-700 group-hover:text-blue-700 transition">කලත්‍රයාගෙ උප්පැන්නය <br><span class="text-[10px] text-slate-500 font-normal">(Spouse's Birth Certificate)</span></span>
+                            </label>
+                            
+                            <label class="flex items-start space-x-3 cursor-pointer group">
+                                <input type="checkbox" id="doc-spouse-nic" class="mt-1 w-4 h-4 text-blue-600 border-slate-300 rounded focus:ring-blue-500">
+                                <span class="text-sm font-medium text-slate-700 group-hover:text-blue-700 transition">කලත්‍රයාගෙ හැදුනුම්පත <br><span class="text-[10px] text-slate-500 font-normal">(Spouse's NIC)</span></span>
+                            </label>
+                            
+                            <label class="flex items-start space-x-3 cursor-pointer group">
+                                <input type="checkbox" id="doc-marriage-cert" class="mt-1 w-4 h-4 text-blue-600 border-slate-300 rounded focus:ring-blue-500">
+                                <span class="text-sm font-medium text-slate-700 group-hover:text-blue-700 transition">විවාහ සහතිකය <br><span class="text-[10px] text-slate-500 font-normal">(Marriage Certificate)</span></span>
+                            </label>
+                            
+                        </div>
+                    </div>
+
+                    <div class="flex justify-end pt-5 border-t border-slate-200 mt-6">
+                        <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3.5 px-10 rounded-xl shadow-md shadow-blue-500/35 transition-colors w-full md:w-auto flex items-center justify-center text-sm">
+                            <i class="fas fa-check-circle mr-2"></i> Register Member
+                        </button>
+                    </div>
+                </form>
+            </div>
+            <div class="h-10 w-full"></div>
+        </div>
+    </main>
+
+    <script type="module">
+        import { createDbClient, logoutSession } from "/src/db-client.ts";
+
+        const navMap = [
+            { id: 'dashboard', icon: 'fa-home', label: 'Dashboard', file: 'dashboard.html', color: 'text-blue-400' },
+            { id: 'incomes', icon: 'fa-hand-holding-dollar', label: 'Income Receipts', file: 'income.html', color: 'text-emerald-400' },
+            { id: 'payments', icon: 'fa-file-invoice-dollar', label: 'Payments Vouchers', file: 'payment.html', color: 'text-orange-400' },
+            { id: 'registration', icon: 'fa-user-plus', label: 'Member Registration', file: 'memberreg.html', color: 'text-blue-400' },
+            { id: 'database', icon: 'fa-database', label: 'Database Management', file: 'members.html', color: 'text-indigo-400' },
+            { id: 'history', icon: 'fa-history', label: 'Transaction History', file: 'transaction.html', color: 'text-teal-400' },
+            { id: 'reports', icon: 'fa-chart-pie', label: 'Advanced Reports', file: 'reports.html', color: 'text-pink-400' },
+            { id: 'admin', icon: 'fa-user-shield', label: 'User Control / Admin', file: 'usercontrol.html', color: 'text-slate-300', isBottom: true }
+        ];
+
+        let client;
+        window.appState = { currentUser: null, branches: [], groups: [], members: [] };
+        
+        window.beneficiaryCount = 6; 
+        
+        const beneficiaryRelationOptions = `
+            <option value="">- Select -</option>
+            <option value="Chief Householder (ගෘහමූලිකයා)">Chief Householder (ගෘහමූලිකයා)</option>
+            <option value="Spouse (කලත්‍රයා)">Spouse (කලත්‍රයා)</option>
+            <option value="Father (පියා)">Father (පියා)</option>
+            <option value="Mother (මව)">Mother (මව)</option>
+            <option value="Spouse Father (කලත්‍රයාගේ පියා)">Spouse Father (කලත්‍රයාගේ පියා)</option>
+            <option value="Spouse Mother (කලත්‍රයාගේ මව)">Spouse Mother (කලත්‍රයාගේ මව)</option>
+            <option value="Son (පුතා)">Son (පුතා)</option>
+            <option value="Daughter (දුව)">Daughter (දුව)</option>
+            <option value="Other (වෙනත්)">Other (වෙනත්)</option>
+        `;
+
+        window.generateBeneficiaryRow = function(i) {
+            const statusOptions = `
+                <option value="Active">Active (සක්‍රියයි)</option>
+                <option value="Benefited">Benefited (ප්‍රතිලාභ ලැබූ)</option>
+                <option value="Removed (Marriage)">Removed - Marriage (විවාහය නිසා ඉවත් වූ)</option>
+            `;
+
+            return `
+            <tr class="hover:bg-slate-50 transition beneficiary-row" data-index="${i}">
+                <td class="px-4 py-2 text-center text-xs font-semibold text-slate-400 border-r border-slate-100">${i}</td>
+                <td class="px-4 py-2 border-r border-slate-100"><input type="text" id="ben-name-${i}" placeholder="නම ඇතුළත් කරන්න" class="w-full border-0 border-b border-slate-200 focus:border-blue-500 outline-none text-sm bg-transparent py-1"></td>
+                <td class="px-4 py-2 border-r border-slate-100"><select id="ben-rel-${i}" class="w-full border-0 border-b border-slate-200 focus:border-blue-500 outline-none text-sm bg-transparent py-1 cursor-pointer font-medium">${beneficiaryRelationOptions}</select></td>
+                <td class="px-4 py-2 border-r border-slate-100"><input type="text" id="ben-nic-${i}" placeholder="ජා.හැ.ප" class="w-full border-0 border-b border-slate-200 focus:border-blue-500 outline-none text-sm bg-transparent py-1"></td>
+                <td class="px-4 py-2 border-r border-slate-100"><input type="date" id="ben-dob-${i}" class="w-full border-0 border-b border-slate-200 focus:border-blue-500 outline-none text-sm bg-transparent py-1"></td>
+                <td class="px-4 py-2"><select id="ben-status-${i}" class="w-full border-0 border-b border-slate-200 focus:border-blue-500 outline-none text-xs bg-transparent py-1 text-slate-700 font-semibold cursor-pointer">${statusOptions}</select></td>
+            </tr>`;
+        };
+
+        window.renderBeneficiaryTable = function() {
+            const tbody = document.getElementById('beneficiary-table-body');
+            tbody.innerHTML = "";
+            for (let i = 1; i <= window.beneficiaryCount; i++) {
+                tbody.innerHTML += window.generateBeneficiaryRow(i);
+            }
+        };
+        
+        window.addBeneficiaryRow = function() {
+            window.beneficiaryCount++;
+            const tbody = document.getElementById('beneficiary-table-body');
+            tbody.insertAdjacentHTML('beforeend', window.generateBeneficiaryRow(window.beneficiaryCount));
+        };
+
+        const session = localStorage.getItem('dcf_session');
+        if (!session) { window.location.href = 'index.html'; }
+        else {
+            const user = JSON.parse(session);
+            if (!user.access.includes('registration')) window.location.href = 'dashboard.html';
+            
+            window.appState.currentUser = user;
+            document.getElementById('user-name-display').innerText = user.username;
+            document.getElementById('user-avatar').innerText = user.username.charAt(0).toUpperCase();
+            document.getElementById('logged-branch-display').innerText = user.branchName || 'Main Branch';
+            document.getElementById('current-date').textContent = new Date().toDateString();
+            document.getElementById('reg-dob').value = new Date().toISOString().split('T')[0];
+
+            const navMenu = document.getElementById('nav-menu');
+            navMap.forEach(item => {
+                if (user.access.includes(item.id)) {
+                    const isActive = item.id === 'registration' ? 'nav-active text-white' : 'text-slate-400 hover:bg-slate-800/50 hover:text-white';
+                    const mt = item.isBottom ? 'border-t border-slate-800 mt-2 pt-3' : '';
+                    navMenu.innerHTML += `<a href="${item.file}" class="nav-item flex items-center p-3 text-sm font-medium rounded-lg transition-all ${isActive} ${mt}">
+                        <i class="fas ${item.icon} w-6 text-center ${item.id==='registration'?'':item.color}"></i> ${item.label}
+                    </a>`;
+                }
+            });
+            document.getElementById('app-body').classList.remove('hidden');
+            
+            // Populate Relation Dropdowns for Family & Nominee
+            document.getElementById('reg-chief-rel').innerHTML = beneficiaryRelationOptions;
+            document.getElementById('reg-nomi-rel').innerHTML = beneficiaryRelationOptions;
+
+            // Render table initially
+            window.renderBeneficiaryTable();
+
+            client = createDbClient();
+
+            Promise.all([
+                client.execute("SELECT id, name, status FROM branches"),
+                client.execute("SELECT id, name, branchId, status FROM groups"),
+                client.execute("SELECT mNo FROM members")
+            ]).then(([bRes, gRes, memRes]) => {
+                window.appState.branches = bRes.rows.filter(b => !b.status || b.status.toLowerCase() === 'active');
+                window.appState.groups = gRes.rows.filter(g => !g.status || g.status.toLowerCase() === 'active');
+                window.appState.members = memRes.rows;
+                
+                const isAll = (user.currentSessionBranchId === 'ALL' || user.branchId === 'ALL');
+                const regBranchNormal = document.getElementById('reg-branch');
+                const regBranchAdmin = document.getElementById('reg-branch-admin');
+                const rGrp = document.getElementById('reg-group');
+                
+                if (isAll) {
+                    regBranchNormal.classList.add('hidden');
+                    regBranchAdmin.classList.remove('hidden');
+                    
+                    if (window.appState.branches.length > 0) {
+                        regBranchAdmin.innerHTML = window.appState.branches.map(b => `<option value="${b.id}">${b.name}</option>`).join('');
+                        window.updateRegGroupsForAdmin(); 
+                    } else {
+                        regBranchAdmin.innerHTML = `<option value="">No Active Branches Available</option>`;
+                        rGrp.innerHTML = `<option value="">No Groups Available</option>`;
+                    }
+                } else {
+                    regBranchAdmin.classList.add('hidden');
+                    regBranchNormal.classList.remove('hidden');
+                    
+                    regBranchNormal.value = user.branchName;
+                    const branchGroups = window.appState.groups.filter(g => String(g.branchId) === String(user.currentSessionBranchId));
+                    if (branchGroups.length > 0) {
+                        rGrp.innerHTML = branchGroups.map(g => `<option value="${g.id}">${g.name}</option>`).join('');
+                    } else {
+                        rGrp.innerHTML = `<option value="">No Groups Available for this Branch</option>`;
+                    }
+                }
+            }).catch(console.error);
+        }
+
+        window.toggleSidebar = function() {
+            document.getElementById('sidebar').classList.toggle('-translate-x-full');
+            document.getElementById('sidebar-overlay').classList.toggle('hidden');
+        }
+        window.handleLogout = function() { logoutSession(); }
+
+        window.updateRegGroupsForAdmin = function() {
+            const selBranchId = document.getElementById('reg-branch-admin').value;
+            const rGrp = document.getElementById('reg-group');
+            const filteredGroups = window.appState.groups.filter(g => String(g.branchId) === String(selBranchId));
+            
+            if (filteredGroups.length > 0) {
+                rGrp.innerHTML = filteredGroups.map(g => `<option value="${g.id}">${g.name}</option>`).join('');
+            } else {
+                rGrp.innerHTML = `<option value="">No Groups Available in Selected Branch</option>`;
+            }
+        }
+
+        window.saveNewMember = async function(e) {
+            e.preventDefault();
+            const mNo = document.getElementById('reg-mno').value.trim();
+            if(window.appState.members.some(m => String(m.mNo).trim() === mNo)) {
+                return Swal.fire('Error', 'Membership Number already exists!', 'error');
+            }
+
+            const isAll = (window.appState.currentUser.currentSessionBranchId === 'ALL' || window.appState.currentUser.branchId === 'ALL');
+            const chosenBranchId = isAll ? document.getElementById('reg-branch-admin').value : window.appState.currentUser.currentSessionBranchId;
+            const chosenGroupId = document.getElementById('reg-group').value;
+
+            if(!chosenBranchId) return Swal.fire('Error', 'Please select a valid Branch.', 'error');
+            if(!chosenGroupId) return Swal.fire('Error', 'Please select a valid Group.', 'error');
+
+            let beneficiaries = [];
+            const benRows = document.querySelectorAll('.beneficiary-row');
+            benRows.forEach(row => {
+                const index = row.getAttribute('data-index');
+                const name = document.getElementById(`ben-name-${index}`).value.trim();
+                if (name) {
+                    beneficiaries.push({
+                        name: name,
+                        relation: document.getElementById(`ben-rel-${index}`).value,
+                        nic: document.getElementById(`ben-nic-${index}`).value.trim(),
+                        dob: document.getElementById(`ben-dob-${index}`).value,
+                        status: document.getElementById(`ben-status-${index}`).value
+                    });
+                }
+            });
+
+            let docs = [];
+            if(document.getElementById('doc-chief-bc').checked) docs.push('Chief Birth Certificate');
+            if(document.getElementById('doc-chief-nic').checked) docs.push('Chief NIC');
+            if(document.getElementById('doc-spouse-bc').checked) docs.push('Spouse Birth Certificate');
+            if(document.getElementById('doc-spouse-nic').checked) docs.push('Spouse NIC');
+            if(document.getElementById('doc-marriage-cert').checked) docs.push('Marriage Certificate');
+
+            const mem = {
+                mNo: mNo,
+                branchId: chosenBranchId,
+                groupId: chosenGroupId,
+                memberType: document.getElementById('reg-mem-type').value,
+                name: document.getElementById('reg-name').value, 
+                chiefName: document.getElementById('reg-chief-name').value, 
+                chiefRel: document.getElementById('reg-chief-rel').value, 
+                chiefPhone: document.getElementById('reg-chief-phone').value,
+                phone: document.getElementById('reg-phone').value, 
+                dob: document.getElementById('reg-dob').value, 
+                nic: document.getElementById('reg-nic').value, 
+                address: document.getElementById('reg-address').value,
+                nomiName: document.getElementById('reg-nomi-name').value, 
+                nomiNic: document.getElementById('reg-nomi-nic').value, 
+                nomiPhone: document.getElementById('reg-nomi-phone').value, 
+                nomiRel: document.getElementById('reg-nomi-rel').value, 
+                status: 'Active', 
+                regDate: new Date().toISOString().split('T')[0],
+                beneficiaries: JSON.stringify(beneficiaries),
+                docsCollected: JSON.stringify(docs)
+            };
+
+            window.appState.members.unshift({mNo: mNo}); 
+            
+            Swal.fire({toast:true, position:'top-end', icon:'info', title:'Syncing to Database...', timer:1500, showConfirmButton:false});
+
+            try { 
+                await client.execute({ 
+                    sql: "INSERT INTO members (mNo, branchId, groupId, name, chiefName, chiefRel, chiefPhone, phone, dob, nic, address, nomiName, nomiNic, nomiPhone, nomiRel, status, regDate, memberType, beneficiaries, docsCollected) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", 
+                    args: [mem.mNo, mem.branchId, mem.groupId, mem.name, mem.chiefName, mem.chiefRel, mem.chiefPhone, mem.phone, mem.dob, mem.nic, mem.address, mem.nomiName, mem.nomiNic, mem.nomiPhone, mem.nomiRel, mem.status, mem.regDate, mem.memberType, mem.beneficiaries, mem.docsCollected] 
+                }); 
+                Swal.fire({toast:true, position:'top-end', icon:'success', title:'Member Saved!', timer:2000, showConfirmButton:false});
+                
+                e.target.reset();
+                
+                // Keep dropdown populated
+                document.getElementById('reg-chief-rel').innerHTML = beneficiaryRelationOptions;
+                document.getElementById('reg-nomi-rel').innerHTML = beneficiaryRelationOptions;
+                
+                if (isAll) window.updateRegGroupsForAdmin();
+                
+                window.beneficiaryCount = 6;
+                window.renderBeneficiaryTable();
+            } catch(err) { 
+                console.error(err); 
+                window.appState.members = window.appState.members.filter(m => String(m.mNo) !== mNo);
+                Swal.fire('Database Error', 'Failed to save member. Error: ' + err.message, 'error');
+            }
+        }
+        
+        // --- Global Idle Auto-Logout Logic (10 Min Timeout & 1 Min Warning) ---
+        let idleSeconds = 600; // සම්පූර්ණ තත්පර 600 (විනාඩි 10)
+        let warningShown = false;
+
+        window.resetIdleTimer = function() {
+            idleSeconds = 600;
+            warningShown = false;
+        };
+
+        window.startIdleTimer = function() {
+            setInterval(() => {
+                idleSeconds--;
+                const mins = Math.ceil(idleSeconds / 60);
+                const displayEl = document.getElementById('idle-timer-display');
+                if (displayEl) {
+                    displayEl.innerHTML = `<i class="fas fa-clock mr-1"></i> ${mins}m`;
+                    if (mins <= 2) {
+                        displayEl.classList.remove('text-slate-400');
+                        displayEl.classList.add('text-red-500', 'font-bold', 'animate-pulse');
+                    } else {
+                        displayEl.classList.add('text-slate-400');
+                        displayEl.classList.remove('text-red-500', 'font-bold', 'animate-pulse');
+                    }
+                }
+
+                // විනාඩි 1ක් (තත්පර 60ක්) ඉතිරිව තිබියදී Warning Notification එක පෙන්වීම
+                if (idleSeconds <= 60 && !warningShown) {
+                    warningShown = true;
+                    Swal.fire({
+                        toast: true,
+                        position: 'top-end',
+                        icon: 'warning',
+                        title: 'Session Expiring Soon!',
+                        text: 'තවත් විනාඩි 1කින් පද්ධතිය ස්වයංක්‍රීයව Logout වේ.',
+                        timer: 5000,
+                        showConfirmButton: false
+                    });
+                }
+
+                // කාලය අවසන් වූ පසු Session ඉවත් කර Logout කිරීම
+                if (idleSeconds <= 0) {
+                    Swal.fire({
+                        title: 'Session Expired!',
+                        text: 'ඔබේ Session කාලය අවසන් වූ බැවින් ස්වයංක්‍රීයව Logout විය.',
+                        icon: 'info',
+                        timer: 2500,
+                        showConfirmButton: false
+                    }).then(() => {
+                        window.handleLogout();
+                    });
+                }
+            }, 1000);
+        };
+
+        ['mousemove', 'mousedown', 'keypress', 'touchmove', 'scroll'].forEach(evt => {
+            document.addEventListener(evt, window.resetIdleTimer, true);
+        });
+
+        if (localStorage.getItem('dcf_session')) {
+            window.startIdleTimer();
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,1789 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Executive Dashboard - Dhammika Costa Foundation</title>
+    <link rel="icon" type="image/png" href="/assets/logo/favicon.png">
+    <link rel="apple-touch-icon" href="/assets/logo/favicon.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Yaldevi:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; }
+        .nav-active { background-color: #2563eb; color: white; border-radius: 0.5rem; box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.3); }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        
+        .modal-enter { animation: fadeIn 0.25s ease-out forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: scale(0.97); } to { opacity: 1; transform: scale(1); } }
+
+        .branch-pill-tab {
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+        }
+        .branch-pill-tab.active-tab {
+            background: linear-gradient(135deg, #1e40af 0%, #2563eb 55%, #3b82f6 100%);
+            color: #ffffff;
+            box-shadow: 0 6px 16px -3px rgba(37, 99, 235, 0.45);
+            font-weight: 700;
+            transform: translateY(-1px);
+        }
+
+        .kpi-card {
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .kpi-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 24px -8px rgba(15, 23, 42, 0.12);
+        }
+
+        .fin-row {
+            transition: all 0.2s ease;
+        }
+        .fin-row:hover {
+            transform: translateX(2px);
+        }
+
+        .progress-fill {
+            transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* Print CSS */
+        @media print {
+            html, body, #app-body, main { background: white !important; height: auto !important; min-height: 0 !important; width: 100% !important; overflow: visible !important; position: static !important; margin: 0 !important; padding: 0 !important; }
+            #sidebar, header, #sidebar-overlay, .no-print, .non-print-wrapper, #modal-view-tx, #modal-view-member-txs, #modal-expense-accounts { display: none !important; }
+            #modal-view-member, #modal-view-member > div, #modal-view-member .overflow-y-auto { display: block !important; position: static !important; width: 100% !important; max-width: none !important; height: auto !important; max-height: none !important; overflow: visible !important; transform: none !important; margin: 0 !important; padding: 0 !important; box-shadow: none !important; border: none !important; background: white !important; }
+            #member-form-print-area { display: block !important; width: 100% !important; max-width: none !important; border: none !important; box-shadow: none !important; margin: 0 !important; padding: 0 !important; font-family: 'Yaldevi', sans-serif !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+            @page { margin: 10mm 10mm 10mm 20mm; size: A4 portrait; }
+            .avoid-break { page-break-inside: avoid !important; break-inside: avoid !important; }
+            table { page-break-inside: auto; width: 100% !important; border-collapse: collapse; }
+            tr { page-break-inside: avoid; page-break-after: auto; }
+            td, th { padding: 4px 6px !important; color: black !important; }
+            thead { display: table-header-group; }
+        }
+        
+        .info-grid { display: grid; grid-template-columns: 140px 10px 1fr; align-items: center; gap: 4px; margin-bottom: 6px; }
+        .info-grid-short { display: grid; grid-template-columns: 85px 10px 1fr; align-items: center; gap: 4px; margin-bottom: 6px; }
+        .info-label { font-weight: 600; color: #4b5563; }
+        .info-colon { font-weight: 600; color: #4b5563; text-align: center; }
+        .info-value { font-weight: 700; color: #111827; font-size: 14px; }
+        .info-value-eng { font-family: 'Inter', sans-serif; font-weight: 700; font-size: 13px; color: #111827; }
+        .highlight-green { background-color: #dcfce7 !important; }
+        .highlight-red { background-color: #fee2e2 !important; }
+    </style>
+</head>
+<body class="flex h-screen overflow-hidden bg-slate-100 hidden" id="app-body">
+
+    <!-- Mobile Sidebar Overlay -->
+    <div id="sidebar-overlay" class="fixed inset-0 bg-slate-900 bg-opacity-50 z-40 hidden md:hidden backdrop-blur-sm" onclick="window.toggleSidebar()"></div>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="fixed inset-y-0 left-0 w-64 bg-[#070e1c] text-slate-300 flex flex-col transition-transform duration-300 z-50 transform -translate-x-full md:relative md:translate-x-0 shrink-0 shadow-2xl border-r border-slate-800">
+        <div class="p-5 text-center border-b border-slate-800/80 flex justify-between items-center md:block bg-[#050912]">
+            <div class="w-full flex flex-col items-center justify-center">
+                <img src="/assets/logo/logo.png" alt="DCF Logo" class="w-full max-w-[160px] h-auto object-contain px-2">
+            </div>
+            <button class="md:hidden text-slate-400 hover:text-white absolute right-4 top-4" onclick="window.toggleSidebar()"><i class="fas fa-times text-xl"></i></button>
+        </div>
+        
+        <div class="p-4 border-b border-slate-800/80 flex items-center space-x-3 bg-slate-900/30">
+            <div class="w-10 h-10 bg-blue-600 text-white rounded-full flex items-center justify-center font-bold shadow-inner text-sm shrink-0" id="user-avatar">U</div>
+            <div class="flex-1 overflow-hidden">
+                <p class="text-sm font-bold truncate text-slate-100" id="user-name-display">User</p>
+                <p class="text-[10px] text-blue-400 truncate font-medium flex items-center"><i class="fas fa-circle text-[6px] mr-1 text-emerald-400"></i> <span id="logged-branch-display">Branch</span></p>
+            </div>
+            <button onclick="window.handleLogout()" class="text-slate-500 hover:text-red-400 transition p-2 rounded-lg shrink-0" title="Logout"><i class="fas fa-power-off"></i></button>
+        </div>
+
+        <nav class="flex-1 p-4 space-y-1.5 overflow-y-auto" id="nav-menu"></nav>
+        
+        <div class="p-4 bg-[#050912] text-[10px] text-center flex flex-col space-y-2 border-t border-slate-800/80 shrink-0">
+            <div class="flex justify-between items-center text-slate-400 px-2">
+                <span class="flex items-center"><i class="fas fa-wifi text-[8px] mr-1 text-emerald-400"></i> Connected</span>
+                <span id="idle-timer-display" class="flex items-center transition-colors"><i class="fas fa-clock mr-1"></i> 10m</span>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 flex flex-col h-screen overflow-hidden relative bg-[#f4f7fb]">
+        <header class="bg-white/95 backdrop-blur-md shadow-sm p-4 md:px-6 flex justify-between items-center z-10 shrink-0 border-b border-slate-200/80">
+            <div class="flex items-center space-x-3">
+                <button class="md:hidden text-slate-500 hover:text-blue-600 mr-2 transition" onclick="window.toggleSidebar()"><i class="fas fa-bars text-xl"></i></button>
+                <div class="hidden sm:flex w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white items-center justify-center shadow-sm">
+                    <i class="fas fa-chart-line text-sm"></i>
+                </div>
+                <div>
+                    <h2 class="text-lg md:text-xl font-extrabold text-slate-800 tracking-tight leading-none">Executive Dashboard</h2>
+                    <p class="text-[11px] text-slate-400 font-medium mt-0.5 hidden sm:block">Real-time Financial & Membership Intelligence</p>
+                </div>
+            </div>
+            <div class="flex items-center space-x-3">
+                <span class="text-xs md:text-sm font-semibold text-blue-700 bg-blue-50/90 py-1.5 px-4 rounded-full border border-blue-200/70 shadow-sm whitespace-nowrap flex items-center gap-2">
+                    <i class="far fa-calendar-check text-blue-500"></i>
+                    <span id="current-date"></span>
+                </span>
+            </div>
+        </header>
+
+        <div class="flex-1 overflow-y-auto p-4 md:p-6 relative scroll-smooth non-print-wrapper">
+            
+            <!-- Hero Banner Header with Dynamic Automatic Financial Year -->
+            <div class="bg-gradient-to-br from-slate-900 via-blue-950 to-indigo-900 rounded-2xl p-5 md:p-7 text-white shadow-xl relative overflow-hidden flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 mb-6 border border-blue-800/40">
+                <div class="absolute right-0 top-0 bottom-0 w-full md:w-1/2 bg-[url('https://i.ibb.co/p6C1rb0S/Abstract-Blue-Waves-with-Golden-Accents.png')] bg-cover opacity-15 pointer-events-none"></div>
+                <div class="absolute -left-16 -bottom-16 w-56 h-56 bg-blue-500/20 rounded-full blur-3xl pointer-events-none"></div>
+                <div class="absolute right-10 -top-16 w-56 h-56 bg-indigo-400/20 rounded-full blur-3xl pointer-events-none"></div>
+                
+                <div class="relative z-10 min-w-0 flex-1">
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-semibold text-blue-200 mb-2.5 backdrop-blur-sm">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                        <span>Dhammika Costa Foundation</span>
+                    </div>
+                    <h2 class="text-2xl md:text-3xl font-extrabold tracking-tight"><span id="dash-greeting-text">Good Morning</span>, <span id="dash-user-name" class="text-transparent bg-clip-text bg-gradient-to-r from-white via-blue-100 to-amber-200">User</span></h2>
+                    <p id="dash-hero-subtitle" class="text-blue-200/90 text-xs sm:text-[13px] xl:text-sm mt-1.5 font-medium lg:whitespace-nowrap">ධම්මික කොස්තා පදනම - වාර්ෂික මූල්‍ය හා සාමාජික කළමනාකරණ පද්ධතිය</p>
+                </div>
+                
+                <!-- Automatic Dynamic Financial Year & Branch Period Card -->
+                <div class="relative z-10 bg-white/10 backdrop-blur-md p-3.5 rounded-2xl border border-white/20 flex flex-col sm:flex-row sm:flex-nowrap items-start sm:items-center gap-3 w-full lg:w-auto shrink-0 shadow-lg">
+                    <div class="text-left shrink-0">
+                        <label class="block text-[10px] font-bold text-blue-200 uppercase tracking-widest flex items-center whitespace-nowrap">
+                            <i class="fas fa-calendar-alt mr-1.5 text-emerald-300"></i> මූල්‍ය වර්ෂය (Financial Year)
+                        </label>
+                        <div class="mt-1.5 flex items-center whitespace-nowrap bg-slate-950/80 text-white font-black text-base rounded-xl px-3.5 py-1.5 border border-blue-400/30 shadow-inner">
+                            <span id="dash-fy-display" class="tracking-wide text-amber-300 whitespace-nowrap">2026-2027</span>
+                            <span class="ml-2 inline-flex items-center gap-1 text-[9px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full uppercase tracking-wider font-bold border border-emerald-400/30 whitespace-nowrap">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span> ACTIVE
+                            </span>
+                        </div>
+                    </div>
+                    
+                    <!-- Dynamic Period: Shown ONLY when specific branch is selected, hidden for All Branches -->
+                    <div id="dash-period-container" class="hidden text-left shrink-0 pt-3 sm:pt-0 sm:pl-3 border-t sm:border-t-0 sm:border-l border-white/20 w-full sm:w-auto">
+                        <span class="text-[10px] text-emerald-300 font-bold uppercase tracking-wider block leading-tight whitespace-nowrap">කාල පරිච්ඡේදය (Period)</span>
+                        <div class="mt-1.5 inline-flex items-center text-xs font-extrabold text-white bg-emerald-500/20 px-3 py-1.5 rounded-xl border border-emerald-400/30 shadow-sm whitespace-nowrap">
+                            <i class="far fa-clock mr-1.5 text-emerald-300 shrink-0"></i>
+                            <span id="dash-year-period-label" class="whitespace-nowrap">Annual FY</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Branch Tabs Navigation -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200/90 p-4 mb-6">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="font-bold text-slate-800 text-base flex items-center">
+                        <span class="w-8 h-8 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center mr-2.5 text-xs shadow-sm"><i class="fas fa-sitemap"></i></span>
+                        <span>ශාඛාවන්</span>
+                        <span id="branch-count-pill" class="ml-2.5 text-[10px] font-bold bg-slate-100 text-slate-600 px-2.5 py-0.5 rounded-full border border-slate-200">0 Branches</span>
+                    </h3>
+                    <span id="admin-badge-indicator" class="hidden text-[10px] font-bold bg-gradient-to-r from-amber-100 to-yellow-100 text-amber-800 px-3 py-1 rounded-full border border-amber-300/80 shadow-sm"><i class="fas fa-crown mr-1 text-amber-600"></i> Admin Super Access</span>
+                </div>
+                
+                <!-- Modern Colorful Pill Tabs -->
+                <div class="flex items-center gap-2.5 overflow-x-auto pb-1.5 pt-0.5 scroll-smooth" id="branch-tabs-container">
+                    <!-- Dynamic pills rendered here -->
+                </div>
+            </div>
+
+            <!-- SECTION 1: Membership & Group Statistics -->
+            <div class="mb-7">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5 px-1">
+                    <h3 class="text-xs md:text-sm font-extrabold text-slate-700 uppercase tracking-wider flex items-center">
+                        <span class="w-6 h-6 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center mr-2 text-xs"><i class="fas fa-users-viewfinder"></i></span>
+                        සාමාජික හා කණ්ඩායම් සංඛ්‍යාලේඛන (Membership & Team Overview)
+                    </h3>
+                    <span class="text-xs font-bold text-blue-700 bg-white px-3.5 py-1 rounded-full border border-blue-200 shadow-sm flex items-center gap-1.5" id="current-active-branch-label">
+                        <i class="fas fa-code-branch text-blue-500 text-[10px]"></i> Branch: All
+                    </span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 md:gap-4">
+                    
+                    <!-- Branch Name -->
+                    <div class="kpi-card bg-white p-4 rounded-2xl shadow-sm border border-slate-200/90 border-t-4 border-t-blue-600 flex flex-col justify-between relative overflow-hidden">
+                        <div class="flex items-start justify-between">
+                            <div>
+                                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Branch Name</span>
+                                <span class="text-[10px] text-slate-400 font-medium">තෝරාගත් ශාඛාව</span>
+                            </div>
+                            <span class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-50 to-blue-100 text-blue-600 ring-1 ring-blue-200/60 flex items-center justify-center text-sm shadow-sm shrink-0"><i class="fas fa-building"></i></span>
+                        </div>
+                        <div class="mt-3">
+                            <h4 class="text-lg md:text-xl font-extrabold text-slate-800 truncate" id="card-branch-name">All Branches</h4>
+                        </div>
+                    </div>
+
+                    <!-- Groups (Teams) -->
+                    <div class="kpi-card bg-white p-4 rounded-2xl shadow-sm border border-slate-200/90 border-t-4 border-t-indigo-600 flex flex-col justify-between relative overflow-hidden">
+                        <div class="flex items-start justify-between">
+                            <div>
+                                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Group (Team)</span>
+                                <span class="text-[10px] text-slate-400 font-medium">මුළු කණ්ඩායම්</span>
+                            </div>
+                            <span class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-50 to-indigo-100 text-indigo-600 ring-1 ring-indigo-200/60 flex items-center justify-center text-sm shadow-sm shrink-0"><i class="fas fa-users-cog"></i></span>
+                        </div>
+                        <div class="mt-3">
+                            <h4 class="text-2xl md:text-3xl font-black text-indigo-700 tabular-nums" id="card-team-count">0</h4>
+                        </div>
+                    </div>
+
+                    <!-- Permanent Members -->
+                    <div class="kpi-card bg-white p-4 rounded-2xl shadow-sm border border-slate-200/90 border-t-4 border-t-emerald-500 flex flex-col justify-between relative overflow-hidden">
+                        <div class="flex items-start justify-between">
+                            <div>
+                                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Permanent Member</span>
+                                <span class="text-[10px] text-slate-400 font-medium">ස්ථිර සාමාජිකයින්</span>
+                            </div>
+                            <span class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-50 to-emerald-100 text-emerald-600 ring-1 ring-emerald-200/60 flex items-center justify-center text-sm shadow-sm shrink-0"><i class="fas fa-user-check"></i></span>
+                        </div>
+                        <div class="mt-3">
+                            <h4 class="text-2xl md:text-3xl font-black text-emerald-600 tabular-nums" id="card-perm-members">0</h4>
+                        </div>
+                    </div>
+
+                    <!-- Temporary Members -->
+                    <div class="kpi-card bg-white p-4 rounded-2xl shadow-sm border border-slate-200/90 border-t-4 border-t-cyan-500 flex flex-col justify-between relative overflow-hidden">
+                        <div class="flex items-start justify-between">
+                            <div>
+                                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Tempory Member</span>
+                                <span class="text-[10px] text-slate-400 font-medium">තාවකාලික සාමාජිකයින්</span>
+                            </div>
+                            <span class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-50 to-cyan-100 text-cyan-600 ring-1 ring-cyan-200/60 flex items-center justify-center text-sm shadow-sm shrink-0"><i class="fas fa-user-clock"></i></span>
+                        </div>
+                        <div class="mt-3">
+                            <h4 class="text-2xl md:text-3xl font-black text-cyan-700 tabular-nums" id="card-temp-members">0</h4>
+                        </div>
+                    </div>
+
+                    <!-- Temporary Deactive Members -->
+                    <div class="kpi-card bg-white p-4 rounded-2xl shadow-sm border border-slate-200/90 border-t-4 border-t-amber-500 flex flex-col justify-between relative overflow-hidden">
+                        <div class="flex items-start justify-between">
+                            <div>
+                                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Tempory Deactive Member</span>
+                                <span class="text-[10px] text-slate-400 font-medium">තාවකාලික අක්‍රීය</span>
+                            </div>
+                            <span class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-50 to-amber-100 text-amber-600 ring-1 ring-amber-200/60 flex items-center justify-center text-sm shadow-sm shrink-0"><i class="fas fa-user-slash"></i></span>
+                        </div>
+                        <div class="mt-3">
+                            <h4 class="text-2xl md:text-3xl font-black text-amber-600 tabular-nums" id="card-deact-members">0</h4>
+                        </div>
+                    </div>
+
+                    <!-- Total Beneficiaries (මුළු ප්‍රතිලාභ ලාභීන්) -->
+                    <div class="kpi-card bg-white p-4 rounded-2xl shadow-sm border border-slate-200/90 border-t-4 border-t-purple-500 flex flex-col justify-between relative overflow-hidden">
+                        <div class="flex items-start justify-between">
+                            <div>
+                                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Beneficiaries</span>
+                                <span class="text-[10px] text-slate-500 font-semibold">මුළු ප්‍රතිලාභ ලාභීන්</span>
+                            </div>
+                            <span class="w-10 h-10 rounded-xl bg-gradient-to-br from-purple-50 to-purple-100 text-purple-600 ring-1 ring-purple-200/60 flex items-center justify-center text-sm shadow-sm shrink-0"><i class="fas fa-people-roof"></i></span>
+                        </div>
+                        <div class="mt-3">
+                            <h4 class="text-2xl md:text-3xl font-black text-purple-700 tabular-nums" id="card-beneficiaries">0</h4>
+                        </div>
+                    </div>
+
+                    <!-- Benefited (දැනට ප්‍රතිලාභ ලැබූවන්) -->
+                    <div class="kpi-card bg-white p-4 rounded-2xl shadow-sm border border-slate-200/90 border-t-4 border-t-rose-500 flex flex-col justify-between relative overflow-hidden">
+                        <div class="flex items-start justify-between">
+                            <div>
+                                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Benefited</span>
+                                <span class="text-[10px] text-slate-500 font-semibold">දැනට ප්‍රතිලාභ ලැබූවන්</span>
+                            </div>
+                            <span class="w-10 h-10 rounded-xl bg-gradient-to-br from-rose-50 to-rose-100 text-rose-600 ring-1 ring-rose-200/60 flex items-center justify-center text-sm shadow-sm shrink-0"><i class="fas fa-hand-holding-heart"></i></span>
+                        </div>
+                        <div class="mt-3">
+                            <h4 class="text-2xl md:text-3xl font-black text-rose-600 tabular-nums" id="card-benefited">0</h4>
+                        </div>
+                    </div>
+
+                    <!-- Pending Beneficiaries (ප්‍රතිලාභ ලැබීමට ඇති අය) -->
+                    <div class="kpi-card bg-white p-4 rounded-2xl shadow-sm border border-slate-200/90 border-t-4 border-t-teal-500 flex flex-col justify-between relative overflow-hidden">
+                        <div class="flex items-start justify-between">
+                            <div>
+                                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Pending Beneficiaries</span>
+                                <span class="text-[10px] text-teal-700 font-semibold">ප්‍රතිලාභ ලැබීමට ඇති අය</span>
+                            </div>
+                            <span class="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-50 to-teal-100 text-teal-600 ring-1 ring-teal-200/60 flex items-center justify-center text-sm shadow-sm shrink-0"><i class="fas fa-user-shield"></i></span>
+                        </div>
+                        <div class="mt-3 flex items-baseline justify-between gap-2">
+                            <h4 class="text-2xl md:text-3xl font-black text-teal-700 tabular-nums" id="card-pending-beneficiaries">0</h4>
+                            <span class="text-[10px] font-medium text-slate-400 text-right">ප්‍රතිලාභීන් - (ලැබූවන් + අක්‍රීය)</span>
+                        </div>
+                    </div>
+
+                    <!-- Removed / Inactive (අක්‍රීය අය) -->
+                    <div class="kpi-card bg-white p-4 rounded-2xl shadow-sm border border-slate-200/90 border-t-4 border-t-slate-500 flex flex-col justify-between relative overflow-hidden">
+                        <div class="flex items-start justify-between">
+                            <div>
+                                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Removed / Inactive</span>
+                                <span class="text-[10px] text-slate-500 font-semibold">අක්‍රීය අය</span>
+                            </div>
+                            <span class="w-10 h-10 rounded-xl bg-gradient-to-br from-slate-100 to-slate-200 text-slate-600 ring-1 ring-slate-300/60 flex items-center justify-center text-sm shadow-sm shrink-0"><i class="fas fa-user-times"></i></span>
+                        </div>
+                        <div class="mt-3">
+                            <h4 class="text-2xl md:text-3xl font-black text-slate-600 tabular-nums" id="card-removed">0</h4>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- SECTION 2: Loan Portfolio Summary (Above Annual Incomes & Expenses) -->
+            <div class="mb-7">
+                <div class="mb-3.5 px-1 flex items-center justify-between">
+                    <h3 class="text-xs md:text-sm font-extrabold text-slate-700 uppercase tracking-wider flex items-center">
+                        <span class="w-6 h-6 rounded-lg bg-indigo-100 text-indigo-600 flex items-center justify-center mr-2 text-xs"><i class="fas fa-hand-holding-dollar"></i></span>
+                        ණය ගනුදෙනු සාරාංශය (Loan Portfolio Overview)
+                    </h3>
+                    <span class="text-[11px] font-semibold text-indigo-600 bg-indigo-50 px-3 py-0.5 rounded-full border border-indigo-200/80">Cumulative Loan Balance</span>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
+                    <!-- ණයට දුන් මුදල් ප්‍රමාණය -->
+                    <div class="kpi-card bg-white p-5 rounded-2xl shadow-sm border border-slate-200/90 border-l-4 border-l-blue-600 flex flex-col justify-between">
+                        <div class="flex items-start justify-between">
+                            <div>
+                                <span class="text-xs font-bold text-slate-700 block">ණයට දුන් මුදල් ප්‍රමාණය</span>
+                                <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Total Loans Issued</span>
+                            </div>
+                            <span class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 ring-1 ring-blue-200/70 flex items-center justify-center text-sm shrink-0"><i class="fas fa-money-bill-transfer"></i></span>
+                        </div>
+                        <div class="mt-4">
+                            <h4 class="text-xl md:text-2xl font-black text-blue-700 font-mono tabular-nums" id="fn-total-loan-issued">Rs. 0.00</h4>
+                        </div>
+                    </div>
+
+                    <!-- ණයට දුන් මුදල් ලැබීම් ප්‍රමාණය -->
+                    <div class="kpi-card bg-white p-5 rounded-2xl shadow-sm border border-slate-200/90 border-l-4 border-l-emerald-600 flex flex-col justify-between">
+                        <div class="flex items-start justify-between">
+                            <div>
+                                <span class="text-xs font-bold text-slate-700 block">ණයට දුන් මුදල් ලැබීම් ප්‍රමාණය</span>
+                                <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Loan Repayments Received</span>
+                            </div>
+                            <span class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-200/70 flex items-center justify-center text-sm shrink-0"><i class="fas fa-hand-holding-usd"></i></span>
+                        </div>
+                        <div class="mt-4">
+                            <div class="flex items-baseline justify-between">
+                                <h4 class="text-xl md:text-2xl font-black text-emerald-700 font-mono tabular-nums" id="fn-total-loan-repaid">Rs. 0.00</h4>
+                                <span class="text-[11px] font-bold text-emerald-600" id="pct-loan-recovery">0%</span>
+                            </div>
+                            <div class="w-full h-1.5 bg-slate-200/80 rounded-full overflow-hidden mt-2">
+                                <div id="bar-loan-recovery" class="progress-fill h-full bg-emerald-500 rounded-full" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- තව ලැබීමට ඇති ණය ප්‍රමාණය -->
+                    <div class="kpi-card bg-gradient-to-br from-amber-50/80 via-orange-50/40 to-white p-5 rounded-2xl shadow-sm border border-amber-200/90 border-l-4 border-l-amber-500 flex flex-col justify-between">
+                        <div class="flex items-start justify-between">
+                            <div>
+                                <span class="text-xs font-extrabold text-amber-950 block">තව ලැබීමට ඇති ණය ප්‍රමාණය</span>
+                                <span class="text-[10px] font-semibold text-amber-700 uppercase tracking-wider">Remaining Loan Receivable</span>
+                            </div>
+                            <span class="w-10 h-10 rounded-xl bg-amber-500 text-white shadow-sm flex items-center justify-center text-sm shrink-0"><i class="fas fa-hourglass-half"></i></span>
+                        </div>
+                        <div class="mt-4">
+                            <h4 class="text-xl md:text-2xl font-black text-amber-800 font-mono tabular-nums" id="fn-remaining-loan">Rs. 0.00</h4>
+                            <span class="text-[10px] font-medium text-amber-700/80 mt-0.5 block">ණයට දුන් මුදල් - ණය ලැබීම්</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECTION 3: Annual Incomes & Expenses (වාර්ෂික ආදායම් සහ වාර්ෂික වියදම්) -->
+            <div class="mb-3.5 px-1 flex items-center justify-between">
+                <h3 class="text-xs md:text-sm font-extrabold text-slate-700 uppercase tracking-wider flex items-center">
+                    <span class="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center mr-2 text-xs"><i class="fas fa-coins"></i></span>
+                    වාර්ෂික මූල්‍ය සාරාංශය (Annual Financial Summary)
+                </h3>
+                <span class="text-[11px] font-semibold text-slate-500" id="fin-summary-fy-tag">FY 2026-2027</span>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                
+                <!-- වාර්ෂික ආදායම් (Annual Incomes - Excluding Loan Repayments) -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200/90 overflow-hidden flex flex-col hover:shadow-md transition">
+                    <div class="p-4 md:p-5 border-b border-emerald-100 bg-gradient-to-r from-emerald-50 via-teal-50/80 to-white flex justify-between items-center">
+                        <div class="flex items-center space-x-3">
+                            <span class="w-10 h-10 bg-gradient-to-br from-emerald-500 to-teal-600 text-white rounded-xl flex items-center justify-center text-sm shadow-md shadow-emerald-500/25"><i class="fas fa-arrow-down"></i></span>
+                            <div>
+                                <h4 class="font-extrabold text-emerald-950 text-base">වාර්ෂික ආදායම්</h4>
+                                <p class="text-[11px] text-emerald-700 font-medium">Annual Income Receipts Breakdown</p>
+                            </div>
+                        </div>
+                        <span class="text-xs md:text-sm font-black text-emerald-800 bg-white px-3.5 py-1.5 rounded-full border border-emerald-200 shadow-sm tabular-nums" id="badge-total-in">Rs. 0.00</span>
+                    </div>
+
+                    <div class="p-5 space-y-3 flex-1">
+                        <!-- සාමාජික මුදල් ලැබීම් (Membership Fee) -->
+                        <div class="fin-row p-3 rounded-xl bg-slate-50/80 border border-slate-200/70 hover:bg-emerald-50/40 hover:border-emerald-200">
+                            <div class="flex justify-between items-center">
+                                <div class="flex items-center space-x-3">
+                                    <span class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center text-xs"><i class="fas fa-id-badge"></i></span>
+                                    <span class="text-sm font-semibold text-slate-700">සාමාජික මුදල් ලැබීම් (Membership Fee)</span>
+                                </div>
+                                <div class="text-right">
+                                    <span class="text-sm font-extrabold text-slate-900 font-mono tabular-nums block" id="fn-membership-fee">Rs. 0.00</span>
+                                    <span class="text-[10px] font-bold text-emerald-600" id="pct-membership-fee">0%</span>
+                                </div>
+                            </div>
+                            <div class="w-full h-1.5 bg-slate-200/80 rounded-full overflow-hidden mt-2">
+                                <div id="bar-membership-fee" class="progress-fill h-full bg-emerald-500 rounded-full" style="width: 0%"></div>
+                            </div>
+                        </div>
+
+                        <!-- පොලිය ලැබීම් (Interest Received) -->
+                        <div class="fin-row p-3 rounded-xl bg-slate-50/80 border border-slate-200/70 hover:bg-cyan-50/40 hover:border-cyan-200">
+                            <div class="flex justify-between items-center">
+                                <div class="flex items-center space-x-3">
+                                    <span class="w-8 h-8 rounded-lg bg-cyan-100 text-cyan-600 flex items-center justify-center text-xs"><i class="fas fa-percentage"></i></span>
+                                    <span class="text-sm font-semibold text-slate-700">පොලිය ලැබීම් (Interest Income)</span>
+                                </div>
+                                <div class="text-right">
+                                    <span class="text-sm font-extrabold text-slate-900 font-mono tabular-nums block" id="fn-interest-income">Rs. 0.00</span>
+                                    <span class="text-[10px] font-bold text-cyan-600" id="pct-interest-income">0%</span>
+                                </div>
+                            </div>
+                            <div class="w-full h-1.5 bg-slate-200/80 rounded-full overflow-hidden mt-2">
+                                <div id="bar-interest-income" class="progress-fill h-full bg-cyan-500 rounded-full" style="width: 0%"></div>
+                            </div>
+                        </div>
+
+                        <!-- ඇතුලත්වීමේ මුදල් ලැබීම් (Entrance Fee) -->
+                        <div class="fin-row p-3 rounded-xl bg-slate-50/80 border border-slate-200/70 hover:bg-blue-50/40 hover:border-blue-200">
+                            <div class="flex justify-between items-center">
+                                <div class="flex items-center space-x-3">
+                                    <span class="w-8 h-8 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center text-xs"><i class="fas fa-door-open"></i></span>
+                                    <span class="text-sm font-semibold text-slate-700">ඇතුලත්වීමේ මුදල් ලැබීම් (Entrance Fee)</span>
+                                </div>
+                                <div class="text-right">
+                                    <span class="text-sm font-extrabold text-slate-900 font-mono tabular-nums block" id="fn-entrance-fee">Rs. 0.00</span>
+                                    <span class="text-[10px] font-bold text-blue-600" id="pct-entrance-fee">0%</span>
+                                </div>
+                            </div>
+                            <div class="w-full h-1.5 bg-slate-200/80 rounded-full overflow-hidden mt-2">
+                                <div id="bar-entrance-fee" class="progress-fill h-full bg-blue-500 rounded-full" style="width: 0%"></div>
+                            </div>
+                        </div>
+
+                        <!-- දඩ මුදල් ලැබීම් (Fines) -->
+                        <div class="fin-row p-3 rounded-xl bg-slate-50/80 border border-slate-200/70 hover:bg-amber-50/40 hover:border-amber-200">
+                            <div class="flex justify-between items-center">
+                                <div class="flex items-center space-x-3">
+                                    <span class="w-8 h-8 rounded-lg bg-amber-100 text-amber-600 flex items-center justify-center text-xs"><i class="fas fa-gavel"></i></span>
+                                    <span class="text-sm font-semibold text-slate-700">දඩ මුදල් ලැබීම් (Fines)</span>
+                                </div>
+                                <div class="text-right">
+                                    <span class="text-sm font-extrabold text-slate-900 font-mono tabular-nums block" id="fn-fines">Rs. 0.00</span>
+                                    <span class="text-[10px] font-bold text-amber-600" id="pct-fines">0%</span>
+                                </div>
+                            </div>
+                            <div class="w-full h-1.5 bg-slate-200/80 rounded-full overflow-hidden mt-2">
+                                <div id="bar-fines" class="progress-fill h-full bg-amber-500 rounded-full" style="width: 0%"></div>
+                            </div>
+                        </div>
+
+                        <!-- වෙනත් මුදල් ලැබීම් (Other Incomes) -->
+                        <div class="fin-row p-3 rounded-xl bg-slate-50/80 border border-slate-200/70 hover:bg-indigo-50/40 hover:border-indigo-200">
+                            <div class="flex justify-between items-center">
+                                <div class="flex items-center space-x-3">
+                                    <span class="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-600 flex items-center justify-center text-xs"><i class="fas fa-plus-circle"></i></span>
+                                    <span class="text-sm font-semibold text-slate-700">වෙනත් මුදල් ලැබීම් (Other Incomes)</span>
+                                </div>
+                                <div class="text-right">
+                                    <span class="text-sm font-extrabold text-slate-900 font-mono tabular-nums block" id="fn-other-in">Rs. 0.00</span>
+                                    <span class="text-[10px] font-bold text-indigo-600" id="pct-other-in">0%</span>
+                                </div>
+                            </div>
+                            <div class="w-full h-1.5 bg-slate-200/80 rounded-full overflow-hidden mt-2">
+                                <div id="bar-other-in" class="progress-fill h-full bg-indigo-500 rounded-full" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="p-4 md:px-5 bg-gradient-to-r from-emerald-600 to-teal-700 text-white flex justify-between items-center">
+                        <span class="text-xs font-bold uppercase tracking-wider flex items-center gap-2">
+                            <i class="fas fa-calculator text-emerald-200"></i> මුළු වාර්ෂික ආදායම් (Total Annual Income)
+                        </span>
+                        <span class="text-lg md:text-xl font-black font-mono tabular-nums" id="fn-total-in">Rs. 0.00</span>
+                    </div>
+                </div>
+
+                <!-- වාර්ෂික වියදම් (Annual Expenses - Excluding Loan Issue) -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200/90 overflow-hidden flex flex-col hover:shadow-md transition">
+                    <div class="p-4 md:p-5 border-b border-rose-100 bg-gradient-to-r from-rose-50 via-pink-50/80 to-white flex justify-between items-center">
+                        <div class="flex items-center space-x-3">
+                            <span class="w-10 h-10 bg-gradient-to-br from-rose-500 to-pink-600 text-white rounded-xl flex items-center justify-center text-sm shadow-md shadow-rose-500/25"><i class="fas fa-arrow-up"></i></span>
+                            <div>
+                                <h4 class="font-extrabold text-rose-950 text-base">වාර්ෂික වියදම්</h4>
+                                <p class="text-[11px] text-rose-700 font-medium">Annual Payment Vouchers Breakdown</p>
+                            </div>
+                        </div>
+                        <span class="text-xs md:text-sm font-black text-rose-800 bg-white px-3.5 py-1.5 rounded-full border border-rose-200 shadow-sm tabular-nums" id="badge-total-out">Rs. 0.00</span>
+                    </div>
+
+                    <div class="p-5 space-y-3 flex-1">
+                        <!-- සුබසාධක මුදල් ගෙවීම් (Welfare Fund) -->
+                        <div class="fin-row p-3 rounded-xl bg-slate-50/80 border border-slate-200/70 hover:bg-pink-50/40 hover:border-pink-200">
+                            <div class="flex justify-between items-center">
+                                <div class="flex items-center space-x-3">
+                                    <span class="w-8 h-8 rounded-lg bg-pink-100 text-pink-600 flex items-center justify-center text-xs"><i class="fas fa-heart-pulse"></i></span>
+                                    <span class="text-sm font-semibold text-slate-700">සුබසාධක මුදල් ගෙවීම් (Welfare Fund)</span>
+                                </div>
+                                <div class="text-right">
+                                    <span class="text-sm font-extrabold text-slate-900 font-mono tabular-nums block" id="fn-welfare-out">Rs. 0.00</span>
+                                    <span class="text-[10px] font-bold text-pink-600" id="pct-welfare-out">0%</span>
+                                </div>
+                            </div>
+                            <div class="w-full h-1.5 bg-slate-200/80 rounded-full overflow-hidden mt-2">
+                                <div id="bar-welfare-out" class="progress-fill h-full bg-pink-500 rounded-full" style="width: 0%"></div>
+                            </div>
+                        </div>
+
+                        <!-- කාර්‌යාල වියදම් ගෙවීම් (Office Expenses - Linked to Accounts) -->
+                        <div class="fin-row p-3.5 rounded-xl bg-gradient-to-r from-orange-50/90 to-amber-50/60 border border-orange-200/90 shadow-sm">
+                            <div class="flex justify-between items-center">
+                                <div class="flex items-center space-x-3">
+                                    <span class="w-8 h-8 rounded-lg bg-orange-500 text-white flex items-center justify-center text-xs shadow-sm"><i class="fas fa-file-invoice-dollar"></i></span>
+                                    <div>
+                                        <span class="text-sm font-bold text-orange-950 block">කාර්‌යාල වියදම් ගෙවීම් (Office Expenses)</span>
+                                        <button onclick="window.viewExpenseAccountBreakdown()" class="mt-1 inline-flex items-center gap-1.5 text-[11px] font-bold text-orange-700 bg-white hover:bg-orange-100 px-2.5 py-0.5 rounded-md border border-orange-200 transition shadow-xs">
+                                            <i class="fas fa-list-ul text-[10px]"></i> ගිණුම් විස්තර බලන්න (View Accounts)
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="text-right">
+                                    <span class="text-sm font-black text-orange-950 block font-mono tabular-nums" id="fn-office-exp">Rs. 0.00</span>
+                                    <span class="text-[10px] text-orange-700 font-bold" id="fn-office-acc-count">0 Accounts</span>
+                                </div>
+                            </div>
+                            <div class="w-full h-1.5 bg-orange-200/70 rounded-full overflow-hidden mt-2.5">
+                                <div id="bar-office-exp" class="progress-fill h-full bg-orange-500 rounded-full" style="width: 0%"></div>
+                            </div>
+                        </div>
+
+                        <!-- වෙනත් මුදල් ගෙවීම් (Other Expenses) -->
+                        <div class="fin-row p-3 rounded-xl bg-slate-50/80 border border-slate-200/70 hover:bg-slate-100">
+                            <div class="flex justify-between items-center">
+                                <div class="flex items-center space-x-3">
+                                    <span class="w-8 h-8 rounded-lg bg-slate-200 text-slate-600 flex items-center justify-center text-xs"><i class="fas fa-receipt"></i></span>
+                                    <span class="text-sm font-semibold text-slate-700">වෙනත් මුදල් ගෙවීම් (Other Expenses)</span>
+                                </div>
+                                <div class="text-right">
+                                    <span class="text-sm font-extrabold text-slate-900 font-mono tabular-nums block" id="fn-other-out">Rs. 0.00</span>
+                                    <span class="text-[10px] font-bold text-slate-500" id="pct-other-out">0%</span>
+                                </div>
+                            </div>
+                            <div class="w-full h-1.5 bg-slate-200/80 rounded-full overflow-hidden mt-2">
+                                <div id="bar-other-out" class="progress-fill h-full bg-slate-500 rounded-full" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="p-4 md:px-5 bg-gradient-to-r from-rose-600 to-pink-700 text-white flex justify-between items-center">
+                        <span class="text-xs font-bold uppercase tracking-wider flex items-center gap-2">
+                            <i class="fas fa-calculator text-rose-200"></i> මුළු වාර්ෂික වියදම් (Total Annual Expenses)
+                        </span>
+                        <span class="text-lg md:text-xl font-black font-mono tabular-nums" id="fn-total-out">Rs. 0.00</span>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- SECTION 4: Universal Quick Search Section -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200/90 overflow-hidden mb-10">
+                <div class="p-5 md:p-6 border-b border-slate-100 bg-gradient-to-r from-slate-50 via-blue-50/40 to-white flex items-center justify-between">
+                    <div class="flex items-center space-x-3">
+                        <span class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-md shadow-blue-500/20"><i class="fas fa-search"></i></span>
+                        <div>
+                            <h3 class="text-base md:text-lg font-extrabold text-slate-800">System Quick Search</h3>
+                            <p class="text-xs text-slate-500 font-medium">Search records across the system globally by identity or transaction number.</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="p-5 md:p-6 grid grid-cols-1 lg:grid-cols-2 gap-6 md:gap-8">
+                    
+                    <!-- Search Member Form -->
+                    <div class="border border-slate-200/90 rounded-2xl p-5 shadow-xs relative bg-slate-50/40 hover:bg-white hover:border-indigo-200 transition">
+                        <h4 class="font-bold text-slate-800 mb-3 flex items-center text-sm">
+                            <span class="w-7 h-7 rounded-lg bg-indigo-100 text-indigo-600 flex items-center justify-center mr-2 text-xs"><i class="fas fa-user-circle"></i></span>
+                            Search Member Details
+                        </h4>
+                        <div class="flex space-x-2">
+                            <input type="text" id="dash-search-mem-input" placeholder="Enter Mem. ID, Name, NIC or Phone..." class="w-full border border-slate-300 rounded-xl p-3 text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none bg-white transition" autocomplete="off" onkeydown="if(event.key === 'Enter') window.searchMemberGlobal()">
+                            <button onclick="window.searchMemberGlobal()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-3 rounded-xl font-semibold transition shadow-sm flex items-center shrink-0">
+                                <i class="fas fa-search"></i>
+                            </button>
+                        </div>
+                        <div id="dash-mem-result" class="mt-4 hidden"></div>
+                    </div>
+
+                    <!-- Search Transaction Form -->
+                    <div class="border border-slate-200/90 rounded-2xl p-5 shadow-xs relative bg-slate-50/40 hover:bg-white hover:border-emerald-200 transition">
+                        <h4 class="font-bold text-slate-800 mb-3 flex items-center text-sm">
+                            <span class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center mr-2 text-xs"><i class="fas fa-receipt"></i></span>
+                            Search Transaction
+                        </h4>
+                        <div class="flex space-x-2">
+                            <input type="text" id="dash-search-tx-input" placeholder="Enter Receipt No. or Voucher No..." class="w-full border border-slate-300 rounded-xl p-3 text-sm focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none uppercase bg-white transition" autocomplete="off" onkeydown="if(event.key === 'Enter') window.searchTransactionGlobal()">
+                            <button onclick="window.searchTransactionGlobal()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-3 rounded-xl font-semibold transition shadow-sm flex items-center shrink-0">
+                                <i class="fas fa-search"></i>
+                            </button>
+                        </div>
+                        <div id="dash-tx-result" class="mt-4 hidden"></div>
+                    </div>
+
+                </div>
+            </div>
+            
+            <div class="h-10 w-full"></div>
+        </div>
+    </main>
+
+    <!-- Modal: Expense Account Breakdown (Linked to branches.html) -->
+    <div id="modal-expense-accounts" class="fixed inset-0 bg-slate-900 bg-opacity-80 backdrop-blur-sm z-[130] hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl modal-enter overflow-hidden flex flex-col max-h-[90vh]">
+            <div class="p-4 border-b border-slate-200 flex justify-between items-center bg-orange-50 shrink-0">
+                <div class="flex items-center space-x-2.5">
+                    <span class="w-9 h-9 rounded-xl bg-orange-600 text-white flex items-center justify-center text-sm shadow"><i class="fas fa-file-invoice-dollar"></i></span>
+                    <div>
+                        <h3 class="font-bold text-slate-800 text-base">කාර්යාල වියදම් ගිණුම් විස්තරය (Expense Accounts Breakdown)</h3>
+                        <p class="text-xs text-orange-700 font-medium" id="exp-modal-sub-label">Branch: All | FY: Active</p>
+                    </div>
+                </div>
+                <button onclick="window.closeModal('modal-expense-accounts')" class="text-slate-400 hover:text-red-500 hover:bg-red-50 p-2 rounded-xl transition"><i class="fas fa-times text-xl"></i></button>
+            </div>
+            
+            <div class="p-6 bg-white overflow-y-auto flex-1 custom-scroll">
+                <div class="border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+                    <table class="w-full text-sm text-left text-slate-600">
+                        <thead class="bg-slate-100 text-xs uppercase text-slate-500 border-b border-slate-200 font-bold">
+                            <tr>
+                                <th class="px-4 py-3 w-28">Code</th>
+                                <th class="px-4 py-3">Expense Account Name</th>
+                                <th class="px-4 py-3 text-center w-24">Vouchers</th>
+                                <th class="px-4 py-3 text-right">Total Spent (Rs.)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="table-expense-breakdown-body" class="divide-y divide-slate-100">
+                        </tbody>
+                        <tfoot class="bg-slate-50 border-t-2 border-slate-200 font-bold">
+                            <tr>
+                                <td colspan="3" class="px-4 py-3 text-right text-xs uppercase text-slate-600">මුළු කාර්යාල වියදම් එකතුව:</td>
+                                <td class="px-4 py-3 text-right text-base text-orange-700 font-black font-mono" id="exp-modal-grand-total">Rs. 0.00</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+                <p class="text-[11px] text-slate-400 mt-3 font-medium"><i class="fas fa-info-circle mr-1"></i> මෙම වියදම් ගිණුම් <b>Database &gt; Manage Branches &gt; Edit Settings &gt; Expense Accs</b> මඟින් ලබාගත් ඒවා වේ.</p>
+            </div>
+            
+            <div class="p-4 bg-slate-50 border-t border-slate-200 flex justify-end">
+                <button onclick="window.closeModal('modal-expense-accounts')" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-5 py-2 rounded-lg font-semibold transition text-sm">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- View Member Form Modal -->
+    <div id="modal-view-member" class="fixed inset-0 bg-slate-900 bg-opacity-80 backdrop-blur-sm z-[120] hidden items-center justify-center p-4 md:p-8">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[95vh] flex flex-col modal-enter overflow-hidden relative">
+            <div class="p-4 border-b border-slate-200 flex flex-wrap justify-between items-center bg-slate-50 shrink-0 no-print z-50 gap-3">
+                <h3 class="font-bold text-slate-800 whitespace-nowrap"><i class="fas fa-id-card text-blue-600 mr-2 bg-blue-100 p-1.5 rounded-lg"></i> Member Application Document</h3>
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="window.closeModal('modal-view-member')" class="text-slate-400 hover:text-red-500 hover:bg-red-50 p-2 rounded-xl transition" aria-label="Close Member Application Document">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <div class="p-4 md:p-8 overflow-y-auto flex-1 scroll-smooth bg-slate-100 flex justify-center custom-scroll">
+                <div id="member-form-print-area" class="bg-white p-6 md:p-10 shadow-sm w-full max-w-3xl text-black relative rounded-xl border border-slate-300 mx-auto" style="font-family: 'Yaldevi', sans-serif;">
+                    <div class="text-center pt-2 pb-4 mb-4 avoid-break border-b-2 border-gray-800">
+                        <h1 class="text-[22px] font-bold uppercase tracking-wider text-black leading-tight">ධම්මික කොස්තා පදනම</h1>
+                        <h2 class="text-[16px] font-bold text-black mt-1">නිල සාමාජික අයදුම්පත</h2>
+                    </div>
+                    
+                    <div class="flex justify-between items-end mb-4 avoid-break text-[13px] font-bold text-black">
+                        <div class="text-left">
+                            සාමාජික අංකය: <span id="v-mno" class="info-value-eng text-black ml-1"></span>
+                        </div>
+                        <div class="text-right">
+                            ශාඛාව: <span id="v-branch" class="info-value-eng ml-1 mr-3"></span> | 
+                            කණ්ඩායම: <span id="v-group" class="info-value-eng ml-1"></span>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3 avoid-break text-[13px] text-black">
+                        <div class="info-grid avoid-break">
+                            <div class="info-label text-black">සාමාජිකයාගේ නම</div>
+                            <div class="info-colon text-black">:</div>
+                            <div class="info-value text-black" id="v-name"></div>
+                        </div>
+                        
+                        <div class="grid grid-cols-2 gap-2 mt-0.5">
+                            <div class="info-grid avoid-break">
+                                <div class="info-label text-black">ජා.හැ.ප අංකය</div>
+                                <div class="info-colon text-black">:</div>
+                                <div class="info-value-eng text-black" id="v-nic"></div>
+                            </div>
+                            <div class="info-grid-short avoid-break">
+                                <div class="info-label text-black">උපන් දිනය</div>
+                                <div class="info-colon text-black">:</div>
+                                <div class="info-value-eng text-black" id="v-dob"></div>
+                            </div>
+                        </div>
+                        
+                        <div class="info-grid avoid-break mt-0.5">
+                            <div class="info-label text-black">දුරකථන අංකය</div>
+                            <div class="info-colon text-black">:</div>
+                            <div class="info-value-eng text-black" id="v-phone"></div>
+                        </div>
+
+                        <div class="info-grid avoid-break items-start mt-0.5">
+                            <div class="info-label text-black">ස්ථිර ලිපිනය</div>
+                            <div class="info-colon text-black">:</div>
+                            <div class="info-value text-black" id="v-address"></div>
+                        </div>
+                        
+                        <div class="border-b border-gray-300 my-3"></div>
+
+                        <div class="info-grid avoid-break">
+                            <div class="info-label text-black">ගෘහ මූලිකයාගේ නම</div>
+                            <div class="info-colon text-black">:</div>
+                            <div class="info-value text-black" id="v-chief-name"></div>
+                        </div>
+                        
+                        <div class="grid grid-cols-2 gap-2 mt-0.5">
+                            <div class="info-grid avoid-break">
+                                <div class="info-label text-black">ඥාතිත්වය</div>
+                                <div class="info-colon text-black">:</div>
+                                <div class="info-value text-black" id="v-chief-rel"></div>
+                            </div>
+                            <div class="info-grid-short avoid-break">
+                                <div class="info-label text-black">දුරකථන අංකය</div>
+                                <div class="info-colon text-black">:</div>
+                                <div class="info-value-eng text-black" id="v-chief-phone"></div>
+                            </div>
+                        </div>
+                        
+                        <div class="border-b border-gray-300 my-3"></div>
+
+                        <div class="info-grid avoid-break">
+                            <div class="info-label text-black">පසු උරුමක්කරුගේ නම</div>
+                            <div class="info-colon text-black">:</div>
+                            <div class="info-value text-black" id="v-nomi-name"></div>
+                        </div>
+                        
+                        <div class="grid grid-cols-2 gap-2 mt-0.5">
+                            <div class="info-grid avoid-break">
+                                <div class="info-label text-black">ජා.හැ.ප අංකය</div>
+                                <div class="info-colon text-black">:</div>
+                                <div class="info-value-eng text-black" id="v-nomi-nic"></div>
+                            </div>
+                            <div class="info-grid-short avoid-break">
+                                <div class="info-label text-black">ඥාතිත්වය</div>
+                                <div class="info-colon text-black">:</div>
+                                <div class="info-value text-black" id="v-nomi-rel"></div>
+                            </div>
+                        </div>
+                        
+                        <div class="info-grid avoid-break mt-0.5">
+                            <div class="info-label text-black">දුරකථන අංකය</div>
+                            <div class="info-colon text-black">:</div>
+                            <div class="info-value-eng text-black" id="v-nomi-phone"></div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3 mt-4">
+                        <div class="font-bold text-black text-[14px] mb-1.5 avoid-break">ප්‍රතිලාභ ලබන්නන්ගේ විස්තර</div>
+                        <div class="avoid-break">
+                            <table class="w-full text-[12px] text-left border-collapse border border-gray-400">
+                                <thead>
+                                    <tr class="bg-gray-100 font-bold text-black">
+                                        <th class="border border-gray-400 px-2 py-1 w-8 text-center font-sans">#</th>
+                                        <th class="border border-gray-400 px-2 py-1">නම</th>
+                                        <th class="border border-gray-400 px-2 py-1">ඥාතීත්වය</th>
+                                        <th class="border border-gray-400 px-2 py-1 text-center">ජා.හැ.ප අංකය</th>
+                                        <th class="border border-gray-400 px-2 py-1 text-center">උපන් දිනය</th>
+                                        <th class="border border-gray-400 px-2 py-1 text-center">තත්ත්වය</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="v-beneficiaries"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="mb-4 avoid-break mt-2">
+                        <div class="font-bold text-black text-[11px] mb-1">එකතු කරගත් ලිපි ලේඛන:</div>
+                        <div class="flex flex-wrap gap-x-4 gap-y-1 text-[10px] font-medium text-black">
+                            <div class="flex items-center"><i class="far fa-square text-[11px] mr-1" id="v-doc-chief-bc"></i> ගෘහ මූලිකයාගෙ උප්පැන්නය</div>
+                            <div class="flex items-center"><i class="far fa-square text-[11px] mr-1" id="v-doc-chief-nic"></i> ගෘහ මූලිකයාගේ හැදුනුම්පත</div>
+                            <div class="flex items-center"><i class="far fa-square text-[11px] mr-1" id="v-doc-spouse-bc"></i> කලත්‍රයාගෙ උප්පැන්නය</div>
+                            <div class="flex items-center"><i class="far fa-square text-[11px] mr-1" id="v-doc-spouse-nic"></i> කලත්‍රයාගෙ හැදුනුම්පත</div>
+                            <div class="flex items-center"><i class="far fa-square text-[11px] mr-1" id="v-doc-mc"></i> විවාහ සහතිකය</div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-4 mb-8 avoid-break text-[12px] text-black text-justify leading-snug font-medium">
+                        ඉහත සඳහන් තොරතුරු මා දන්නා තරමින් සත්‍ය හා නිවැරදි බවට ප්‍රකාශ කරමි. එමෙන්ම ධම්මික කොස්තා පදනමේ ව්‍යවස්ථාවට අනුකූලව කටයුතු කිරීමටත් බහුතර මතයට එකඟ වීමටත් කාරුණික වන අතර එසේ නොකරන්නෙ නම් ධම්මික කොස්තා පදනම විසින් ගන්නා ඕනෑම තීරණයකට එකඟ වන බවට මෙයින් සහතික වෙමි.
+                    </div>
+                    
+                    <div class="flex justify-between items-end px-2 avoid-break mt-12 font-bold text-[13px] text-black">
+                        <div class="text-left w-1/2">
+                            <p>සාමාජික ලියාපදිංචි දිනය: <span id="v-regdate2" class="font-normal font-sans ml-1"></span></p>
+                        </div>
+                        <div class="text-center w-1/3">
+                            <div class="border-t border-gray-800 mb-1"></div>
+                            <p>සාමාජිකයාගේ අත්සන</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- View Single Transaction Modal -->
+    <div id="modal-view-tx" class="fixed inset-0 bg-slate-900 bg-opacity-80 backdrop-blur-sm z-[120] hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg modal-enter overflow-hidden relative">
+            <div class="p-4 border-b border-slate-200 flex justify-between items-center bg-slate-50">
+                <h3 class="font-bold text-slate-800"><i class="fas fa-file-invoice text-emerald-600 mr-2 bg-emerald-100 p-1.5 rounded-lg"></i> Transaction Details</h3>
+                <button onclick="window.closeModal('modal-view-tx')" class="text-slate-400 hover:text-red-500 hover:bg-red-50 p-2 rounded-xl transition"><i class="fas fa-times text-xl"></i></button>
+            </div>
+            
+            <div class="p-6 bg-white space-y-4">
+                <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+                    <span class="text-xs font-bold text-slate-500 uppercase">Status</span>
+                    <span id="tx-view-status" class="px-3 py-1 text-[10px] font-bold rounded-full"></span>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-4 text-sm">
+                    <div><span class="block text-xs font-bold text-slate-400 mb-1 uppercase">Date</span> <span id="tx-view-date" class="font-semibold text-slate-800"></span></div>
+                    <div><span class="block text-xs font-bold text-slate-400 mb-1 uppercase">Ref No</span> <span id="tx-view-ref" class="font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded"></span></div>
+                    
+                    <div><span class="block text-xs font-bold text-slate-400 mb-1 uppercase">Category</span> <span id="tx-view-cat" class="font-semibold text-slate-700"></span></div>
+                    <div><span class="block text-xs font-bold text-slate-400 mb-1 uppercase">Amount</span> <span id="tx-view-amt" class="font-bold text-base"></span></div>
+                    
+                    <div class="col-span-2 border-t border-slate-100 pt-3">
+                        <span class="block text-xs font-bold text-slate-400 mb-1 uppercase">Member / Details</span> 
+                        <span id="tx-view-details" class="font-medium text-slate-700"></span>
+                    </div>
+                </div>
+            </div>
+            <div class="p-4 bg-slate-50 border-t border-slate-200 flex justify-end">
+                <button onclick="window.closeModal('modal-view-tx')" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-5 py-2 rounded-lg font-semibold transition text-sm">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- View Member Transaction History Modal -->
+    <div id="modal-view-member-txs" class="fixed inset-0 bg-slate-900 bg-opacity-80 backdrop-blur-sm z-[120] hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col modal-enter overflow-hidden relative">
+            <div class="p-4 border-b border-slate-200 flex justify-between items-center bg-slate-50">
+                <h3 class="font-bold text-slate-800"><i class="fas fa-history text-emerald-600 mr-2 bg-emerald-100 p-1.5 rounded-lg"></i> Member Transaction History</h3>
+                <button onclick="window.closeModal('modal-view-member-txs')" class="text-slate-400 hover:text-red-500 hover:bg-red-50 p-2 rounded-xl transition"><i class="fas fa-times text-xl"></i></button>
+            </div>
+            <div class="p-4 border-b border-slate-100 bg-white flex justify-between items-center">
+                <div>
+                    <h4 class="font-bold text-lg text-blue-900" id="txs-m-name">Member Name</h4>
+                    <p class="text-xs text-slate-500 font-medium mt-0.5">Mem No: <span id="txs-m-no" class="text-slate-700 font-bold"></span> | Branch: <span id="txs-m-branch" class="text-slate-700 font-bold"></span></p>
+                </div>
+                <div class="text-right">
+                    <p class="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Net Balance</p>
+                    <h3 class="text-xl font-black text-emerald-600" id="txs-m-net">Rs. 0.00</h3>
+                </div>
+            </div>
+            <div class="p-0 overflow-y-auto flex-1 custom-scroll bg-white">
+                <table class="w-full text-sm text-left text-slate-600">
+                    <thead class="text-xs text-slate-500 uppercase bg-slate-50 border-b border-slate-200 sticky top-0">
+                        <tr>
+                            <th class="px-4 py-3 font-semibold">Date</th>
+                            <th class="px-4 py-3 font-semibold">Ref No</th>
+                            <th class="px-4 py-3 font-semibold">Category & Details</th>
+                            <th class="px-4 py-3 font-semibold text-center">Type</th>
+                            <th class="px-4 py-3 font-semibold text-right">Amount (Rs)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="txs-m-tbody" class="divide-y divide-slate-100">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { createDbClient, logoutSession } from "/src/db-client.ts";
+        
+        const navMap = [
+            { id: 'dashboard', icon: 'fa-home', label: 'Dashboard', file: 'dashboard.html', color: 'text-blue-400' },
+            { id: 'incomes', icon: 'fa-hand-holding-dollar', label: 'Income Receipts', file: 'income.html', color: 'text-emerald-400' },
+            { id: 'payments', icon: 'fa-file-invoice-dollar', label: 'Payments Vouchers', file: 'payment.html', color: 'text-orange-400' },
+            { id: 'registration', icon: 'fa-user-plus', label: 'Member Registration', file: 'memberreg.html', color: 'text-blue-400' },
+            { id: 'database', icon: 'fa-database', label: 'Database Management', file: 'members.html', color: 'text-indigo-400' },
+            { id: 'history', icon: 'fa-history', label: 'Transaction History', file: 'transaction.html', color: 'text-teal-400' },
+            { id: 'reports', icon: 'fa-chart-pie', label: 'Advanced Reports', file: 'reports.html', color: 'text-pink-400' },
+            { id: 'admin', icon: 'fa-user-shield', label: 'User Control / Admin', file: 'usercontrol.html', color: 'text-slate-300', isBottom: true }
+        ];
+
+        let idleSeconds = 600; 
+        let alertShown = false;
+
+        window.resetIdleTimer = function() {
+            idleSeconds = 600; 
+            alertShown = false;
+        };
+
+        window.startIdleTimer = function() {
+            setInterval(() => {
+                idleSeconds--;
+                const mins = Math.ceil(idleSeconds / 60);
+                const displayEl = document.getElementById('idle-timer-display');
+                if(displayEl) {
+                    displayEl.innerHTML = `<i class="fas fa-clock mr-1"></i> ${mins}m`;
+                    if(mins <= 2) {
+                        displayEl.classList.remove('text-slate-400');
+                        displayEl.classList.add('text-red-500', 'font-bold', 'animate-pulse');
+                        
+                        if (!alertShown && mins === 1) {
+                            Swal.fire({
+                                toast: true, position: 'bottom-end',
+                                icon: 'warning', title: 'Session expiring in 1 minute due to inactivity!',
+                                showConfirmButton: false, timer: 4000
+                            });
+                            alertShown = true;
+                        }
+                    } else {
+                        displayEl.classList.add('text-slate-400');
+                        displayEl.classList.remove('text-red-500', 'font-bold', 'animate-pulse');
+                    }
+                }
+
+                if (idleSeconds <= 0) {
+                    Swal.fire({
+                        title: 'Session Expired!', text: 'You have been automatically logged out due to inactivity.',
+                        icon: 'warning', timer: 3000, showConfirmButton: false
+                    }).then(() => { window.handleLogout(); });
+                }
+            }, 1000);
+        };
+
+        ['mousemove', 'mousedown', 'keypress', 'touchmove', 'scroll'].forEach(event => {
+            document.addEventListener(event, window.resetIdleTimer, true);
+        });
+
+        window.appState = { 
+            currentUser: null, 
+            branches: [], 
+            groups: [], 
+            members: [], 
+            txs: [],
+            selectedBranchId: 'ALL',
+            activeFYLabel: '2026-2027',
+            currentCalculatedExpenses: {}
+        };
+
+        // --- NORMALIZATION & DYNAMIC FINANCIAL YEAR FUNCTIONS ---
+        window.getBranchId = function(val) {
+            if (!val || val === '-') return '';
+            const strVal = String(val).trim();
+            const b = window.appState.branches.find(x => String(x.id) === strVal || String(x.name) === strVal);
+            return b ? b.id : strVal;
+        };
+
+        window.getGroupId = function(val) {
+            if (!val || val === '-') return '';
+            const strVal = String(val).trim();
+            const g = window.appState.groups.find(x => String(x.id) === strVal || String(x.name) === strVal);
+            return g ? g.id : strVal;
+        };
+
+        window.isMemberInBranch = function(m, targetBranchId) {
+            if (targetBranchId === 'ALL') return true;
+            const resId = window.getBranchId(m.branchId);
+            if (String(resId) === String(targetBranchId)) return true;
+            const tb = window.appState.branches.find(x => String(x.id) === String(targetBranchId));
+            if (tb && (String(m.branchId).trim().toLowerCase() === String(tb.name).trim().toLowerCase() || String(m.branchId).trim() === String(tb.id))) {
+                return true;
+            }
+            return false;
+        };
+
+        window.isGroupInBranch = function(g, targetBranchId) {
+            if (targetBranchId === 'ALL') return true;
+            const resId = window.getBranchId(g.branchId);
+            if (String(resId) === String(targetBranchId)) return true;
+            const tb = window.appState.branches.find(x => String(x.id) === String(targetBranchId));
+            if (tb && (String(g.branchId).trim().toLowerCase() === String(tb.name).trim().toLowerCase() || String(g.branchId).trim() === String(tb.id))) {
+                return true;
+            }
+            return false;
+        };
+
+        window.isTxInBranch = function(t, targetBranchId) {
+            if (targetBranchId === 'ALL') return true;
+            const resId = window.getBranchId(t.branchId);
+            if (String(resId) === String(targetBranchId)) return true;
+            const tb = window.appState.branches.find(x => String(x.id) === String(targetBranchId));
+            if (tb && (String(t.branchId).trim().toLowerCase() === String(tb.name).trim().toLowerCase() || String(t.branchId).trim() === String(tb.id))) {
+                return true;
+            }
+            if (t.mNo && t.mNo !== '-') {
+                const mem = window.appState.members.find(m => String(m.mNo) === String(t.mNo));
+                if (mem && window.isMemberInBranch(mem, targetBranchId)) return true;
+            }
+            return false;
+        };
+
+        // Automatically detects the active Financial Year start year for any branch based on current date & branch's fyStartMonth
+        window.getCurrentBranchFYStartYear = function(startMonth) {
+            const now = new Date();
+            const currentYear = now.getFullYear();
+            const currentMonth = now.getMonth() + 1; // 1 to 12
+            const sm = parseInt(startMonth || 1);
+            return currentMonth >= sm ? currentYear : currentYear - 1;
+        };
+
+        // Formats FY display label automatically
+        window.formatBranchFYLabel = function(startMonth, startYear) {
+            const sm = parseInt(startMonth || 1);
+            return sm === 1 ? `${startYear}` : `${startYear}-${startYear + 1}`;
+        };
+
+        // Calculates exact FY date boundaries for a given fyStartMonth and startYear
+        window.getBranchFYDateRange = function(startMonth, startYear) {
+            const sm = parseInt(startMonth || 1);
+            const startMStr = String(sm).padStart(2, '0');
+            const startDate = `${startYear}-${startMStr}-01`;
+            
+            let endYear = startYear;
+            let endMonth = sm - 1;
+            if (endMonth === 0) {
+                endMonth = 12;
+            } else {
+                endYear = startYear + 1;
+            }
+            const lastDay = new Date(endYear, endMonth, 0).getDate();
+            const endMStr = String(endMonth).padStart(2, '0');
+            const endDate = `${endYear}-${endMStr}-${String(lastDay).padStart(2, '0')}`;
+            
+            const monthNamesShort = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+            const label = `${startYear} ${monthNamesShort[sm-1]} 01 - ${endYear} ${monthNamesShort[endMonth-1]} ${lastDay}`;
+            
+            return { startDate, endDate, label };
+        };
+
+        window.updateProgressBar = function(barId, pctId, amount, total) {
+            const pct = total > 0 ? Math.min(100, Math.round((amount / total) * 100)) : 0;
+            const barEl = document.getElementById(barId);
+            const pctEl = document.getElementById(pctId);
+            if (barEl) barEl.style.width = `${pct}%`;
+            if (pctEl) pctEl.innerText = `${pct}%`;
+        };
+
+        const session = localStorage.getItem('dcf_session');
+        if (!session) { window.location.href = 'index.html'; }
+        else {
+            const user = JSON.parse(session);
+            if (!user.access.includes('dashboard')) window.location.href = 'index.html'; 
+            
+            window.appState.currentUser = user;
+            window.startIdleTimer(); 
+
+            const hour = new Date().getHours();
+            let greeting = 'Good Evening';
+            if (hour < 12) greeting = 'Good Morning';
+            else if (hour < 18) greeting = 'Good Afternoon';
+            document.getElementById('dash-greeting-text').innerText = greeting;
+
+            document.getElementById('user-name-display').innerText = user.username;
+            document.getElementById('dash-user-name').innerText = user.username;
+            document.getElementById('user-avatar').innerText = user.username.charAt(0).toUpperCase();
+            document.getElementById('logged-branch-display').innerText = user.branchName;
+            document.getElementById('current-date').textContent = new Date().toDateString();
+
+            const navMenu = document.getElementById('nav-menu');
+            navMap.forEach(item => {
+                if (user.access.includes(item.id)) {
+                    const isActive = item.id === 'dashboard' ? 'nav-active text-white' : 'text-slate-400 hover:bg-slate-800/50 hover:text-white';
+                    const mt = item.isBottom ? 'border-t border-slate-800 mt-2 pt-3' : '';
+                    navMenu.innerHTML += `<a href="${item.file}" class="nav-item flex items-center p-3 text-sm font-medium rounded-lg transition-all ${isActive} ${mt}">
+                        <i class="fas ${item.icon} w-6 text-center ${item.id==='dashboard'?'':item.color}"></i> ${item.label}
+                    </a>`;
+                }
+            });
+            document.getElementById('app-body').classList.remove('hidden');
+
+            const client = createDbClient();
+            
+            function safeParse(val, fallback) {
+                if (!val) return fallback;
+                try { return JSON.parse(val); } catch(e) { return fallback; }
+            }
+
+            Promise.all([
+                client.execute("SELECT id, name, status, fyStartMonth, expenseSettings FROM branches"),
+                client.execute("SELECT id, name, branchId, status FROM groups"),
+                client.execute("SELECT * FROM members"),
+                client.execute("SELECT * FROM transactions")
+            ]).then(([bRes, gRes, memRes, txRes]) => {
+                window.appState.branches = bRes.rows.map(b => ({
+                    ...b,
+                    fyStartMonth: parseInt(b.fyStartMonth || 1),
+                    expenseSettings: safeParse(b.expenseSettings, {})
+                }));
+                window.appState.groups = gRes.rows;
+                window.appState.members = memRes.rows.map(m => ({
+                    ...m, 
+                    memberType: m.memberType || 'Permanent',
+                    beneficiaries: safeParse(m.beneficiaries, []),
+                    docsCollected: safeParse(m.docsCollected, [])
+                }));
+                window.appState.txs = txRes.rows;
+
+                window.initDashboardTabs();
+            }).catch(console.error);
+        }
+
+        // --- DASHBOARD BRANCH TABS & DYNAMIC DATA CALCULATIONS ---
+
+        window.initDashboardTabs = function() {
+            const user = window.appState.currentUser;
+            const container = document.getElementById('branch-tabs-container');
+            const adminBadge = document.getElementById('admin-badge-indicator');
+            
+            let accessibleBranches = [];
+            const activeBranches = window.appState.branches.filter(b => b.status === 'Active');
+            
+            if (user.currentSessionBranchId === 'ALL') {
+                accessibleBranches = activeBranches;
+                adminBadge.classList.remove('hidden');
+                window.appState.selectedBranchId = 'ALL';
+            } else {
+                accessibleBranches = activeBranches.filter(b => String(b.id) === String(user.currentSessionBranchId));
+                adminBadge.classList.add('hidden');
+                window.appState.selectedBranchId = user.currentSessionBranchId;
+            }
+
+            document.getElementById('branch-count-pill').innerText = `${accessibleBranches.length} ${accessibleBranches.length === 1 ? 'Branch' : 'Branches'}`;
+
+            // Build Pill Tabs
+            let tabsHtml = '';
+            if (user.currentSessionBranchId === 'ALL') {
+                tabsHtml += `
+                    <button onclick="window.switchBranchTab('ALL')" id="tab-btn-ALL" class="branch-pill-tab active-tab px-5 py-2.5 rounded-xl text-xs uppercase tracking-wider font-bold whitespace-nowrap outline-none flex items-center shrink-0 border border-transparent">
+                        <i class="fas fa-layer-group mr-2"></i> All Branches
+                    </button>
+                `;
+            }
+
+            accessibleBranches.forEach(b => {
+                const isActive = (window.appState.selectedBranchId === b.id);
+                const bFYStart = window.getCurrentBranchFYStartYear(b.fyStartMonth);
+                const bFYLabel = window.formatBranchFYLabel(b.fyStartMonth, bFYStart);
+                tabsHtml += `
+                    <button onclick="window.switchBranchTab('${b.id}')" id="tab-btn-${b.id}" class="branch-pill-tab ${isActive ? 'active-tab' : 'bg-slate-100/90 hover:bg-slate-200/80 text-slate-700'} px-5 py-2.5 rounded-xl text-xs uppercase tracking-wider font-semibold whitespace-nowrap outline-none flex items-center shrink-0 border border-slate-200/80">
+                        <i class="fas fa-code-branch mr-2 ${isActive ? 'text-white' : 'text-blue-600'}"></i>
+                        <span>${b.name}</span>
+                        <span class="ml-2 text-[9px] px-1.5 py-0.5 rounded-md font-mono ${isActive ? 'bg-white/20 text-white' : 'bg-white text-slate-500 border border-slate-200/80'}">${bFYLabel}</span>
+                    </button>
+                `;
+            });
+
+            container.innerHTML = tabsHtml;
+
+            window.refreshDashboardData();
+        };
+
+        window.switchBranchTab = function(bId) {
+            window.appState.selectedBranchId = bId;
+            
+            document.querySelectorAll('.branch-pill-tab').forEach(btn => {
+                btn.classList.remove('active-tab');
+                btn.classList.add('bg-slate-100/90', 'hover:bg-slate-200/80', 'text-slate-700');
+                const icon = btn.querySelector('.fa-code-branch');
+                if (icon) { icon.classList.remove('text-white'); icon.classList.add('text-blue-600'); }
+                const badge = btn.querySelector('span.font-mono');
+                if (badge) { badge.className = 'ml-2 text-[9px] px-1.5 py-0.5 rounded-md font-mono bg-white text-slate-500 border border-slate-200/80'; }
+            });
+            
+            const activeBtn = document.getElementById(`tab-btn-${bId}`);
+            if (activeBtn) {
+                activeBtn.classList.add('active-tab');
+                activeBtn.classList.remove('bg-slate-100/90', 'hover:bg-slate-200/80', 'text-slate-700');
+                const icon = activeBtn.querySelector('.fa-code-branch');
+                if (icon) { icon.classList.add('text-white'); icon.classList.remove('text-blue-600'); }
+                const badge = activeBtn.querySelector('span.font-mono');
+                if (badge) { badge.className = 'ml-2 text-[9px] px-1.5 py-0.5 rounded-md font-mono bg-white/20 text-white'; }
+            }
+
+            window.refreshDashboardData();
+        };
+
+        window.refreshDashboardData = function() {
+            const bId = window.appState.selectedBranchId;
+            const periodContainer = document.getElementById('dash-period-container');
+            const activeBranches = window.appState.branches.filter(b => b.status === 'Active');
+            
+            let selectedBranch = null;
+            let activeFYText = '';
+
+            // 1. AUTOMATIC FINANCIAL YEAR & PERIOD BADGE LOGIC
+            if (bId === 'ALL') {
+                periodContainer.classList.add('hidden');
+                const fyLabelsSet = new Set();
+                activeBranches.forEach(b => {
+                    const bStartYear = window.getCurrentBranchFYStartYear(b.fyStartMonth);
+                    fyLabelsSet.add(window.formatBranchFYLabel(b.fyStartMonth, bStartYear));
+                });
+                activeFYText = fyLabelsSet.size > 0 ? Array.from(fyLabelsSet).sort().join(' / ') : String(new Date().getFullYear());
+            } else {
+                selectedBranch = window.appState.branches.find(b => String(b.id) === String(bId));
+                const sm = selectedBranch?.fyStartMonth || 1;
+                const bStartYear = window.getCurrentBranchFYStartYear(sm);
+                const fyInfo = window.getBranchFYDateRange(sm, bStartYear);
+                
+                activeFYText = window.formatBranchFYLabel(sm, bStartYear);
+                document.getElementById('dash-year-period-label').innerText = fyInfo.label;
+                periodContainer.classList.remove('hidden');
+            }
+
+            window.appState.activeFYLabel = activeFYText;
+            document.getElementById('dash-fy-display').innerText = activeFYText;
+            document.getElementById('fin-summary-fy-tag').innerText = `FY ${activeFYText}`;
+
+            // 2. FILTER MEMBERS & GROUPS
+            const poolMembers = window.appState.members.filter(m => window.isMemberInBranch(m, bId));
+            const poolGroups = window.appState.groups.filter(g => window.isGroupInBranch(g, bId));
+
+            const branchDisplayName = bId === 'ALL' ? 'All Branches' : (selectedBranch?.name || bId);
+            document.getElementById('card-branch-name').innerText = branchDisplayName;
+            document.getElementById('current-active-branch-label').innerHTML = `<i class="fas fa-code-branch text-blue-500 text-[10px]"></i> Branch: ${branchDisplayName}`;
+            document.getElementById('card-team-count').innerText = poolGroups.length;
+
+            // Categorize Members & Beneficiaries
+            let permCount = 0, tempCount = 0, deactCount = 0, removedCount = 0, totalBeneficiaries = 0, benefitedCount = 0;
+            
+            poolMembers.forEach(m => {
+                const s = String(m.status || 'Active').trim();
+                const mType = String(m.memberType || 'Permanent').trim();
+
+                if (s === 'Temporary Deactive') {
+                    deactCount++;
+                } else if (s === 'Permanently Deactivate' || s === 'Inactive' || s === 'Removed') {
+                    removedCount++;
+                } else if (s === 'Active' || !s) {
+                    if (mType === 'Temporary') tempCount++;
+                    else permCount++;
+                } else {
+                    permCount++;
+                }
+
+                // Beneficiaries
+                if (m.beneficiaries && Array.isArray(m.beneficiaries)) {
+                    totalBeneficiaries += m.beneficiaries.length;
+                    m.beneficiaries.forEach(b => {
+                        if (b.status === 'Benefited') benefitedCount++;
+                        if (b.status === 'Removed (Marriage)') removedCount++;
+                    });
+                }
+            });
+
+            // ප්‍රතිලාභ ලාභීන් - (ප්‍රතිලාභ ලැබූවන් + අක්‍රීය අය) = ප්‍රතිලාභ ලැබීමට ඇති අය
+            const pendingBeneficiariesCount = Math.max(0, totalBeneficiaries - benefitedCount - removedCount);
+
+            document.getElementById('card-perm-members').innerText = permCount;
+            document.getElementById('card-temp-members').innerText = tempCount;
+            document.getElementById('card-deact-members').innerText = deactCount;
+            document.getElementById('card-beneficiaries').innerText = totalBeneficiaries;
+            document.getElementById('card-benefited').innerText = benefitedCount;
+            document.getElementById('card-pending-beneficiaries').innerText = pendingBeneficiariesCount;
+            document.getElementById('card-removed').innerText = removedCount;
+
+            // 3. FINANCIAL & LOAN CALCULATIONS:
+            let membershipFee = 0, interestIncome = 0, entranceFee = 0, fines = 0, otherIn = 0;
+            let welfareOut = 0, officeExp = 0, otherOut = 0;
+            let totalLoanIssued = 0, totalLoanRepaid = 0;
+            let expenseAccountsSpent = {};
+
+            const targetBranches = (bId === 'ALL') ? activeBranches : [selectedBranch || activeBranches.find(b => String(b.id) === String(bId))].filter(Boolean);
+
+            targetBranches.forEach(branch => {
+                const bStartYear = window.getCurrentBranchFYStartYear(branch.fyStartMonth || 1);
+                const fyRange = window.getBranchFYDateRange(branch.fyStartMonth || 1, bStartYear);
+                
+                // All valid transactions for this branch (for cumulative Loan Portfolio)
+                const allBranchTxs = window.appState.txs.filter(t => 
+                    t.status !== 'Cancelled' && 
+                    window.isTxInBranch(t, branch.id)
+                );
+
+                allBranchTxs.forEach(t => {
+                    const amt = parseFloat(t.amount) || 0;
+                    const cat = String(t.category || '').trim();
+                    if (t.direction === 'OUT' && cat === 'Loan Issue') {
+                        totalLoanIssued += amt;
+                    } else if (t.direction === 'IN' && cat === 'Loan Repayment') {
+                        const p = (t.principal !== null && t.principal !== undefined && t.principal !== '') ? (parseFloat(t.principal) || 0) : amt;
+                        totalLoanRepaid += p;
+                    }
+                });
+
+                // Active FY transactions for this branch (for Annual Incomes & Annual Expenses)
+                const bTxs = allBranchTxs.filter(t => 
+                    t.date >= fyRange.startDate && 
+                    t.date <= fyRange.endDate
+                );
+
+                bTxs.forEach(t => {
+                    const amt = parseFloat(t.amount) || 0;
+                    const cat = String(t.category || '').trim();
+                    const details = String(t.details || '');
+
+                    if (t.direction === 'IN') {
+                        if (cat === 'Membership Fee') {
+                            membershipFee += amt;
+                        } else if (cat === 'Loan Repayment') {
+                            // Principal is excluded from Annual Income; Interest is included
+                            const i = parseFloat(t.interest) || 0;
+                            interestIncome += i;
+                        } else if (cat.toLowerCase().includes('interest') || cat === 'Interest') {
+                            interestIncome += amt;
+                        } else if (cat === 'Entrance Fee') {
+                            entranceFee += amt;
+                        } else if (cat === 'Fines') {
+                            fines += amt;
+                        } else {
+                            otherIn += amt;
+                        }
+                    } else if (t.direction === 'OUT') {
+                        if (cat === 'Loan Issue') {
+                            // Excluded from Annual Expenses
+                        } else if (cat === 'Welfare Fund') {
+                            welfareOut += amt;
+                        } else if (cat === 'Office Expenses') {
+                            officeExp += amt;
+                            
+                            // Parse account code
+                            let accCode = 'GENERAL';
+                            let accMatch = details.match(/Account:\s*([A-Za-z0-9\-]+)/);
+                            if (accMatch && accMatch[1]) accCode = accMatch[1].trim();
+                            
+                            if (!expenseAccountsSpent[accCode]) expenseAccountsSpent[accCode] = { total: 0, count: 0 };
+                            expenseAccountsSpent[accCode].total += amt;
+                            expenseAccountsSpent[accCode].count += 1;
+                        } else if (cat !== 'Office Salaries') {
+                            otherOut += amt;
+                        }
+                    }
+                });
+            });
+
+            window.appState.currentCalculatedExpenses = expenseAccountsSpent;
+
+            // Populate Loan Portfolio Summary Cards
+            const remainingLoan = Math.max(0, totalLoanIssued - totalLoanRepaid);
+            document.getElementById('fn-total-loan-issued').innerText = `Rs. ${totalLoanIssued.toLocaleString('en-US', {minimumFractionDigits:2})}`;
+            document.getElementById('fn-total-loan-repaid').innerText = `Rs. ${totalLoanRepaid.toLocaleString('en-US', {minimumFractionDigits:2})}`;
+            document.getElementById('fn-remaining-loan').innerText = `Rs. ${remainingLoan.toLocaleString('en-US', {minimumFractionDigits:2})}`;
+            window.updateProgressBar('bar-loan-recovery', 'pct-loan-recovery', totalLoanRepaid, totalLoanIssued);
+
+            // Populate Annual Incomes (වාර්ෂික ආදායම්) & Visual Share Bars
+            const totalIn = membershipFee + interestIncome + entranceFee + fines + otherIn;
+            document.getElementById('fn-membership-fee').innerText = `Rs. ${membershipFee.toLocaleString('en-US', {minimumFractionDigits:2})}`;
+            document.getElementById('fn-interest-income').innerText = `Rs. ${interestIncome.toLocaleString('en-US', {minimumFractionDigits:2})}`;
+            document.getElementById('fn-entrance-fee').innerText = `Rs. ${entranceFee.toLocaleString('en-US', {minimumFractionDigits:2})}`;
+            document.getElementById('fn-fines').innerText = `Rs. ${fines.toLocaleString('en-US', {minimumFractionDigits:2})}`;
+            document.getElementById('fn-other-in').innerText = `Rs. ${otherIn.toLocaleString('en-US', {minimumFractionDigits:2})}`;
+            document.getElementById('fn-total-in').innerText = `Rs. ${totalIn.toLocaleString('en-US', {minimumFractionDigits:2})}`;
+            document.getElementById('badge-total-in').innerText = `Rs. ${totalIn.toLocaleString('en-US', {minimumFractionDigits:2})}`;
+
+            window.updateProgressBar('bar-membership-fee', 'pct-membership-fee', membershipFee, totalIn);
+            window.updateProgressBar('bar-interest-income', 'pct-interest-income', interestIncome, totalIn);
+            window.updateProgressBar('bar-entrance-fee', 'pct-entrance-fee', entranceFee, totalIn);
+            window.updateProgressBar('bar-fines', 'pct-fines', fines, totalIn);
+            window.updateProgressBar('bar-other-in', 'pct-other-in', otherIn, totalIn);
+
+            // Populate Annual Expenses (වාර්ෂික වියදම්) & Visual Share Bars
+            const totalOut = welfareOut + officeExp + otherOut;
+            document.getElementById('fn-welfare-out').innerText = `Rs. ${welfareOut.toLocaleString('en-US', {minimumFractionDigits:2})}`;
+            document.getElementById('fn-office-exp').innerText = `Rs. ${officeExp.toLocaleString('en-US', {minimumFractionDigits:2})}`;
+            document.getElementById('fn-other-out').innerText = `Rs. ${otherOut.toLocaleString('en-US', {minimumFractionDigits:2})}`;
+            document.getElementById('fn-total-out').innerText = `Rs. ${totalOut.toLocaleString('en-US', {minimumFractionDigits:2})}`;
+            document.getElementById('badge-total-out').innerText = `Rs. ${totalOut.toLocaleString('en-US', {minimumFractionDigits:2})}`;
+
+            window.updateProgressBar('bar-welfare-out', 'pct-welfare-out', welfareOut, totalOut);
+            window.updateProgressBar('bar-office-exp', null, officeExp, totalOut);
+            window.updateProgressBar('bar-other-out', 'pct-other-out', otherOut, totalOut);
+
+            const accKeysCount = Object.keys(expenseAccountsSpent).length;
+            document.getElementById('fn-office-acc-count').innerText = `${accKeysCount} Active Accounts`;
+        };
+
+        // --- EXPENSE ACCOUNTS BREAKDOWN MODAL ---
+
+        window.viewExpenseAccountBreakdown = function() {
+            const bId = window.appState.selectedBranchId;
+            const branchDisplayName = bId === 'ALL' ? 'All Branches' : (window.appState.branches.find(b => String(b.id) === String(bId))?.name || bId);
+            
+            document.getElementById('exp-modal-sub-label').innerText = `Branch: ${branchDisplayName} | FY Period: ${window.appState.activeFYLabel}`;
+
+            let knownAccounts = {};
+            if (bId === 'ALL') {
+                window.appState.branches.forEach(b => {
+                    if (b.expenseSettings) Object.assign(knownAccounts, b.expenseSettings);
+                });
+            } else {
+                const br = window.appState.branches.find(b => String(b.id) === String(bId));
+                if (br && br.expenseSettings) knownAccounts = { ...br.expenseSettings };
+            }
+
+            const spentData = window.appState.currentCalculatedExpenses || {};
+            const allCodes = new Set([...Object.keys(knownAccounts), ...Object.keys(spentData)]);
+            
+            let sortedCodes = Array.from(allCodes).sort();
+            let tbodyHtml = '';
+            let grandTotal = 0;
+
+            if (sortedCodes.length === 0) {
+                tbodyHtml = `<tr><td colspan="4" class="text-center py-6 text-slate-400 font-medium">කිසිදු කාර්යාල වියදම් ගිණුමක් සටහන් කර නොමැත.</td></tr>`;
+            } else {
+                sortedCodes.forEach(code => {
+                    const accName = knownAccounts[code] || (code === 'GENERAL' ? 'General Office Expenses' : 'Custom Expense');
+                    const info = spentData[code] || { total: 0, count: 0 };
+                    grandTotal += info.total;
+
+                    tbodyHtml += `
+                        <tr class="hover:bg-slate-50 transition border-b border-slate-100">
+                            <td class="px-4 py-3 font-bold text-orange-700 text-xs font-mono">${code}</td>
+                            <td class="px-4 py-3 font-semibold text-slate-800">${accName}</td>
+                            <td class="px-4 py-3 text-center font-bold text-slate-600">${info.count}</td>
+                            <td class="px-4 py-3 text-right font-black ${info.total > 0 ? 'text-slate-900' : 'text-slate-300'} font-mono">Rs. ${info.total.toLocaleString('en-US', {minimumFractionDigits:2})}</td>
+                        </tr>
+                    `;
+                });
+            }
+
+            document.getElementById('table-expense-breakdown-body').innerHTML = tbodyHtml;
+            document.getElementById('exp-modal-grand-total').innerText = `Rs. ${grandTotal.toLocaleString('en-US', {minimumFractionDigits:2})}`;
+
+            document.getElementById('modal-expense-accounts').classList.remove('hidden');
+            document.getElementById('modal-expense-accounts').classList.add('flex');
+        };
+
+        // --- GLOBAL SEARCH FUNCTIONS ---
+
+        window.searchMemberGlobal = function() {
+            const query = document.getElementById('dash-search-mem-input').value.trim().toLowerCase();
+            const resDiv = document.getElementById('dash-mem-result');
+            
+            if (!query) {
+                Swal.fire({toast:true, position:'top', icon:'warning', title:'Please enter Member ID, Name, NIC or Phone', timer:2500, showConfirmButton:false});
+                return;
+            }
+            
+            let pool = window.appState.members;
+            if(window.appState.currentUser.currentSessionBranchId !== 'ALL') {
+                pool = pool.filter(m => window.isMemberInBranch(m, window.appState.currentUser.currentSessionBranchId));
+            }
+
+            const matches = pool.filter(m => 
+                (m.mNo && String(m.mNo).toLowerCase().includes(query)) || 
+                (m.name && String(m.name).toLowerCase().includes(query)) ||
+                (m.nic && String(m.nic).toLowerCase().includes(query)) || 
+                (m.phone && String(m.phone).toLowerCase().includes(query))
+            );
+            
+            if (matches.length > 0) {
+                let html = '<div class="space-y-3 max-h-80 overflow-y-auto custom-scroll pr-1">';
+                matches.forEach(member => {
+                    const bName = window.appState.branches.find(b => String(b.id) === String(window.getBranchId(member.branchId)))?.name || member.branchId || 'Unknown';
+                    const gName = window.appState.groups.find(g => String(g.id) === String(window.getGroupId(member.groupId)))?.name || member.groupId || 'Unknown';
+                    const statusColor = member.status === 'Active' ? 'text-emerald-600 bg-emerald-100' : 'text-red-600 bg-red-100';
+                    
+                    html += `
+                        <div class="border border-blue-200 bg-blue-50/70 rounded-xl p-4 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                            <div>
+                                <div class="flex items-center space-x-2">
+                                    <h5 class="font-bold text-slate-800 text-lg">${member.mNo} - ${member.name}</h5>
+                                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${statusColor}">${member.status}</span>
+                                </div>
+                                <p class="text-xs text-slate-600 font-medium mt-1"><i class="fas fa-id-card mr-1 text-slate-400"></i> NIC: ${member.nic || '-'} | <i class="fas fa-phone-alt ml-1 mr-1 text-slate-400"></i> Phone: ${member.phone || '-'}</p>
+                                <p class="text-xs text-slate-500 mt-1 font-bold text-blue-700"><i class="fas fa-code-branch mr-1"></i> ${bName} <span class="text-slate-400 mx-1">|</span> <i class="fas fa-users mr-1"></i> ${gName}</p>
+                            </div>
+                            <div class="flex flex-col space-y-2 shrink-0 w-full md:w-auto">
+                                <button onclick="window.viewMemberForm('${member.mNo}', '${member.branchId}')" class="bg-blue-600 hover:bg-blue-700 text-white text-xs px-4 py-2 rounded-lg font-semibold transition shadow-sm w-full md:w-auto flex items-center justify-center">
+                                    <i class="fas fa-file-pdf mr-1.5 text-sm"></i> Profile & Form
+                                </button>
+                                <button onclick="window.viewMemberTransactions('${member.mNo}', '${member.branchId}')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs px-4 py-2 rounded-lg font-semibold transition shadow-sm w-full md:w-auto flex items-center justify-center">
+                                    <i class="fas fa-history mr-1.5 text-sm"></i> Transaction History
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                });
+                html += '</div>';
+                resDiv.innerHTML = html;
+                resDiv.classList.remove('hidden');
+            } else {
+                resDiv.innerHTML = `<div class="mt-2 text-sm text-red-500 font-medium p-3 bg-red-50 border border-red-100 rounded-lg"><i class="fas fa-exclamation-circle mr-1"></i> No matching member found.</div>`;
+                resDiv.classList.remove('hidden');
+            }
+        };
+        
+        window.searchTransactionGlobal = function() {
+            const query = document.getElementById('dash-search-tx-input').value.trim().toLowerCase();
+            const resDiv = document.getElementById('dash-tx-result');
+            
+            if (!query) {
+                Swal.fire({toast:true, position:'top', icon:'warning', title:'Please enter Receipt or Voucher No.', timer:2000, showConfirmButton:false});
+                return;
+            }
+            
+            const tx = window.appState.txs.find(t => String(t.receiptNo).toLowerCase() === query);
+            
+            if (tx) {
+                const isCancelled = tx.status === 'Cancelled';
+                resDiv.innerHTML = `
+                    <div class="mt-2 border border-emerald-200 bg-emerald-50 rounded-xl p-4 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                        <div>
+                            <div class="flex items-center space-x-2">
+                                <h5 class="font-bold text-slate-800 text-lg">${tx.receiptNo}</h5>
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${isCancelled ? 'bg-red-100 text-red-600' : 'bg-emerald-100 text-emerald-700'}">${tx.status || 'Active'}</span>
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${tx.direction==='IN'?'bg-blue-100 text-blue-600':'bg-orange-100 text-orange-600'}">${tx.direction}</span>
+                            </div>
+                            <p class="text-sm text-slate-700 font-bold mt-1.5 border-b border-emerald-200 pb-1 w-max font-mono">Rs. ${parseFloat(tx.amount).toFixed(2)}</p>
+                            <p class="text-xs text-slate-600 font-medium mt-1.5"><i class="fas fa-calendar-alt mr-1 text-slate-400"></i> ${tx.date} | <i class="fas fa-tag ml-1 mr-1 text-slate-400"></i> ${tx.category}</p>
+                        </div>
+                        <button onclick="window.viewTransaction('${tx.id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-sm px-4 py-2 rounded-lg font-semibold transition shadow-sm whitespace-nowrap shrink-0">
+                            <i class="fas fa-expand-arrows-alt mr-1.5"></i> View Details
+                        </button>
+                    </div>
+                `;
+                resDiv.classList.remove('hidden');
+            } else {
+                resDiv.innerHTML = `<div class="mt-2 text-sm text-red-500 font-medium p-3 bg-red-50 border border-red-100 rounded-lg"><i class="fas fa-exclamation-circle mr-1"></i> No matching transaction record found.</div>`;
+                resDiv.classList.remove('hidden');
+            }
+        };
+
+        window.viewMemberForm = function(mNo, branchId) {
+            const m = window.appState.members.find(x => String(x.mNo) === String(mNo));
+            if(!m) return;
+            
+            document.getElementById('modal-view-member').dataset.mno = m.mNo;
+            document.getElementById('modal-view-member').dataset.mname = m.name; 
+            
+            function formatDateForInput(d) {
+                if (!d || d === '-') return '';
+                if (d.includes('.')) { let p = d.split('.'); if (p.length === 3) return `${p[2]}-${p[1].padStart(2,'0')}-${p[0].padStart(2,'0')}`; }
+                if (d.includes('/')) { let p = d.split('/'); if (p.length === 3 && p[2].length === 4) return `${p[2]}-${p[1].padStart(2,'0')}-${p[0].padStart(2,'0')}`; }
+                return d;
+            }
+            
+            function extractSinhalaRelation(relString) {
+                if (!relString) return "";
+                const match = relString.match(/\((.*?)\)/);
+                if (match && match[1]) return match[1].trim(); 
+                return relString; 
+            }
+            
+            const bName = window.appState.branches.find(b => String(b.id) === String(window.getBranchId(m.branchId)))?.name || m.branchId || '-';
+            const gName = window.appState.groups.find(g => String(g.id) === String(window.getGroupId(m.groupId)))?.name || m.groupId || '-';
+            
+            document.getElementById('v-mno').innerText = m.mNo || '-';
+            document.getElementById('v-name').innerText = m.name || '-';
+            document.getElementById('v-nic').innerText = m.nic || '-';
+            document.getElementById('v-dob').innerText = formatDateForInput(m.dob) || '-';
+            document.getElementById('v-phone').innerText = m.phone || '-';
+            document.getElementById('v-address').innerText = m.address || '-';
+            
+            document.getElementById('v-branch').innerText = bName;
+            document.getElementById('v-group').innerText = gName;
+            
+            document.getElementById('v-chief-name').innerText = m.chiefName || '-';
+            document.getElementById('v-chief-rel').innerText = extractSinhalaRelation(m.chiefRel) || '-';
+            document.getElementById('v-chief-phone').innerText = m.chiefPhone || '-';
+            
+            document.getElementById('v-nomi-name').innerText = m.nomiName || '-';
+            document.getElementById('v-nomi-nic').innerText = m.nomiNic || '-';
+            document.getElementById('v-nomi-rel').innerText = extractSinhalaRelation(m.nomiRel) || '-';
+            document.getElementById('v-nomi-phone').innerText = m.nomiPhone || '-';
+
+            const vBenBody = document.getElementById('v-beneficiaries');
+            let benRowsHtml = "";
+            let parsedBens = [];
+            try { parsedBens = typeof m.beneficiaries === 'string' ? JSON.parse(m.beneficiaries) : (m.beneficiaries || []); } catch(e){}
+            
+            const totalRows = Math.max(10, parsedBens.length);
+            
+            for(let i=0; i<totalRows; i++) {
+                if (i < parsedBens.length && parsedBens[i] && parsedBens[i].name) {
+                    const b = parsedBens[i];
+                    let statusLabel = 'සක්‍රිය';
+                    let highlightClass = '';
+                    
+                    if (b.status === 'Benefited') {
+                        statusLabel = 'ප්‍රතිලාභ ලබා ඇත';
+                        highlightClass = 'highlight-red text-black'; 
+                    } else if (b.status === 'Removed (Marriage)') {
+                        statusLabel = 'අක්‍රීය(විවාහක)';
+                        highlightClass = 'highlight-green text-black';
+                    }
+                    
+                    benRowsHtml += `
+                    <tr class="${highlightClass}">
+                        <td class="border border-gray-400 px-2 py-1 text-center font-sans tracking-wide text-[11px] text-black">${i+1}</td>
+                        <td class="border border-gray-400 px-2 py-1 text-black">${b.name}</td>
+                        <td class="border border-gray-400 px-2 py-1 text-black">${extractSinhalaRelation(b.relation)}</td>
+                        <td class="border border-gray-400 px-2 py-1 text-center font-sans tracking-wide text-[11px] text-black">${b.nic || '-'}</td>
+                        <td class="border border-gray-400 px-2 py-1 text-center font-sans tracking-wide text-[11px] text-black">${b.dob || '-'}</td>
+                        <td class="border border-gray-400 px-2 py-1 text-center text-black">${statusLabel}</td>
+                    </tr>
+                    `;
+                } else {
+                    benRowsHtml += `
+                    <tr>
+                        <td class="border border-gray-400 px-2 py-1 text-center font-sans tracking-wide text-[11px] text-black">${i+1}</td>
+                        <td class="border border-gray-400 px-2 py-1 text-black">&nbsp;</td>
+                        <td class="border border-gray-400 px-2 py-1 text-black">&nbsp;</td>
+                        <td class="border border-gray-400 px-2 py-1 text-black">&nbsp;</td>
+                        <td class="border border-gray-400 px-2 py-1 text-black">&nbsp;</td>
+                        <td class="border border-gray-400 px-2 py-1 text-black">&nbsp;</td>
+                    </tr>
+                    `;
+                }
+            }
+            vBenBody.innerHTML = benRowsHtml;
+
+            const docs = m.docsCollected || [];
+            document.getElementById('v-doc-chief-bc').className = docs.includes('Chief Birth Certificate') ? "far fa-check-square text-[11px] mr-1 text-gray-800" : "far fa-square text-[11px] mr-1 text-gray-500";
+            document.getElementById('v-doc-chief-nic').className = docs.includes('Chief NIC') ? "far fa-check-square text-[11px] mr-1 text-gray-800" : "far fa-square text-[11px] mr-1 text-gray-500";
+            document.getElementById('v-doc-spouse-bc').className = docs.includes('Spouse Birth Certificate') ? "far fa-check-square text-[11px] mr-1 text-gray-800" : "far fa-square text-[11px] mr-1 text-gray-500";
+            document.getElementById('v-doc-spouse-nic').className = docs.includes('Spouse NIC') ? "far fa-check-square text-[11px] mr-1 text-gray-800" : "far fa-square text-[11px] mr-1 text-gray-500";
+            document.getElementById('v-doc-mc').className = docs.includes('Marriage Certificate') ? "far fa-check-square text-[11px] mr-1 text-gray-800" : "far fa-square text-[11px] mr-1 text-gray-500";
+
+            const regDateStr = m.regDate ? formatDateForInput(m.regDate) : new Date().toISOString().split('T')[0];
+            document.getElementById('v-regdate2').innerText = regDateStr;
+            
+            document.getElementById('modal-view-member').classList.remove('hidden');
+            document.getElementById('modal-view-member').classList.add('flex');
+        };
+        
+        window.downloadMemberPDF = function() {
+            const memberName = document.getElementById('modal-view-member').dataset.mname || "Member";
+            const originalTitle = document.title;
+            document.title = memberName.trim();
+            window.print();
+            setTimeout(() => { document.title = originalTitle; }, 1000);
+        };
+
+        window.viewMemberTransactions = function(mNo, branchId) {
+            const m = window.appState.members.find(x => String(x.mNo) === String(mNo));
+            if(!m) return;
+
+            const bName = window.appState.branches.find(b => String(b.id) === String(window.getBranchId(m.branchId)))?.name || m.branchId || '-';
+            
+            document.getElementById('txs-m-name').innerText = m.name;
+            document.getElementById('txs-m-no').innerText = m.mNo;
+            document.getElementById('txs-m-branch').innerText = bName;
+
+            let mtxs = window.appState.txs.filter(t => String(t.mNo) === String(mNo) && t.status !== 'Cancelled');
+            mtxs.sort((a,b) => new Date(b.date) - new Date(a.date));
+
+            let net = 0;
+            let tbodyStr = '';
+
+            if(mtxs.length === 0) {
+                tbodyStr = `<tr><td colspan="5" class="text-center py-8 text-slate-400 font-medium">No transactions found for this member.</td></tr>`;
+            } else {
+                mtxs.forEach(t => {
+                    let amt = parseFloat(t.amount) || 0;
+                    let isOut = t.direction === 'OUT';
+                    net += isOut ? -amt : amt;
+                    
+                    const color = isOut ? 'text-red-500' : 'text-emerald-600';
+                    const sign = isOut ? '-' : '+';
+                    const typeBadge = `<span class="px-2 py-0.5 rounded text-[10px] font-bold ${isOut?'bg-red-50 text-red-600':'bg-emerald-50 text-emerald-600'}">${t.direction}</span>`;
+                    
+                    let details = t.details || '-';
+                    if(t.category === 'Membership Fee') {
+                        let mNames = [];
+                        try {
+                            const mIds = typeof t.months === 'string' ? JSON.parse(t.months) : (t.months || []);
+                            const monthNames = { '01':'ජනවාරි', '02':'පෙබරවාරි', '03':'මාර්තු', '04':'අප්‍රේල්', '05':'මැයි', '06':'ජූනි', '07':'ජූලි', '08':'අගෝස්තු', '09':'සැප්තැම්බර්', '10':'ඔක්තෝම්බර්', '11':'නොවැම්බර්', '12':'දෙසැම්බර්' };
+                            mNames = mIds.map(id => monthNames[id] || id);
+                        } catch(e){}
+                        details = `${t.year || ''} ${mNames.join(', ')}`.trim() || details;
+                    } else if (t.category === 'Loan Issue' || t.loanId) {
+                        details = `Loan ID: ${t.loanId || t.id}`;
+                    }
+
+                    tbodyStr += `
+                    <tr class="hover:bg-slate-50 transition border-b border-slate-100">
+                        <td class="px-4 py-3 text-xs">${t.date}</td>
+                        <td class="px-4 py-3 font-semibold text-xs text-slate-800">${t.receiptNo}</td>
+                        <td class="px-4 py-3 text-xs font-medium">${t.category}<br><span class="text-[10px] text-slate-400 font-normal">${details}</span></td>
+                        <td class="px-4 py-3 text-center">${typeBadge}</td>
+                        <td class="px-4 py-3 text-right font-bold text-sm ${color} font-mono">${sign} ${amt.toFixed(2)}</td>
+                    </tr>`;
+                });
+            }
+
+            document.getElementById('txs-m-tbody').innerHTML = tbodyStr;
+            
+            const netEl = document.getElementById('txs-m-net');
+            netEl.innerText = `Rs. ${net.toFixed(2)}`;
+            netEl.className = net >= 0 ? 'text-xl font-black text-emerald-600 font-mono' : 'text-xl font-black text-red-600 font-mono';
+
+            document.getElementById('modal-view-member-txs').classList.remove('hidden');
+            document.getElementById('modal-view-member-txs').classList.add('flex');
+        };
+
+        window.viewTransaction = function(txId) {
+            const t = window.appState.txs.find(x => String(x.id) === String(txId));
+            if(!t) return;
+            
+            let statusBadge = t.status === 'Cancelled' ? '<span class="text-red-700 bg-red-100 px-3 py-1 rounded-full text-xs font-bold"><i class="fas fa-ban mr-1"></i> Cancelled</span>' : '<span class="text-emerald-700 bg-emerald-100 px-3 py-1 rounded-full text-xs font-bold"><i class="fas fa-check-circle mr-1"></i> Active</span>';
+            
+            document.getElementById('tx-view-status').innerHTML = statusBadge;
+            document.getElementById('tx-view-date').innerText = t.date;
+            document.getElementById('tx-view-ref').innerText = t.receiptNo;
+            document.getElementById('tx-view-cat').innerText = t.category;
+            
+            const color = t.direction === 'IN' ? 'text-emerald-600' : 'text-red-500';
+            const sign = t.direction === 'IN' ? '+' : '-';
+            document.getElementById('tx-view-amt').innerHTML = `<span class="${color} font-mono">${sign} Rs. ${parseFloat(t.amount).toFixed(2)}</span>`;
+            
+            let details = t.details || '';
+            if (t.mNo && t.mNo !== '-') {
+                const m = window.appState.members.find(x => String(x.mNo) === String(t.mNo));
+                const name = m ? m.name : 'Unknown Member';
+                details = `<b>${t.mNo}</b> - ${name}<br><span class="text-xs text-slate-500 mt-1 inline-block">${details}</span>`;
+            } else {
+                details = details || 'General Transaction';
+            }
+            document.getElementById('tx-view-details').innerHTML = details;
+            
+            document.getElementById('modal-view-tx').classList.remove('hidden');
+            document.getElementById('modal-view-tx').classList.add('flex');
+        };
+
+        window.closeModal = function(id) { 
+            const el = document.getElementById(id);
+            if(el) { el.classList.add('hidden'); el.classList.remove('flex', 'block'); }
+        };
+        
+        window.toggleSidebar = function() {
+            document.getElementById('sidebar').classList.toggle('-translate-x-full');
+            document.getElementById('sidebar-overlay').classList.toggle('hidden');
+        };
+        window.handleLogout = function() { logoutSession(); };
+
+    </script>
+</body>
+</html>

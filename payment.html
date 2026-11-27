@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Payments - Dhammika Costa Foundation</title>
+    <link rel="icon" type="image/png" href="/assets/logo/favicon.png">
+    <link rel="apple-touch-icon" href="/assets/logo/favicon.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; }
+        .nav-active { background-color: #2563eb; color: white; border-radius: 0.5rem; box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.3); }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        .search-dropdown { max-height: 200px; overflow-y: auto; }
+        .custom-scroll::-webkit-scrollbar { width: 4px; }
+
+        /* Hide spin arrows on currency number inputs to prevent accidental changes */
+        input.no-spin::-webkit-outer-spin-button,
+        input.no-spin::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input.no-spin {
+            -moz-appearance: textfield;
+            appearance: textfield;
+        }
+    </style>
+</head>
+<body class="flex h-screen overflow-hidden bg-slate-100 hidden" id="app-body">
+
+    <!-- Mobile Sidebar Overlay -->
+    <div id="sidebar-overlay" class="fixed inset-0 bg-slate-900 bg-opacity-50 z-40 hidden md:hidden backdrop-blur-sm" onclick="window.toggleSidebar()"></div>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="fixed inset-y-0 left-0 w-64 bg-[#070e1c] text-slate-300 flex flex-col transition-transform duration-300 z-50 transform -translate-x-full md:relative md:translate-x-0 shrink-0 shadow-2xl border-r border-slate-800">
+        <div class="p-5 text-center border-b border-slate-800/80 flex justify-between items-center md:block bg-[#050912]">
+            <div class="w-full flex flex-col items-center justify-center">
+                <img src="/assets/logo/logo.png" alt="DCF Logo" class="w-full max-w-[160px] h-auto object-contain px-2">
+            </div>
+            <button class="md:hidden text-slate-400 hover:text-white absolute right-4 top-4" onclick="window.toggleSidebar()"><i class="fas fa-times text-xl"></i></button>
+        </div>
+        
+        <div class="p-4 border-b border-slate-800/80 flex items-center space-x-3 bg-slate-900/30">
+            <div class="w-10 h-10 bg-blue-600 text-white rounded-full flex items-center justify-center font-bold shadow-inner text-sm shrink-0" id="user-avatar">U</div>
+            <div class="flex-1 overflow-hidden">
+                <p class="text-sm font-bold truncate text-slate-100" id="user-name-display">User</p>
+                <p class="text-[10px] text-blue-400 truncate font-medium flex items-center"><i class="fas fa-circle text-[6px] mr-1 text-emerald-400"></i> <span id="logged-branch-display">Branch</span></p>
+            </div>
+            <button onclick="window.handleLogout()" class="text-slate-500 hover:text-red-400 transition p-2 rounded-lg shrink-0" title="Logout"><i class="fas fa-power-off"></i></button>
+        </div>
+
+        <nav class="flex-1 p-4 space-y-1.5 overflow-y-auto" id="nav-menu"></nav>
+        
+        <div class="p-4 bg-[#050912] text-[10px] text-center flex flex-col space-y-2 border-t border-slate-800/80 shrink-0">
+            <div class="flex justify-between items-center text-slate-400 px-2">
+                <span class="flex items-center"><i class="fas fa-wifi text-[8px] mr-1 text-emerald-400"></i> Connected</span>
+                <span id="idle-timer-display" class="flex items-center"><i class="fas fa-clock mr-1"></i> 10m</span>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 flex flex-col h-screen overflow-hidden relative bg-[#f4f7fb]">
+        <header class="bg-white shadow-sm p-4 md:px-6 flex justify-between items-center z-10 shrink-0 border-b border-slate-200">
+            <div class="flex items-center">
+                <button class="md:hidden text-slate-500 hover:text-blue-600 mr-4 transition" onclick="window.toggleSidebar()"><i class="fas fa-bars text-xl"></i></button>
+                <h2 class="text-xl font-bold text-slate-800 tracking-tight">Payments Vouchers</h2>
+            </div>
+            <div class="flex items-center space-x-3">
+                <span class="text-xs md:text-sm font-medium text-blue-700 bg-blue-50 py-1.5 px-4 rounded-full border border-blue-100 shadow-sm" id="current-date"></span>
+            </div>
+        </header>
+
+        <div class="flex-1 overflow-y-auto p-4 md:p-6 relative scroll-smooth">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 md:p-8 max-w-6xl mx-auto">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    
+                    <!-- Form Side -->
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-800 mb-5 border-b border-slate-100 pb-3 flex items-center"><i class="fas fa-upload text-blue-600 mr-2 bg-blue-50 p-1.5 rounded-lg"></i> Payment Voucher</h3>
+                        <form id="form-payment" onsubmit="window.saveTransaction(event, 'OUT')" class="space-y-4">
+                            
+                            <!-- Branch Filter (Admin Only) -->
+                            <div id="pay-branch-filter-wrap" class="hidden">
+                                <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Select Branch (Filter Members / Expense Accounts)</label>
+                                <select id="pay-branch-filter" class="w-full border border-slate-200 bg-slate-50 rounded-xl p-3 text-sm font-medium outline-none focus:border-blue-500" onchange="window.onBranchFilterChange()">
+                                    <option value="ALL">All Branches</option>
+                                </select>
+                            </div>
+
+                            <!-- Payment Category -->
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Payment Category <span class="text-red-500">*</span></label>
+                                <select id="pay-type" required class="w-full border border-slate-300 rounded-xl p-3 focus:ring-1 focus:ring-blue-500 font-medium outline-none text-sm bg-white shadow-sm" onchange="window.togglePaymentMemberReq()">
+                                    <option value="">-- Select --</option>
+                                    <option value="Welfare Fund">Welfare Fund (To Member)</option>
+                                    <option value="Loan Issue">Loan Issue (To Member)</option>
+                                    <option value="Office Expenses">Office Expenses (To Expense Account)</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+                            
+                            <!-- Member Search Section (Hidden when Office Expenses is selected) -->
+                            <div id="div-pay-member-wrap" class="space-y-3">
+                                <div class="relative">
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Search Member <span id="pay-mem-req" class="text-red-500">*</span></label>
+                                    <div class="flex shadow-sm rounded-xl">
+                                        <input type="text" id="pay-search" placeholder="Search by Mem No, NIC, Name..." class="w-full border border-slate-300 rounded-l-xl p-3 focus:ring-1 focus:ring-blue-500 text-sm outline-none bg-white" onkeyup="window.searchMember(this.value, 'pay')" autocomplete="off">
+                                        <button type="button" onclick="window.clearMemberSelection('pay')" class="bg-slate-100 px-4 rounded-r-xl hover:bg-slate-200 border border-l-0 border-slate-300 transition text-slate-600" title="Clear"><i class="fas fa-times"></i></button>
+                                    </div>
+                                    <input type="hidden" id="pay-mno">
+                                    <div id="pay-search-results" class="absolute z-20 w-full bg-white border border-slate-200 mt-1 hidden shadow-xl rounded-xl search-dropdown text-sm overflow-hidden"></div>
+                                </div>
+                                
+                                <!-- Member Info Box -->
+                                <div id="pay-info-box" class="hidden p-3.5 bg-blue-50 border border-blue-100 rounded-xl text-sm space-y-1 shadow-sm">
+                                    <div class="flex justify-between border-b border-blue-100 pb-1">
+                                        <div><span class="text-slate-500">Member:</span> <span id="pay-info-name" class="font-bold text-slate-800"></span> (<span id="pay-info-mno" class="font-semibold text-blue-700"></span>)</div>
+                                    </div>
+                                    <div><span class="text-slate-500">Group:</span> <span id="pay-info-group" class="font-medium text-slate-800"></span> | <span class="text-slate-500">Branch:</span> <span id="pay-info-branch" class="font-medium text-slate-800"></span></div>
+                                </div>
+                            </div>
+
+                            <!-- Expense Account Selection (Shown instead of Member when Office Expenses is selected) -->
+                            <div id="div-pay-expense-acc" class="hidden flex-col gap-2 p-4 bg-orange-50 rounded-xl border border-orange-200 shadow-sm">
+                                <div>
+                                    <label class="block text-[10px] font-bold text-orange-800 uppercase tracking-wider mb-1">
+                                        <i class="fas fa-file-invoice-dollar mr-1"></i> Select Expense Account (කාර්යාල වියදම් ගිණුම) <span class="text-red-500">*</span>
+                                    </label>
+                                    <select id="pay-expense-acc" class="w-full border border-orange-300 rounded-xl p-2.5 text-sm outline-none bg-white focus:ring-1 focus:ring-orange-500 font-semibold text-slate-800" onchange="window.renderExpenseHistory(); window.updateLastVoucherDisplay();">
+                                        <option value="">-- Select Expense Account --</option>
+                                    </select>
+                                </div>
+                                <div class="text-[10px] text-orange-700 flex items-start font-medium">
+                                    <i class="fas fa-info-circle mt-0.5 mr-1.5"></i>
+                                    <span id="pay-expense-acc-hint">Branch Settings හි සකසා ඇති කාර්යාල වියදම් ගිණුම් මෙහි පෙන්වයි.</span>
+                                </div>
+                            </div>
+
+                            <!-- Welfare Fund Beneficiary Selection -->
+                            <div id="div-pay-welfare" class="hidden flex-col gap-2 p-4 bg-emerald-50 rounded-xl border border-emerald-200 shadow-sm">
+                                <div>
+                                    <label class="block text-[10px] font-bold text-emerald-700 uppercase mb-1">Select Beneficiary for Welfare <span class="text-red-500">*</span></label>
+                                    <select id="pay-welfare-beneficiary" class="w-full border border-slate-300 rounded-xl p-2.5 text-sm outline-none bg-white focus:ring-1 focus:ring-emerald-500 font-medium">
+                                        <option value="">-- Select Beneficiary --</option>
+                                    </select>
+                                </div>
+                                <div class="text-[10px] text-emerald-700 flex items-start font-medium mt-1">
+                                    <i class="fas fa-info-circle mt-0.5 mr-1.5"></i> Selected beneficiary will automatically be marked as "Benefited" in the Member's database profile.
+                                </div>
+                            </div>
+
+                            <!-- Loan History & Outstanding Display -->
+                            <div id="div-pay-loan-history" class="hidden flex-col gap-3 p-4 bg-indigo-50 rounded-xl border border-indigo-200 shadow-sm">
+                                <h4 class="text-xs font-bold text-indigo-800 uppercase tracking-wide flex items-center border-b border-indigo-200 pb-2"><i class="fas fa-history mr-2"></i>Member Loan History Overview</h4>
+                                <div id="pay-loan-stats" class="grid grid-cols-3 gap-2 text-center text-[11px] font-semibold bg-white p-2 rounded-lg border border-indigo-100 shadow-sm"></div>
+                                <div class="overflow-y-auto max-h-40 border border-indigo-100 rounded-lg bg-white mt-1 shadow-inner custom-scroll">
+                                    <table class="w-full text-xs text-left text-slate-600">
+                                        <thead class="bg-indigo-50/70 text-indigo-800 sticky top-0">
+                                            <tr><th class="p-2 font-semibold">Date</th><th class="p-2 font-semibold">Type</th><th class="p-2 text-right font-semibold">Amount (Rs)</th></tr>
+                                        </thead>
+                                        <tbody id="pay-loan-history-table" class="divide-y divide-indigo-50"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <div class="flex items-center justify-between mb-1 gap-1">
+                                        <label class="block text-xs font-semibold text-slate-700">Voucher No <span class="text-red-500">*</span></label>
+                                        <span id="pay-last-voucher-badge" onclick="window.useNextFromLastVoucher()" class="hidden cursor-pointer text-[10px] font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 px-2 py-0.5 rounded-md transition truncate max-w-[140px]" title="අවසාන වරට ඇතුළත් කළ Voucher No එක (ඊළඟ අංකය පිරවීමට ක්ලික් කරන්න)">
+                                            Last: <span id="pay-last-voucher-val" class="font-mono">-</span>
+                                        </span>
+                                    </div>
+                                    <input type="text" id="pay-receipt" required oninput="this.value = this.value.toUpperCase(); this.dataset.userEdited = this.value.trim() ? 'true' : 'false'; window.checkDuplicateReceipt(this)" class="w-full border border-slate-300 rounded-xl p-3 focus:ring-1 focus:ring-blue-500 outline-none text-sm bg-white shadow-sm">
+                                    <p id="pay-receipt-err" class="text-[11px] text-red-600 font-semibold mt-1 hidden"><i class="fas fa-exclamation-circle mr-1"></i>Voucher Error</p>
+                                </div>
+                                <div><label class="block text-xs font-semibold text-slate-700 mb-1">Date <span class="text-red-500">*</span></label><input type="date" id="pay-date" required class="w-full border border-slate-300 rounded-xl p-3 focus:ring-1 focus:ring-blue-500 outline-none text-sm bg-white shadow-sm"></div>
+                            </div>
+                            
+                            <div id="pay-loan-alert" class="hidden p-3 bg-indigo-50 text-indigo-800 text-xs rounded-xl border border-indigo-200 shadow-sm font-medium"><i class="fas fa-info-circle mr-1 text-indigo-600"></i> Issuing a loan automatically registers a new Active Loan for the selected member.</div>
+                            
+                            <div><label class="block text-xs font-semibold text-slate-700 mb-1">Amount (Rs) <span class="text-red-500">*</span></label><input type="number" id="pay-amount" required min="1" step="0.01" class="no-spin w-full border border-slate-300 rounded-xl p-3 focus:ring-1 focus:ring-blue-500 text-lg font-bold text-slate-800 bg-slate-50 shadow-sm outline-none"></div>
+                            <div><label class="block text-xs font-semibold text-slate-700 mb-1">Details / Description</label><input type="text" id="pay-desc" class="w-full border border-slate-300 rounded-xl p-3 focus:ring-1 focus:ring-blue-500 outline-none text-sm bg-white shadow-sm"></div>
+                            
+                            <div class="pt-3 flex flex-col sm:flex-row items-center gap-3 border-t border-slate-100">
+                                <button type="submit" class="w-full sm:flex-1 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-xl transition-colors shadow-md shadow-blue-500/30 flex justify-center items-center text-sm">
+                                    <i class="fas fa-save mr-2"></i> Save Payment Voucher
+                                </button>
+                                <button type="button" onclick="window.resetPaymentForm()" class="w-full sm:w-auto px-5 py-3 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition border border-slate-200">Clear</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- History Side -->
+                    <div class="bg-slate-50 rounded-2xl p-5 border border-slate-200">
+                        <h3 class="text-md font-bold text-slate-700 mb-4 pb-2 border-b border-slate-200" id="pay-history-title">Recent Payments for Selected Member</h3>
+                        <div id="pay-history-empty" class="text-sm text-slate-500 bg-white rounded-xl border border-slate-200 p-8 text-center flex flex-col items-center justify-center h-48 shadow-sm">
+                            <div id="pay-history-empty-msg" class="bg-white border border-slate-200 px-4 py-2 rounded-xl shadow-sm text-xs font-medium">Please select a member to view<br>their payment history.</div>
+                        </div>
+                        <div id="pay-history-container" class="hidden overflow-y-auto max-h-[500px] border border-slate-200 rounded-xl bg-white shadow-sm custom-scroll">
+                            <table class="w-full text-sm text-left text-slate-600">
+                                <thead class="text-xs text-slate-500 uppercase bg-slate-50 sticky top-0 border-b border-slate-200">
+                                    <tr><th class="px-3 py-3 font-semibold">Date</th><th class="px-3 py-3 font-semibold">Type / Account</th><th class="px-3 py-3 font-semibold">By</th><th class="px-3 py-3 text-right font-semibold">Amt (Rs)</th></tr>
+                                </thead>
+                                <tbody id="pay-context-history" class="divide-y divide-slate-100"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+            <div class="h-10 w-full"></div>
+        </div>
+    </main>
+
+    <script type="module">
+        import { createDbClient, logoutSession } from "/src/db-client.ts";
+        import { computeNextSequentialCode } from "/src/dcf-helpers.ts";
+
+        const navMap = [
+            { id: 'dashboard', icon: 'fa-home', label: 'Dashboard', file: 'dashboard.html', color: 'text-blue-400' },
+            { id: 'incomes', icon: 'fa-hand-holding-dollar', label: 'Income Receipts', file: 'income.html', color: 'text-emerald-400' },
+            { id: 'payments', icon: 'fa-file-invoice-dollar', label: 'Payments Vouchers', file: 'payment.html', color: 'text-orange-400' },
+            { id: 'registration', icon: 'fa-user-plus', label: 'Member Registration', file: 'memberreg.html', color: 'text-blue-400' },
+            { id: 'database', icon: 'fa-database', label: 'Database Management', file: 'members.html', color: 'text-indigo-400' },
+            { id: 'history', icon: 'fa-history', label: 'Transaction History', file: 'transaction.html', color: 'text-teal-400' },
+            { id: 'reports', icon: 'fa-chart-pie', label: 'Advanced Reports', file: 'reports.html', color: 'text-pink-400' },
+            { id: 'admin', icon: 'fa-user-shield', label: 'User Control / Admin', file: 'usercontrol.html', color: 'text-slate-300', isBottom: true }
+        ];
+
+        const today = new Date().toISOString().split('T')[0];
+        let client;
+        window.appState = { currentUser: null, branches: [], groups: [], members: [], transactions: [] };
+        window.lastSavedVoucherByBranch = {};
+
+        // Completely block mouse scroll wheel from modifying any number input value
+        document.addEventListener('wheel', function(e) {
+            const active = document.activeElement;
+            if (active && active.tagName === 'INPUT' && active.type === 'number') {
+                e.preventDefault();
+                active.blur();
+            }
+        }, { passive: false, capture: true });
+
+        function safeParse(val, fallback) {
+            if (!val) return fallback;
+            try { return JSON.parse(val); } catch(e) { return fallback; }
+        }
+
+        const session = localStorage.getItem('dcf_session');
+        if (!session) { window.location.href = 'index.html'; }
+        else {
+            const user = JSON.parse(session);
+            if (!user.access.includes('payments')) window.location.href = 'dashboard.html';
+            
+            window.appState.currentUser = user;
+            document.getElementById('user-name-display').innerText = user.username;
+            document.getElementById('user-avatar').innerText = user.username.charAt(0).toUpperCase();
+            document.getElementById('logged-branch-display').innerText = user.branchName;
+            document.getElementById('current-date').textContent = new Date().toDateString();
+            document.getElementById('pay-date').value = today;
+
+            const navMenu = document.getElementById('nav-menu');
+            navMap.forEach(item => {
+                if (user.access.includes(item.id)) {
+                    const isActive = item.id === 'payments' ? 'nav-active text-white' : 'text-slate-400 hover:bg-slate-800/50 hover:text-white';
+                    const mt = item.isBottom ? 'border-t border-slate-800 mt-2 pt-3' : '';
+                    navMenu.innerHTML += `<a href="${item.file}" class="nav-item flex items-center p-3 text-sm font-medium rounded-lg transition-all ${isActive} ${mt}">
+                        <i class="fas ${item.icon} w-6 text-center ${item.id==='payments'?'':item.color}"></i> ${item.label}
+                    </a>`;
+                }
+            });
+            document.getElementById('app-body').classList.remove('hidden');
+
+            client = createDbClient();
+
+            Promise.all([
+                client.execute("SELECT * FROM branches"),
+                client.execute("SELECT * FROM groups"),
+                client.execute("SELECT * FROM members ORDER BY regDate DESC"),
+                client.execute("SELECT * FROM transactions ORDER BY date DESC")
+            ]).then(([bRes, gRes, memRes, txRes]) => {
+                window.appState.branches = bRes.rows.map(b => ({
+                    ...b,
+                    expenseSettings: safeParse(b.expenseSettings, {})
+                }));
+                window.appState.groups = gRes.rows;
+                window.appState.members = memRes.rows;
+                window.appState.transactions = txRes.rows.map(t => ({...t, months: safeParse(t.months, null)}));
+                
+                if (user.currentSessionBranchId === 'ALL') {
+                    document.getElementById('pay-branch-filter-wrap').classList.remove('hidden');
+                    document.getElementById('pay-branch-filter').innerHTML = `<option value="ALL">All Branches</option>` + window.appState.branches.filter(b=>b.status==='Active').map(b=>`<option value="${b.id}">${b.name}</option>`).join('');
+                }
+
+                window.updateLastVoucherDisplay(true);
+            }).catch(console.error);
+        }
+
+        window.toggleSidebar = function() {
+            document.getElementById('sidebar').classList.toggle('-translate-x-full');
+            document.getElementById('sidebar-overlay').classList.toggle('hidden');
+        }
+        window.handleLogout = function() { logoutSession(); }
+
+        // Branch & Group normalization helpers (handles both ID and Name values)
+        window.getBranchId = function(val) {
+            if (!val || val === '-') return '';
+            const strVal = String(val).trim();
+            const b = window.appState.branches.find(x =>
+                String(x.id).trim().toLowerCase() === strVal.toLowerCase() ||
+                String(x.name).trim().toLowerCase() === strVal.toLowerCase()
+            );
+            return b ? b.id : strVal;
+        }
+
+        window.getBranchName = function(val) {
+            if (!val || val === '-') return '-';
+            const strVal = String(val).trim();
+            const b = window.appState.branches.find(x =>
+                String(x.id).trim().toLowerCase() === strVal.toLowerCase() ||
+                String(x.name).trim().toLowerCase() === strVal.toLowerCase()
+            );
+            return b ? b.name : strVal;
+        }
+
+        window.getGroupName = function(val) {
+            if (!val || val === '-') return '-';
+            const strVal = String(val).trim();
+            const g = window.appState.groups.find(x =>
+                String(x.id).trim().toLowerCase() === strVal.toLowerCase() ||
+                String(x.name).trim().toLowerCase() === strVal.toLowerCase()
+            );
+            return g ? g.name : strVal;
+        }
+
+        window.isBranchMatch = function(recordBranchVal, targetBranchId) {
+            if (!targetBranchId || targetBranchId === 'ALL') return true;
+            const normRecId = window.getBranchId(recordBranchVal);
+            const normTargetId = window.getBranchId(targetBranchId);
+            if (String(normRecId).trim().toLowerCase() === String(normTargetId).trim().toLowerCase()) return true;
+            const tb = window.appState.branches.find(x => String(x.id).trim().toLowerCase() === String(normTargetId).trim().toLowerCase());
+            if (tb && String(recordBranchVal || '').trim().toLowerCase() === String(tb.name).trim().toLowerCase()) return true;
+            return false;
+        }
+
+        window.getActiveBranchFilter = function() {
+            if (window.appState.currentUser.currentSessionBranchId !== 'ALL') {
+                return window.appState.currentUser.currentSessionBranchId;
+            }
+            return document.getElementById('pay-branch-filter')?.value || 'ALL';
+        }
+
+        // Determine active branch key for Last Voucher display
+        window.getActiveVoucherBranchKey = function() {
+            const type = document.getElementById('pay-type')?.value;
+            if (type === 'Office Expenses') {
+                const expSel = document.getElementById('pay-expense-acc');
+                const selectedOpt = expSel?.options[expSel.selectedIndex];
+                if (selectedOpt?.dataset?.branchId && selectedOpt.dataset.branchId !== 'ALL') {
+                    return String(window.getBranchId(selectedOpt.dataset.branchId));
+                }
+            }
+            const mNo = document.getElementById('pay-mno')?.value;
+            if (mNo) {
+                const mem = window.appState.members.find(m => String(m.mNo) === String(mNo));
+                if (mem && mem.branchId) return String(window.getBranchId(mem.branchId) || 'ALL');
+            }
+            if (window.appState.currentUser && window.appState.currentUser.currentSessionBranchId !== 'ALL') {
+                return String(window.getBranchId(window.appState.currentUser.currentSessionBranchId) || 'ALL');
+            }
+            const bf = document.getElementById('pay-branch-filter')?.value;
+            return (bf && bf !== 'ALL') ? String(window.getBranchId(bf)) : 'ALL';
+        }
+
+        // Show the last entered Voucher No right above the Voucher No field and auto-fill the next sequential number
+        window.updateLastVoucherDisplay = function(forceAutoFill = false) {
+            const badge = document.getElementById('pay-last-voucher-badge');
+            const valEl = document.getElementById('pay-last-voucher-val');
+            if (!badge || !valEl) return;
+
+            const branchKey = window.getActiveVoucherBranchKey();
+            let lastVoucher = '';
+
+            // 1. Prefer voucher just entered in this session for the active branch
+            if (window.lastSavedVoucherByBranch[branchKey]) {
+                lastVoucher = window.lastSavedVoucherByBranch[branchKey];
+            }
+
+            // 2. Otherwise inspect active OUT transactions from the database (sorted by entry timestamp, then date, then voucher no)
+            if (!lastVoucher) {
+                let pool = window.appState.transactions.filter(t =>
+                    t.status !== 'Cancelled' &&
+                    t.direction === 'OUT' &&
+                    t.receiptNo &&
+                    String(t.receiptNo).trim() !== '-'
+                );
+
+                if (branchKey !== 'ALL') {
+                    pool = pool.filter(t => {
+                        if (String(window.getBranchId(t.branchId)) === branchKey) return true;
+                        if (t.mNo && t.mNo !== '-') {
+                            const mem = window.appState.members.find(m => String(m.mNo) === String(t.mNo));
+                            if (mem && String(window.getBranchId(mem.branchId)) === branchKey) return true;
+                        }
+                        return false;
+                    });
+                }
+
+                const storedLocal = localStorage.getItem(`dcf_last_pay_voucher_${branchKey}`);
+                const extractPayTs = (id) => {
+                    const m = String(id || '').match(/^PAY(\d{10,})$/);
+                    return m ? parseInt(m[1], 10) : 0;
+                };
+
+                if (pool.length > 0) {
+                    const sorted = [...pool].sort((a, b) => {
+                        const tsA = extractPayTs(a.id);
+                        const tsB = extractPayTs(b.id);
+                        if (tsA !== tsB) return tsB - tsA;
+                        if (a.date !== b.date) return String(b.date || '').localeCompare(String(a.date || ''));
+                        return String(b.receiptNo || '').localeCompare(String(a.receiptNo || ''), undefined, { numeric: true });
+                    });
+                    lastVoucher = String(sorted[0].receiptNo).trim().toUpperCase();
+                } else if (storedLocal) {
+                    lastVoucher = storedLocal;
+                }
+            }
+
+            const inputEl = document.getElementById('pay-receipt');
+
+            if (lastVoucher) {
+                valEl.innerText = lastVoucher;
+                badge.dataset.lastVoucher = lastVoucher;
+                badge.classList.remove('hidden');
+
+                const nextVal = computeNextSequentialCode(lastVoucher);
+                if (inputEl && nextVal && (forceAutoFill || !inputEl.value.trim() || inputEl.dataset.userEdited !== 'true')) {
+                    inputEl.value = nextVal;
+                    inputEl.dataset.userEdited = 'false';
+                    window.checkDuplicateReceipt(inputEl);
+                }
+            } else {
+                valEl.innerText = '-';
+                badge.dataset.lastVoucher = '';
+                badge.classList.add('hidden');
+            }
+        }
+
+        // Clicking the "Last: ..." badge conveniently fills the next sequential voucher number
+        window.useNextFromLastVoucher = function() {
+            const lastVoucher = document.getElementById('pay-last-voucher-badge')?.dataset?.lastVoucher || '';
+            if (!lastVoucher) return;
+            const nextVal = computeNextSequentialCode(lastVoucher) || lastVoucher;
+            const inputEl = document.getElementById('pay-receipt');
+            if (inputEl) {
+                inputEl.value = nextVal;
+                inputEl.dataset.userEdited = 'false';
+                window.checkDuplicateReceipt(inputEl);
+                inputEl.focus();
+            }
+        }
+
+        window.onBranchFilterChange = function() {
+            const type = document.getElementById('pay-type').value;
+            if (type === 'Office Expenses') {
+                window.populateExpenseAccounts();
+                window.renderExpenseHistory();
+            } else {
+                window.clearMemberSelection();
+            }
+            const rEl = document.getElementById('pay-receipt');
+            if (rEl) rEl.dataset.userEdited = 'false';
+            window.updateLastVoucherDisplay(true);
+        }
+
+        window.searchMember = function(query, context) {
+            const resDiv = document.getElementById('pay-search-results');
+            if(!query) { resDiv.classList.add('hidden'); return; }
+            
+            let pool = window.appState.members.filter(m => !m.status || String(m.status).trim() === 'Active');
+            const activeBranch = window.getActiveBranchFilter();
+            if (activeBranch !== 'ALL') {
+                pool = pool.filter(m => window.isBranchMatch(m.branchId, activeBranch));
+            }
+
+            const q = query.trim().toLowerCase();
+            const matches = pool.filter(m =>
+                String(m.mNo || '').toLowerCase().includes(q) ||
+                String(m.nic || '').toLowerCase().includes(q) ||
+                String(m.name || '').toLowerCase().includes(q)
+            ).slice(0, 10);
+            
+            if(matches.length === 0) {
+                resDiv.innerHTML = `<div class="p-3 text-sm text-slate-500">No active members found.</div>`;
+            } else {
+                resDiv.innerHTML = matches.map(m => `<div class="p-2.5 border-b border-slate-100 cursor-pointer hover:bg-blue-50 transition" onclick="window.selectMember('${String(m.mNo).replace(/'/g, "\\'")}', '${String(m.name || '').replace(/'/g, "\\'")}', '${String(m.branchId || '').replace(/'/g, "\\'")}')"><div class="font-bold text-sm text-blue-900">${m.mNo} - ${m.name}</div><div class="text-[11px] text-slate-500">NIC: ${m.nic || '-'} &bull; ${window.getBranchName(m.branchId)} (${window.getGroupName(m.groupId)})</div></div>`).join('');
+            }
+            resDiv.classList.remove('hidden');
+        }
+
+        window.selectMember = function(mNo, name, branchId) {
+            const m = window.appState.members.find(x =>
+                String(x.mNo) === String(mNo) &&
+                (!branchId || String(x.branchId || '') === String(branchId))
+            ) || window.appState.members.find(x => String(x.mNo) === String(mNo));
+            if (!m) return;
+
+            document.getElementById('pay-search').value = `${m.mNo} - ${m.name}`; 
+            document.getElementById('pay-mno').value = m.mNo; 
+            document.getElementById('pay-search-results').classList.add('hidden');
+            
+            document.getElementById('pay-info-mno').innerText = m.mNo; 
+            document.getElementById('pay-info-name').innerText = m.name; 
+            document.getElementById('pay-info-group').innerText = window.getGroupName(m.groupId); 
+            document.getElementById('pay-info-branch').innerText = window.getBranchName(m.branchId);
+            document.getElementById('pay-info-box').classList.remove('hidden'); 
+            
+            window.renderContextualHistory(m.mNo);
+            window.togglePaymentMemberReq();
+            window.updateLastVoucherDisplay();
+        }
+
+        window.clearMemberSelection = function() {
+            document.getElementById('pay-search').value = ''; 
+            document.getElementById('pay-mno').value = ''; 
+            document.getElementById('pay-info-box').classList.add('hidden');
+            document.getElementById('pay-search-results').classList.add('hidden');
+            if (document.getElementById('pay-type').value !== 'Office Expenses') {
+                window.renderContextualHistory(null);
+            }
+            if (document.getElementById('pay-type').value === 'Welfare Fund' || document.getElementById('pay-type').value === 'Loan Issue') {
+                document.getElementById('div-pay-welfare').classList.add('hidden');
+                document.getElementById('div-pay-loan-history').classList.add('hidden');
+            }
+            window.updateLastVoucherDisplay();
+        }
+
+        window.resetPaymentForm = function() {
+            const bf = document.getElementById('pay-branch-filter')?.value || 'ALL';
+            document.getElementById('form-payment').reset();
+            if (document.getElementById('pay-branch-filter')) document.getElementById('pay-branch-filter').value = bf;
+            document.getElementById('pay-date').value = today;
+            const rEl = document.getElementById('pay-receipt');
+            if (rEl) rEl.dataset.userEdited = 'false';
+            window.clearMemberSelection();
+            window.togglePaymentMemberReq();
+            window.updateLastVoucherDisplay(true);
+        }
+
+        document.addEventListener('click', e => { if(!e.target.closest('.relative')) document.getElementById('pay-search-results')?.classList.add('hidden'); });
+
+        // Populate Expense Accounts from Branch Settings
+        window.populateExpenseAccounts = function() {
+            const expSel = document.getElementById('pay-expense-acc');
+            const hintEl = document.getElementById('pay-expense-acc-hint');
+            const activeBranch = window.getActiveBranchFilter();
+            const activeBranches = window.appState.branches.filter(b => b.status === 'Active');
+
+            expSel.innerHTML = '<option value="">-- Select Expense Account --</option>';
+            let count = 0;
+
+            if (activeBranch === 'ALL') {
+                activeBranches.forEach(b => {
+                    const settings = b.expenseSettings || {};
+                    const keys = Object.keys(settings).sort();
+                    keys.forEach(code => {
+                        const accName = settings[code];
+                        expSel.innerHTML += `<option value="${b.id}::${code}" data-branch-id="${b.id}" data-code="${code}" data-name="${accName.replace(/"/g, '&quot;')}">[${b.name}] ${code} - ${accName}</option>`;
+                        count++;
+                    });
+                });
+                hintEl.innerText = count > 0
+                    ? 'සියලුම ශාඛාවන්හි වියදම් ගිණුම් පෙන්වයි. අවශ්‍ය නම් ඉහළින් ශාඛාව තෝරා පෙරා ගත හැක.'
+                    : 'කිසිදු ශාඛාවක වියදම් ගිණුම් සකසා නොමැත. Database > Manage Branches > Edit Settings මගින් එක් කරන්න.';
+            } else {
+                const branch = window.appState.branches.find(b => window.isBranchMatch(b.id, activeBranch));
+                if (branch && branch.expenseSettings) {
+                    const keys = Object.keys(branch.expenseSettings).sort();
+                    keys.forEach(code => {
+                        const accName = branch.expenseSettings[code];
+                        expSel.innerHTML += `<option value="${branch.id}::${code}" data-branch-id="${branch.id}" data-code="${code}" data-name="${accName.replace(/"/g, '&quot;')}">${code} - ${accName}</option>`;
+                        count++;
+                    });
+                }
+                const bLabel = branch ? branch.name : activeBranch;
+                hintEl.innerText = count > 0
+                    ? `${bLabel} ශාඛාව සඳහා සකසා ඇති කාර්යාල වියදම් ගිණුම් (${count}) පෙන්වයි.`
+                    : `${bLabel} ශාඛාව සඳහා වියදම් ගිණුම් සකසා නොමැත. Database > Manage Branches > Edit Settings මගින් එක් කරන්න.`;
+            }
+
+            if (count === 0) {
+                const fallbackBranchId = activeBranch !== 'ALL' ? window.getBranchId(activeBranch) : (activeBranches[0]?.id || 'ALL');
+                expSel.innerHTML += `<option value="${fallbackBranchId}::GENERAL" data-branch-id="${fallbackBranchId}" data-code="GENERAL" data-name="General Office Expenses">GENERAL - General Office Expenses</option>`;
+            }
+        }
+
+        // Logic for Dynamic Sections (Office Expenses, Welfare & Loans)
+        window.togglePaymentMemberReq = function() {
+            const t = document.getElementById('pay-type').value;
+            const mNo = document.getElementById('pay-mno').value;
+
+            const memberWrap = document.getElementById('div-pay-member-wrap');
+            const expDiv = document.getElementById('div-pay-expense-acc');
+            const wDiv = document.getElementById('div-pay-welfare');
+            const lDiv = document.getElementById('div-pay-loan-history');
+
+            document.getElementById('pay-mem-req').style.display = (t === 'Office Expenses' || t === 'Other') ? 'none' : 'inline';
+            document.getElementById('pay-loan-alert').classList.toggle('hidden', t !== 'Loan Issue');
+
+            wDiv.classList.add('hidden'); wDiv.classList.remove('flex');
+            lDiv.classList.add('hidden'); lDiv.classList.remove('flex');
+            expDiv.classList.add('hidden'); expDiv.classList.remove('flex');
+
+            if (t === 'Office Expenses') {
+                // Swap Member section with Expense Account section
+                memberWrap.classList.add('hidden');
+                document.getElementById('pay-search').value = '';
+                document.getElementById('pay-mno').value = '';
+                document.getElementById('pay-info-box').classList.add('hidden');
+                document.getElementById('pay-search-results').classList.add('hidden');
+
+                expDiv.classList.remove('hidden');
+                expDiv.classList.add('flex');
+                window.populateExpenseAccounts();
+                window.renderExpenseHistory();
+                window.updateLastVoucherDisplay();
+                return;
+            }
+
+            // Show Member section for all other categories
+            memberWrap.classList.remove('hidden');
+            document.getElementById('pay-history-title').innerText = 'Recent Payments for Selected Member';
+            document.getElementById('pay-history-empty-msg').innerHTML = 'Please select a member to view<br>their payment history.';
+
+            if (t === 'Welfare Fund') {
+                if(!mNo) {
+                    window.renderContextualHistory(null);
+                    window.updateLastVoucherDisplay();
+                    return;
+                }
+                wDiv.classList.remove('hidden'); wDiv.classList.add('flex');
+                window.renderWelfareBeneficiaries(mNo);
+            } else if (t === 'Loan Issue') {
+                if(!mNo) {
+                    window.renderContextualHistory(null);
+                    window.updateLastVoucherDisplay();
+                    return;
+                }
+                lDiv.classList.remove('hidden'); lDiv.classList.add('flex');
+                window.renderLoanHistory(mNo);
+            } else {
+                window.renderContextualHistory(mNo || null);
+            }
+            window.updateLastVoucherDisplay();
+        }
+
+        window.renderWelfareBeneficiaries = function(mNo) {
+            const m = window.appState.members.find(x => String(x.mNo) === String(mNo));
+            const benSelect = document.getElementById('pay-welfare-beneficiary');
+            benSelect.innerHTML = '<option value="">-- Select Beneficiary --</option>';
+            
+            if (m && m.beneficiaries) {
+                let bens = [];
+                try { bens = typeof m.beneficiaries === 'string' ? JSON.parse(m.beneficiaries) : m.beneficiaries; } catch(e){}
+                
+                if (bens.length === 0) {
+                    benSelect.innerHTML = '<option value="">-- No Beneficiaries Found --</option>';
+                    return;
+                }
+                
+                bens.forEach((b, index) => {
+                    if (b.name && b.name.trim() !== '') {
+                        const isBenefited = b.status === 'Benefited';
+                        const isRemoved = b.status === 'Removed (Marriage)';
+                        const disabled = (isBenefited || isRemoved) ? 'disabled' : '';
+                        let statusBadge = '';
+                        if (isBenefited) statusBadge = ' (Already Benefited)';
+                        if (isRemoved) statusBadge = ' (Removed)';
+                        
+                        benSelect.innerHTML += `<option value="${index}" ${disabled}>${b.name} - ${b.relation}${statusBadge}</option>`;
+                    }
+                });
+            }
+        }
+
+        window.renderLoanHistory = function(mNo) {
+            const txs = window.appState.transactions.filter(t => t.status !== 'Cancelled' && String(t.mNo) === String(mNo) && (t.category === 'Loan Issue' || t.category === 'Loan Repayment')).sort((a,b) => new Date(a.date) - new Date(b.date));
+            let totalIssued = 0;
+            let totalRepaid = 0;
+            
+            const tbody = document.getElementById('pay-loan-history-table');
+            tbody.innerHTML = '';
+            
+            if (txs.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="3" class="p-4 text-center text-slate-400">No previous loan records found for this member.</td></tr>';
+            } else {
+                txs.forEach(t => {
+                    const isIssue = t.category === 'Loan Issue';
+                    const amt = parseFloat(isIssue ? t.amount : (t.principal || 0));
+                    
+                    if (isIssue) totalIssued += amt;
+                    else totalRepaid += amt;
+                    
+                    tbody.innerHTML += `
+                        <tr class="border-b border-indigo-50 hover:bg-indigo-100/50 transition">
+                            <td class="p-2.5">${t.date}</td>
+                            <td class="p-2.5 font-medium ${isIssue ? 'text-orange-600' : 'text-emerald-600'}">${isIssue ? 'Loan Issued' : 'Repayment (Prin.)'}</td>
+                            <td class="p-2.5 text-right font-semibold text-slate-700">Rs. ${amt.toFixed(2)}</td>
+                        </tr>
+                    `;
+                });
+            }
+            
+            const outstanding = totalIssued - totalRepaid;
+            document.getElementById('pay-loan-stats').innerHTML = `
+                <div class="text-slate-600 py-1.5 bg-white rounded border border-slate-100">Issued<br><span class="text-orange-600 text-xs">Rs. ${totalIssued.toFixed(2)}</span></div>
+                <div class="text-slate-600 py-1.5 bg-white rounded border border-slate-100">Repaid (Prin)<br><span class="text-emerald-600 text-xs">Rs. ${totalRepaid.toFixed(2)}</span></div>
+                <div class="text-slate-700 py-1.5 bg-indigo-100 rounded border border-indigo-200">Balance<br><span class="text-indigo-700 font-bold text-sm">Rs. ${outstanding.toFixed(2)}</span></div>
+            `;
+        }
+
+        window.renderExpenseHistory = function() {
+            const activeBranch = window.getActiveBranchFilter();
+            const expSel = document.getElementById('pay-expense-acc');
+            const selectedOpt = expSel.options[expSel.selectedIndex];
+            const selectedCode = selectedOpt?.dataset?.code || '';
+            const selectedAccBranch = selectedOpt?.dataset?.branchId || '';
+
+            document.getElementById('pay-history-title').innerText = selectedCode
+                ? `Recent Office Expenses (${selectedCode})`
+                : 'Recent Office Expenses';
+
+            let relTxs = window.appState.transactions.filter(t =>
+                t.status !== 'Cancelled' &&
+                t.direction === 'OUT' &&
+                t.category === 'Office Expenses'
+            );
+
+            const branchFilter = selectedAccBranch || activeBranch;
+            if (branchFilter && branchFilter !== 'ALL') {
+                relTxs = relTxs.filter(t => window.isBranchMatch(t.branchId, branchFilter));
+            }
+
+            if (selectedCode) {
+                relTxs = relTxs.filter(t => String(t.details || '').includes(`Account: ${selectedCode}`));
+            }
+
+            relTxs = relTxs.sort((a,b) => new Date(b.date) - new Date(a.date)).slice(0, 25);
+            const tbody = document.getElementById('pay-context-history');
+
+            if (!relTxs.length) {
+                document.getElementById('pay-history-container').classList.add('hidden');
+                document.getElementById('pay-history-empty-msg').innerHTML = 'No recent Office Expense vouchers<br>found for this selection.';
+                document.getElementById('pay-history-empty').classList.remove('hidden');
+            } else {
+                document.getElementById('pay-history-empty').classList.add('hidden');
+                document.getElementById('pay-history-container').classList.remove('hidden');
+                tbody.innerHTML = relTxs.map(t => `
+                    <tr class="hover:bg-slate-50 border-b border-slate-100">
+                        <td class="px-3 py-3 text-xs text-slate-500 whitespace-nowrap">${t.date}</td>
+                        <td class="px-3 py-3 text-xs">
+                            <span class="font-semibold text-orange-700">${t.receiptNo}</span>
+                            <div class="text-[10px] text-slate-500 mt-0.5">${t.details || 'Office Expenses'}</div>
+                        </td>
+                        <td class="px-3 py-3 text-[10px] text-slate-400 font-medium">${t.createdBy}</td>
+                        <td class="px-3 py-3 text-right font-bold text-orange-600 whitespace-nowrap">Rs. ${(parseFloat(t.amount) || 0).toFixed(2)}</td>
+                    </tr>
+                `).join('');
+            }
+        }
+
+        window.checkDuplicateReceipt = function(inputEl) {
+            const errEl = document.getElementById('pay-receipt-err');
+            const clean = String(inputEl.value || '').trim().toUpperCase();
+            const dup = window.appState.transactions.find(t => t.status !== 'Cancelled' && t.direction === 'OUT' && String(t.receiptNo).toUpperCase() === clean);
+            
+            if (dup) {
+                inputEl.classList.add('border-red-500', 'bg-red-50');
+                errEl.innerHTML = `<i class="fas fa-exclamation-circle mr-1"></i>Used on ${dup.date} (${dup.category})`;
+                errEl.classList.remove('hidden', 'text-orange-600'); errEl.classList.add('text-red-600');
+            } else if (clean && !/^[A-Za-z]{2}\d{5,}$/.test(clean)) {
+                inputEl.classList.add('border-orange-500', 'bg-orange-50');
+                inputEl.classList.remove('border-red-500', 'bg-red-50');
+                errEl.innerHTML = `<i class="fas fa-info-circle mr-1"></i>Must have 2 Letters & 5 numbers (e.g. RE12345)`;
+                errEl.classList.remove('hidden', 'text-red-600'); errEl.classList.add('text-orange-600');
+            } else {
+                inputEl.classList.remove('border-red-500', 'bg-red-50', 'border-orange-500', 'bg-orange-50');
+                errEl.classList.add('hidden');
+            }
+        }
+
+        window.saveTransaction = async function(e) {
+            e.preventDefault();
+            const mNo = document.getElementById('pay-mno').value;
+            const type = document.getElementById('pay-type').value;
+            const amt = parseFloat(document.getElementById('pay-amount').value);
+            const receiptVal = document.getElementById('pay-receipt').value.trim().toUpperCase();
+            const dateVal = document.getElementById('pay-date').value;
+            const benIndex = document.getElementById('pay-welfare-beneficiary').value;
+
+            if (!receiptVal || !dateVal || !type || isNaN(amt) || amt <= 0) return Swal.fire('Error', 'Fill all required fields.', 'error');
+            if (!/^[A-Za-z]{2}\d{5,}$/.test(receiptVal)) return Swal.fire('Error', 'Invalid Voucher Format.', 'error');
+            if ((type === 'Welfare Fund' || type === 'Loan Issue') && !mNo) return Swal.fire('Error', 'Select member for this category.', 'error');
+            if (type === 'Welfare Fund' && benIndex === '') return Swal.fire('Error', 'Please select a Beneficiary to issue the Welfare Fund.', 'error');
+
+            const dup = window.appState.transactions.find(t => t.status !== 'Cancelled' && String(t.receiptNo).toUpperCase() === receiptVal);
+            if (dup) return Swal.fire('Error', 'Duplicate Voucher No.', 'error');
+
+            let finalDetails = document.getElementById('pay-desc').value.trim();
+            let finalMNo = mNo || '-';
+            let resolvedBranchId = window.getActiveBranchFilter();
+            let bensStr = null;
+
+            // Handle Office Expenses Account Linkage
+            if (type === 'Office Expenses') {
+                const expSel = document.getElementById('pay-expense-acc');
+                const selectedOpt = expSel.options[expSel.selectedIndex];
+                if (!expSel.value || !selectedOpt?.dataset?.code) {
+                    return Swal.fire('Error', 'Please select an Expense Account for Office Expenses.', 'error');
+                }
+                const accCode = selectedOpt.dataset.code;
+                const accName = selectedOpt.dataset.name || '';
+                const accBranchId = selectedOpt.dataset.branchId || resolvedBranchId;
+
+                resolvedBranchId = accBranchId;
+                finalMNo = '-';
+                finalDetails = (finalDetails ? finalDetails + ' | ' : '') + `Account: ${accCode}${accName ? ` (${accName})` : ''}`;
+            } else if (type === 'Welfare Fund') {
+                const m = window.appState.members.find(x => String(x.mNo) === String(mNo));
+                if (m) {
+                    resolvedBranchId = window.getBranchId(m.branchId) || resolvedBranchId;
+                    let bens = [];
+                    try { bens = typeof m.beneficiaries === 'string' ? JSON.parse(m.beneficiaries) : m.beneficiaries; } catch(err){}
+                    if (bens[benIndex]) {
+                        bens[benIndex].status = 'Benefited';
+                        finalDetails = (finalDetails ? finalDetails + ' | ' : '') + `Beneficiary: ${bens[benIndex].name} (${bens[benIndex].relation})`;
+                        bensStr = JSON.stringify(bens);
+                        m.beneficiaries = bensStr;
+                    }
+                }
+            } else if (mNo) {
+                const selectedMem = window.appState.members.find(x => String(x.mNo) === String(mNo));
+                if (selectedMem) resolvedBranchId = window.getBranchId(selectedMem.branchId) || resolvedBranchId;
+            }
+
+            const tx = {
+                id: 'PAY' + Date.now(), direction: 'OUT', receiptNo: receiptVal, mNo: finalMNo, date: dateVal, category: type, amount: amt,
+                details: finalDetails,
+                branchId: resolvedBranchId,
+                months: null, year: null, loanId: null, principal: null, interest: null, createdBy: window.appState.currentUser.username, status: 'Active'
+            };
+
+            window.appState.transactions.unshift(tx);
+
+            // Track last entered voucher number per branch & globally
+            const branchKey = String(window.getBranchId(resolvedBranchId) || 'ALL');
+            window.lastSavedVoucherByBranch[branchKey] = receiptVal;
+            window.lastSavedVoucherByBranch['ALL'] = receiptVal;
+            try {
+                localStorage.setItem(`dcf_last_pay_voucher_${branchKey}`, receiptVal);
+                localStorage.setItem('dcf_last_pay_voucher_ALL', receiptVal);
+            } catch (err) {}
+            
+            const nextReceipt = computeNextSequentialCode(receiptVal);
+
+            const bf = document.getElementById('pay-branch-filter')?.value || 'ALL';
+            const prevType = type;
+            const prevExpVal = document.getElementById('pay-expense-acc')?.value || '';
+
+            e.target.reset();
+            if (document.getElementById('pay-branch-filter')) document.getElementById('pay-branch-filter').value = bf;
+            document.getElementById('pay-date').value = today;
+            const receiptInputEl = document.getElementById('pay-receipt');
+            if (receiptInputEl) {
+                receiptInputEl.dataset.userEdited = 'false';
+                if (nextReceipt) {
+                    receiptInputEl.value = nextReceipt;
+                    window.checkDuplicateReceipt(receiptInputEl);
+                }
+            }
+
+            if (prevType === 'Office Expenses') {
+                document.getElementById('pay-type').value = 'Office Expenses';
+                window.togglePaymentMemberReq();
+                if (prevExpVal) document.getElementById('pay-expense-acc').value = prevExpVal;
+                window.renderExpenseHistory();
+            } else {
+                window.clearMemberSelection();
+                window.renderContextualHistory(mNo || null);
+                window.togglePaymentMemberReq();
+            }
+
+            window.updateLastVoucherDisplay(true);
+            Swal.fire({toast:true, position:'top-end', icon:'success', title:'Payment Saved', timer:1500, showConfirmButton:false});
+
+            try { 
+                await client.execute({ sql: "INSERT INTO transactions (id, direction, receiptNo, mNo, date, category, amount, details, branchId, months, year, loanId, principal, interest, createdBy, status) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", args: [tx.id, tx.direction, tx.receiptNo, tx.mNo, tx.date, tx.category, tx.amount, tx.details, tx.branchId, JSON.stringify(tx.months), tx.year, tx.loanId, tx.principal, tx.interest, tx.createdBy, tx.status]}); 
+                
+                if (type === 'Welfare Fund' && bensStr !== null && mNo) {
+                    await client.execute({ 
+                        sql: "UPDATE members SET beneficiaries = ? WHERE mNo = ?", 
+                        args: [bensStr, mNo] 
+                    });
+                }
+            } catch(err) { console.error(err); }
+        }
+
+        window.renderContextualHistory = function(mNo) {
+            if(!mNo) { document.getElementById('pay-history-container').classList.add('hidden'); document.getElementById('pay-history-empty').classList.remove('hidden'); return; }
+            const relTxs = window.appState.transactions.filter(t => t.status !== 'Cancelled' && t.direction === 'OUT' && String(t.mNo) === String(mNo)).sort((a,b) => new Date(b.date) - new Date(a.date));
+            const tbody = document.getElementById('pay-context-history');
+            
+            if(!relTxs.length) { document.getElementById('pay-history-container').classList.add('hidden'); document.getElementById('pay-history-empty').classList.remove('hidden'); } 
+            else {
+                document.getElementById('pay-history-empty').classList.add('hidden'); document.getElementById('pay-history-container').classList.remove('hidden');
+                tbody.innerHTML = relTxs.map(t => `<tr class="hover:bg-slate-50 border-b border-slate-100"><td class="px-3 py-3 text-xs text-slate-500">${t.date}</td><td class="px-3 py-3 font-semibold text-xs text-slate-800">${t.category}</td><td class="px-3 py-3 text-[10px] text-slate-400 font-medium">${t.createdBy}</td><td class="px-3 py-3 text-right font-bold text-orange-600">Rs. ${(parseFloat(t.amount) || 0).toFixed(2)}</td></tr>`).join('');
+            }
+        }
+        
+        // --- Global Idle Auto-Logout Logic (10 Min Timeout & 1 Min Warning) ---
+        let idleSeconds = 600;
+        let warningShown = false;
+
+        window.resetIdleTimer = function() {
+            idleSeconds = 600;
+            warningShown = false;
+        };
+
+        window.startIdleTimer = function() {
+            setInterval(() => {
+                idleSeconds--;
+                const mins = Math.ceil(idleSeconds / 60);
+                const displayEl = document.getElementById('idle-timer-display');
+                if (displayEl) {
+                    displayEl.innerHTML = `<i class="fas fa-clock mr-1"></i> ${mins}m`;
+                    if (mins <= 2) {
+                        displayEl.classList.remove('text-slate-400');
+                        displayEl.classList.add('text-red-500', 'font-bold', 'animate-pulse');
+                    } else {
+                        displayEl.classList.add('text-slate-400');
+                        displayEl.classList.remove('text-red-500', 'font-bold', 'animate-pulse');
+                    }
+                }
+
+                if (idleSeconds <= 60 && !warningShown) {
+                    warningShown = true;
+                    Swal.fire({
+                        toast: true,
+                        position: 'top-end',
+                        icon: 'warning',
+                        title: 'Session Expiring Soon!',
+                        text: 'තවත් විනාඩි 1කින් පද්ධතිය ස්වයංක්‍රීයව Logout වේ.',
+                        timer: 5000,
+                        showConfirmButton: false
+                    });
+                }
+
+                if (idleSeconds <= 0) {
+                    Swal.fire({
+                        title: 'Session Expired!',
+                        text: 'ඔබේ Session කාලය අවසන් වූ බැවින් ස්වයංක්‍රීයව Logout විය.',
+                        icon: 'info',
+                        timer: 2500,
+                        showConfirmButton: false
+                    }).then(() => {
+                        window.handleLogout();
+                    });
+                }
+            }, 1000);
+        };
+
+        ['mousemove', 'mousedown', 'keypress', 'touchmove', 'scroll'].forEach(evt => {
+            document.addEventListener(evt, window.resetIdleTimer, true);
+        });
+
+        if (localStorage.getItem('dcf_session')) {
+            window.startIdleTimer();
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,1081 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Incomes - Dhammika Costa Foundation</title>
+    <link rel="icon" type="image/png" href="/assets/logo/favicon.png">
+    <link rel="apple-touch-icon" href="/assets/logo/favicon.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; }
+        .nav-active { background-color: #2563eb; color: white; border-radius: 0.5rem; box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.3); }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        .search-dropdown { max-height: 200px; overflow-y: auto; }
+        .custom-scroll::-webkit-scrollbar { width: 4px; }
+        
+        .month-cb-label.paid-locked { opacity: 0.85; cursor: not-allowed; background-color: #ecfdf5 !important; color: #047857 !important; border-color: #6ee7b7 !important; }
+        .month-cb-label.selected { background-color: #dbeafe !important; border-color: #3b82f6 !important; color: #1e40af; font-weight: 600; }
+        .month-cb-label.exempted { opacity: 0.85; cursor: not-allowed; background-color: #fef2f2 !important; color: #dc2626 !important; border-color: #fca5a5 !important; }
+
+        /* Hide spin arrows on currency number inputs to prevent accidental changes */
+        input.no-spin::-webkit-outer-spin-button,
+        input.no-spin::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input.no-spin {
+            -moz-appearance: textfield;
+            appearance: textfield;
+        }
+    </style>
+</head>
+<body class="flex h-screen overflow-hidden bg-slate-100 hidden" id="app-body">
+
+    <!-- Mobile Sidebar Overlay -->
+    <div id="sidebar-overlay" class="fixed inset-0 bg-slate-900 bg-opacity-50 z-40 hidden md:hidden backdrop-blur-sm" onclick="window.toggleSidebar()"></div>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="fixed inset-y-0 left-0 w-64 bg-[#070e1c] text-slate-300 flex flex-col transition-transform duration-300 z-50 transform -translate-x-full md:relative md:translate-x-0 shrink-0 shadow-2xl border-r border-slate-800">
+        <div class="p-5 text-center border-b border-slate-800/80 flex justify-between items-center md:block bg-[#050912]">
+            <div class="w-full flex flex-col items-center justify-center">
+                <img src="/assets/logo/logo.png" alt="DCF Logo" class="w-full max-w-[160px] h-auto object-contain px-2">
+            </div>
+            <button class="md:hidden text-slate-400 hover:text-white absolute right-4 top-4" onclick="window.toggleSidebar()"><i class="fas fa-times text-xl"></i></button>
+        </div>
+        
+        <div class="p-4 border-b border-slate-800/80 flex items-center space-x-3 bg-slate-900/30">
+            <div class="w-10 h-10 bg-blue-600 text-white rounded-full flex items-center justify-center font-bold shadow-inner text-sm shrink-0" id="user-avatar">U</div>
+            <div class="flex-1 overflow-hidden">
+                <p class="text-sm font-bold truncate text-slate-100" id="user-name-display">User</p>
+                <p class="text-[10px] text-blue-400 truncate font-medium flex items-center"><i class="fas fa-circle text-[6px] mr-1 text-emerald-400"></i> <span id="logged-branch-display">Branch</span></p>
+            </div>
+            <button onclick="window.handleLogout()" class="text-slate-500 hover:text-red-400 transition p-2 rounded-lg shrink-0" title="Logout"><i class="fas fa-power-off"></i></button>
+        </div>
+
+        <nav class="flex-1 p-4 space-y-1.5 overflow-y-auto" id="nav-menu"></nav>
+        
+        <div class="p-4 bg-[#050912] text-[10px] text-center flex flex-col space-y-2 border-t border-slate-800/80 shrink-0">
+            <div class="flex justify-between items-center text-slate-400 px-2">
+                <span class="flex items-center"><i class="fas fa-wifi text-[8px] mr-1 text-emerald-400"></i> Connected</span>
+                <span id="idle-timer-display" class="flex items-center"><i class="fas fa-clock mr-1"></i> 10m</span>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 flex flex-col h-screen overflow-hidden relative bg-[#f4f7fb]">
+        <header class="bg-white shadow-sm p-4 md:px-6 flex justify-between items-center z-10 shrink-0 border-b border-slate-200">
+            <div class="flex items-center">
+                <button class="md:hidden text-slate-500 hover:text-blue-600 mr-4 transition" onclick="window.toggleSidebar()"><i class="fas fa-bars text-xl"></i></button>
+                <h2 class="text-xl font-bold text-slate-800 tracking-tight">Income Receipts</h2>
+            </div>
+            <div class="flex items-center space-x-3">
+                <span class="text-xs md:text-sm font-medium text-blue-700 bg-blue-50 py-1.5 px-4 rounded-full border border-blue-100 shadow-sm" id="current-date"></span>
+            </div>
+        </header>
+
+        <div class="flex-1 overflow-y-auto p-4 md:p-6 relative scroll-smooth">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 md:p-8 max-w-6xl mx-auto">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    
+                    <!-- Form Side -->
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-800 mb-5 border-b border-slate-100 pb-3 flex items-center"><i class="fas fa-download text-emerald-600 mr-2 bg-emerald-50 p-1.5 rounded-lg"></i>Income Voucher</h3>
+                        <form id="form-income" onsubmit="window.saveTransaction(event, 'IN')" class="space-y-4">
+                            
+                            <div id="inc-branch-filter-wrap" class="hidden">
+                                <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Filter Member Search by Branch *</label>
+                                <select id="inc-branch-filter" class="w-full border border-slate-200 bg-slate-50 rounded-xl p-3 text-sm font-medium outline-none focus:border-blue-500" onchange="window.clearMemberSelection('inc'); const rEl = document.getElementById('inc-receipt'); if (rEl) rEl.dataset.userEdited = 'false'; window.updateLastReceiptDisplay(true);">
+                                    <option value="ALL">All Branches</option>
+                                </select>
+                            </div>
+                            
+                            <!-- Search Member placed at the top -->
+                            <div class="relative">
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Search Member <span class="text-red-500">*</span></label>
+                                <div class="flex shadow-sm rounded-xl">
+                                    <input type="text" id="inc-search" placeholder="Search by Mem No, NIC, Name..." class="w-full border border-slate-300 rounded-l-xl p-3 focus:ring-1 focus:ring-blue-500 text-sm outline-none bg-white" onkeyup="window.searchMember(this.value, 'inc')" autocomplete="off">
+                                    <button type="button" onclick="window.clearMemberSelection('inc')" class="bg-slate-100 px-4 rounded-r-xl hover:bg-slate-200 border border-l-0 border-slate-300 transition text-slate-600"><i class="fas fa-times"></i></button>
+                                </div>
+                                <input type="hidden" id="inc-mno" required>
+                                <div id="inc-search-results" class="absolute z-20 w-full bg-white border border-slate-200 mt-1 hidden shadow-xl rounded-xl search-dropdown text-sm overflow-hidden"></div>
+                            </div>
+
+                            <div id="inc-info-box" class="hidden p-3.5 bg-blue-50 border border-blue-100 rounded-xl text-sm space-y-1 shadow-sm mt-3">
+                                <div class="flex justify-between border-b border-blue-100 pb-1">
+                                    <div><span class="text-slate-500">Member:</span> <span id="inc-info-name" class="font-bold text-slate-800"></span> (<span id="inc-info-mno" class="font-semibold text-blue-700"></span>)</div>
+                                </div>
+                                <div><span class="text-slate-500">Group:</span> <span id="inc-info-group" class="font-medium text-slate-800"></span> | <span class="text-slate-500">Branch:</span> <span id="inc-info-branch" class="font-medium text-slate-800"></span></div>
+                            </div>
+                            
+                            <div class="grid grid-cols-2 gap-4 mt-4">
+                                <div>
+                                    <div class="flex items-center justify-between mb-1 gap-1">
+                                        <label class="block text-xs font-semibold text-slate-700">Receipt No <span class="text-red-500">*</span></label>
+                                        <span id="inc-last-receipt-badge" onclick="window.useNextFromLastReceipt()" class="hidden cursor-pointer text-[10px] font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 px-2 py-0.5 rounded-md transition truncate max-w-[140px]" title="අවසාන වරට ඇතුළත් කළ රිසිට් අංකය (ඊළඟ අංකය පිරවීමට ක්ලික් කරන්න)">
+                                            Last: <span id="inc-last-receipt-val" class="font-mono">-</span>
+                                        </span>
+                                    </div>
+                                    <input type="text" id="inc-receipt" required oninput="this.value = this.value.toUpperCase(); this.dataset.userEdited = this.value.trim() ? 'true' : 'false'; window.checkDuplicateReceipt(this)" class="w-full border border-slate-300 rounded-xl p-3 focus:ring-1 focus:ring-blue-500 outline-none text-sm bg-white shadow-sm">
+                                    <p id="inc-receipt-err" class="text-[11px] text-red-600 font-semibold mt-1 hidden"><i class="fas fa-exclamation-circle mr-1"></i>Receipt No Error</p>
+                                </div>
+                                <div><label class="block text-xs font-semibold text-slate-700 mb-1">Date <span class="text-red-500">*</span></label><input type="date" id="inc-date" required class="w-full border border-slate-300 rounded-xl p-3 focus:ring-1 focus:ring-blue-500 outline-none text-sm bg-white shadow-sm" onchange="window.handleDateChange()"></div>
+                            </div>
+                            
+                            <!-- Payment Category -->
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Income Category <span class="text-red-500">*</span></label>
+                                <select id="inc-type" required class="w-full border border-slate-300 rounded-xl p-3 focus:ring-1 focus:ring-blue-500 font-medium outline-none text-sm bg-white shadow-sm" onchange="window.handleIncomeTypeChange()">
+                                    <option value="">-- Select --</option>
+                                    <option value="Entrance Fee">Entrance Fee</option>
+                                    <option value="Membership Fee">Membership Fee</option>
+                                    <option value="Loan Repayment">Loan Repayment (Prin, Int & Penalty)</option>
+                                    <option value="Fines">Fines</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+                            
+                            <!-- Membership Fee Months section (Branch Annual FY Months) -->
+                            <div id="div-inc-months" class="hidden flex-col gap-2 p-4 bg-slate-50 rounded-xl border border-slate-200 shadow-sm mt-3">
+                                <div class="flex items-center justify-between border-b border-slate-200 pb-2 gap-2">
+                                    <div>
+                                        <span class="text-xs font-bold text-slate-700 uppercase tracking-wider block">Select Months</span>
+                                        <span id="inc-fy-period-label" class="text-[10px] font-semibold text-blue-600"></span>
+                                    </div>
+                                    <div class="flex items-center gap-2 shrink-0">
+                                        <label class="text-xs font-medium text-slate-600">FY Year:</label>
+                                        <input type="number" id="inc-year" class="border border-slate-300 rounded-lg p-1 text-sm w-20 text-center outline-none focus:ring-1 focus:ring-blue-500 bg-white font-semibold" onchange="window.renderMonthSelector()">
+                                    </div>
+                                </div>
+                                <div class="text-[10px] text-emerald-700 font-medium mt-1 mb-1 hidden" id="inc-fee-rate-display">
+                                    <i class="fas fa-info-circle"></i> Monthly Fee: Rs. <span id="inc-monthly-rate">0.00</span> &bull; මුළු මුදල ගෙවන දිනයට අදාළව ගිණුම්ගත වේ.
+                                </div>
+                                <div id="inc-month-selector" class="grid grid-cols-3 sm:grid-cols-4 gap-2 mt-1"></div>
+                                <div id="div-inc-exemption" class="hidden mt-2 pt-2 border-t border-slate-200 flex items-center justify-end">
+                                    <label class="flex items-center cursor-pointer text-xs font-bold text-red-600 bg-red-50 px-3 py-1.5 rounded-lg border border-red-200 hover:bg-red-100 transition">
+                                        <input type="checkbox" id="inc-exempt-cb" class="mr-2 rounded text-red-600 focus:ring-red-500" onchange="window.calcIncTotal()"> Exempt selected months (Free)
+                                    </label>
+                                </div>
+                            </div>
+
+                            <!-- Loan Repayment section updated with Interest Rate Info -->
+                            <div id="div-inc-loan" class="hidden flex-col gap-3 p-4 bg-slate-50 rounded-xl border border-slate-200 shadow-sm mt-3">
+                                <div><label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Select Active Loan <span class="text-red-500">*</span></label><select id="inc-loan-id" class="w-full border border-slate-300 rounded-xl p-2.5 text-sm outline-none bg-white focus:ring-1 focus:ring-blue-500"><option value="">-- Select Loan --</option></select></div>
+                                
+                                <div id="inc-loan-rate-info" class="text-[11px] text-indigo-700 font-medium bg-indigo-50 border border-indigo-100 p-2 rounded-lg">
+                                    <i class="fas fa-info-circle mr-1"></i> Applicable Interest Rate: <span id="active-interest-rate" class="font-bold">--%</span> <span id="active-interest-type" class="text-slate-500 ml-1"></span>
+                                </div>
+
+                                <div class="grid grid-cols-3 gap-3">
+                                    <div><label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Principal (Rs)</label><input type="number" id="inc-principal" min="0" step="0.01" class="no-spin w-full border border-slate-300 rounded-xl p-2 text-sm outline-none bg-white focus:ring-1 focus:ring-blue-500" oninput="window.calcIncomeTotal()" placeholder="0.00"></div>
+                                    <div><label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Interest (Rs)</label><input type="number" id="inc-interest" min="0" step="0.01" class="no-spin w-full border border-slate-300 rounded-xl p-2 text-sm outline-none bg-white focus:ring-1 focus:ring-blue-500" oninput="window.calcIncomeTotal()" placeholder="0.00"></div>
+                                    <div><label class="block text-[10px] font-bold text-red-500 uppercase mb-1">Penalty (Rs)</label><input type="number" id="inc-penalty" min="0" step="0.01" class="no-spin w-full border border-slate-300 rounded-xl p-2 text-sm outline-none bg-red-50 focus:ring-1 focus:ring-red-500 text-red-700 font-semibold" oninput="window.calcIncomeTotal()" placeholder="0.00"></div>
+                                </div>
+                            </div>
+
+                            <div><label class="block text-xs font-semibold text-slate-700 mb-1">Total Amount (Rs) <span class="text-red-500">*</span></label><input type="number" id="inc-amount" required min="0" step="0.01" class="no-spin w-full border border-slate-300 rounded-xl p-3 focus:ring-1 focus:ring-emerald-500 text-lg font-bold text-slate-800 bg-emerald-50 border-emerald-200 shadow-sm outline-none"></div>
+                            <div><label class="block text-xs font-semibold text-slate-700 mb-1">Details / Description</label><input type="text" id="inc-desc" class="w-full border border-slate-300 rounded-xl p-3 focus:ring-1 focus:ring-blue-500 outline-none text-sm bg-white shadow-sm"></div>
+                            
+                            <div class="pt-3 flex flex-col sm:flex-row items-center gap-3 border-t border-slate-100">
+                                <button type="submit" class="w-full sm:flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3 rounded-xl transition-colors shadow-md shadow-emerald-500/30 flex justify-center items-center text-sm">
+                                    <i class="fas fa-save mr-2"></i> Save Income Receipt
+                                </button>
+                                <button type="reset" onclick="window.clearMemberSelection('inc'); setTimeout(()=>{document.getElementById('inc-date').value = today; const rEl = document.getElementById('inc-receipt'); if (rEl) rEl.dataset.userEdited = 'false'; window.updateLastReceiptDisplay(true);}, 50)" class="w-full sm:w-auto px-5 py-3 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition border border-slate-200">Clear</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- History Side -->
+                    <div class="bg-slate-50 rounded-2xl p-5 border border-slate-200 flex flex-col gap-4">
+                        
+                        <!-- General Income History -->
+                        <div id="inc-history-section">
+                            <h3 class="text-md font-bold text-slate-700 mb-2 pb-2 border-b border-slate-200">Recent Incomes for Selected Member</h3>
+                            <div id="inc-history-empty" class="text-sm text-slate-500 bg-white rounded-xl border border-slate-200 p-8 text-center flex flex-col items-center justify-center h-40 shadow-sm">
+                                <div class="bg-white border border-slate-200 px-4 py-2 rounded-xl shadow-sm text-xs font-medium">Please select a member to view<br>their income history.</div>
+                            </div>
+                            <div id="inc-history-container" class="hidden overflow-y-auto max-h-[300px] border border-slate-200 rounded-xl bg-white shadow-sm custom-scroll">
+                                <table class="w-full text-sm text-left text-slate-600">
+                                    <thead class="text-xs text-slate-500 uppercase bg-slate-50 sticky top-0 border-b border-slate-200">
+                                        <tr><th class="px-3 py-3 font-semibold">Date</th><th class="px-3 py-3 font-semibold">Type</th><th class="px-3 py-3 font-semibold">By</th><th class="px-3 py-3 text-right font-semibold">Amt (Rs)</th></tr>
+                                    </thead>
+                                    <tbody id="inc-context-history" class="divide-y divide-slate-100"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Loan History Overview -->
+                        <div id="div-pay-loan-history" class="hidden flex-col gap-3 p-4 bg-indigo-50 rounded-xl border border-indigo-200 shadow-sm mt-2">
+                            <h4 class="text-xs font-bold text-indigo-800 uppercase tracking-wide flex items-center border-b border-indigo-200 pb-2"><i class="fas fa-history mr-2"></i>Member Loan History Overview</h4>
+                            <div id="pay-loan-stats" class="grid grid-cols-3 gap-2 text-center text-[11px] font-semibold bg-white p-2 rounded-lg border border-indigo-100 shadow-sm">
+                                <!-- Stats Injected Here -->
+                            </div>
+                            <div class="overflow-y-auto max-h-40 border border-indigo-100 rounded-lg bg-white mt-1 shadow-inner custom-scroll">
+                                <table class="w-full text-xs text-left text-slate-600">
+                                    <thead class="bg-indigo-50/70 text-indigo-800 sticky top-0">
+                                        <tr><th class="p-2 font-semibold">Date</th><th class="p-2 font-semibold">Type</th><th class="p-2 text-right font-semibold">Amount (Rs)</th></tr>
+                                    </thead>
+                                    <tbody id="pay-loan-history-table" class="divide-y divide-indigo-50"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+            <div class="h-10 w-full"></div>
+        </div>
+    </main>
+
+    <script type="module">
+        import { createDbClient, logoutSession } from "/src/db-client.ts";
+        import { computeNextSequentialCode } from "/src/dcf-helpers.ts";
+
+        const navMap = [
+            { id: 'dashboard', icon: 'fa-home', label: 'Dashboard', file: 'dashboard.html', color: 'text-blue-400' },
+            { id: 'incomes', icon: 'fa-hand-holding-dollar', label: 'Income Receipts', file: 'income.html', color: 'text-emerald-400' },
+            { id: 'payments', icon: 'fa-file-invoice-dollar', label: 'Payments Vouchers', file: 'payment.html', color: 'text-orange-400' },
+            { id: 'registration', icon: 'fa-user-plus', label: 'Member Registration', file: 'memberreg.html', color: 'text-blue-400' },
+            { id: 'database', icon: 'fa-database', label: 'Database Management', file: 'members.html', color: 'text-indigo-400' },
+            { id: 'history', icon: 'fa-history', label: 'Transaction History', file: 'transaction.html', color: 'text-teal-400' },
+            { id: 'reports', icon: 'fa-chart-pie', label: 'Advanced Reports', file: 'reports.html', color: 'text-pink-400' },
+            { id: 'admin', icon: 'fa-user-shield', label: 'User Control / Admin', file: 'usercontrol.html', color: 'text-slate-300', isBottom: true }
+        ];
+
+        const monthNames = [ { id: '01', label: 'January' }, { id: '02', label: 'February' }, { id: '03', label: 'March' }, { id: '04', label: 'April' }, { id: '05', label: 'May' }, { id: '06', label: 'June' }, { id: '07', label: 'July' }, { id: '08', label: 'August' }, { id: '09', label: 'September' }, { id: '10', label: 'October' }, { id: '11', label: 'November' }, { id: '12', label: 'December' } ];
+        const monthLabelToId = Object.fromEntries(monthNames.map(m => [m.label.toLowerCase(), m.id]));
+        const today = new Date().toISOString().split('T')[0];
+
+        let client;
+        window.appState = { currentUser: null, branches: [], groups: [], members: [], transactions: [] };
+        window.currentMonthlyFeeRate = 500; // Default fallback
+        window.lastSavedReceiptByBranch = {};
+
+        // Completely block mouse scroll wheel from modifying any number input value
+        document.addEventListener('wheel', function(e) {
+            const active = document.activeElement;
+            if (active && active.tagName === 'INPUT' && active.type === 'number') {
+                e.preventDefault();
+                active.blur();
+            }
+        }, { passive: false, capture: true });
+
+        const session = localStorage.getItem('dcf_session');
+        if (!session) { window.location.href = 'index.html'; }
+        else {
+            const user = JSON.parse(session);
+            if (!user.access.includes('incomes')) window.location.href = 'dashboard.html';
+            
+            window.appState.currentUser = user;
+            document.getElementById('user-name-display').innerText = user.username;
+            document.getElementById('user-avatar').innerText = user.username.charAt(0).toUpperCase();
+            document.getElementById('logged-branch-display').innerText = user.branchName;
+            document.getElementById('current-date').textContent = new Date().toDateString();
+            document.getElementById('inc-date').value = today;
+
+            if (user.role === 'Admin') {
+                document.getElementById('div-inc-exemption').classList.remove('hidden');
+            }
+
+            const navMenu = document.getElementById('nav-menu');
+            navMap.forEach(item => {
+                if (user.access.includes(item.id)) {
+                    const isActive = item.id === 'incomes' ? 'nav-active text-white' : 'text-slate-400 hover:bg-slate-800/50 hover:text-white';
+                    const mt = item.isBottom ? 'border-t border-slate-800 mt-2 pt-3' : '';
+                    navMenu.innerHTML += `<a href="${item.file}" class="nav-item flex items-center p-3 text-sm font-medium rounded-lg transition-all ${isActive} ${mt}">
+                        <i class="fas ${item.icon} w-6 text-center ${item.id==='incomes'?'':item.color}"></i> ${item.label}
+                    </a>`;
+                }
+            });
+            document.getElementById('app-body').classList.remove('hidden');
+
+            client = createDbClient();
+            
+            function safeParse(val, fallback) {
+                if (!val) return fallback;
+                try { return JSON.parse(val); } catch(e) { return fallback; }
+            }
+
+            Promise.all([
+                client.execute("SELECT * FROM branches"),
+                client.execute("SELECT * FROM groups"),
+                client.execute("SELECT * FROM members ORDER BY regDate DESC"),
+                client.execute("SELECT * FROM transactions ORDER BY date DESC")
+            ]).then(([bRes, gRes, memRes, txRes]) => {
+                window.appState.branches = bRes.rows.map(b => {
+                    const sm = parseInt(b.fyStartMonth);
+                    return {
+                        ...b,
+                        fyStartMonth: (sm >= 1 && sm <= 12) ? sm : 1,
+                        interestRates: safeParse(b.interestRates, {}),
+                        feeSettings: safeParse(b.feeSettings, {})
+                    };
+                });
+                window.appState.groups = gRes.rows;
+                window.appState.members = memRes.rows.map(m => ({
+                    ...m, 
+                    personalSettings: safeParse(m.personalSettings, {}) 
+                }));
+                window.appState.transactions = txRes.rows.map(t => ({...t, months: safeParse(t.months, null)}));
+                
+                if (user.currentSessionBranchId === 'ALL') {
+                    document.getElementById('inc-branch-filter-wrap').classList.remove('hidden');
+                    document.getElementById('inc-branch-filter').innerHTML = `<option value="ALL">All Branches</option>` + bRes.rows.filter(b=>b.status==='Active').map(b=>`<option value="${b.id}">${b.name}</option>`).join('');
+                }
+
+                window.updateLastReceiptDisplay(true);
+            }).catch(console.error);
+        }
+
+        window.toggleSidebar = function() {
+            document.getElementById('sidebar').classList.toggle('-translate-x-full');
+            document.getElementById('sidebar-overlay').classList.toggle('hidden');
+        }
+        window.handleLogout = function() { logoutSession(); }
+
+        // Branch & Group normalization helpers (handles both ID and Name values)
+        window.getBranchId = function(val) {
+            if (!val || val === '-') return '';
+            const strVal = String(val).trim();
+            const b = window.appState.branches.find(x =>
+                String(x.id).trim().toLowerCase() === strVal.toLowerCase() ||
+                String(x.name).trim().toLowerCase() === strVal.toLowerCase()
+            );
+            return b ? b.id : strVal;
+        }
+
+        window.getBranchName = function(val) {
+            if (!val || val === '-') return '-';
+            const strVal = String(val).trim();
+            const b = window.appState.branches.find(x =>
+                String(x.id).trim().toLowerCase() === strVal.toLowerCase() ||
+                String(x.name).trim().toLowerCase() === strVal.toLowerCase()
+            );
+            return b ? b.name : strVal;
+        }
+
+        window.getGroupName = function(val) {
+            if (!val || val === '-') return '-';
+            const strVal = String(val).trim();
+            const g = window.appState.groups.find(x =>
+                String(x.id).trim().toLowerCase() === strVal.toLowerCase() ||
+                String(x.name).trim().toLowerCase() === strVal.toLowerCase()
+            );
+            return g ? g.name : strVal;
+        }
+
+        window.isMemberInBranch = function(m, targetBranchId) {
+            if (!targetBranchId || targetBranchId === 'ALL') return true;
+            const normMemberBranchId = window.getBranchId(m.branchId);
+            const normTargetId = window.getBranchId(targetBranchId);
+            if (String(normMemberBranchId).trim().toLowerCase() === String(normTargetId).trim().toLowerCase()) return true;
+            const tb = window.appState.branches.find(x => String(x.id).trim().toLowerCase() === String(normTargetId).trim().toLowerCase());
+            if (tb && String(m.branchId || '').trim().toLowerCase() === String(tb.name).trim().toLowerCase()) return true;
+            return false;
+        }
+
+        window.getCurrentBranchFYStartYear = function(startMonth) {
+            const now = new Date();
+            const currentYear = now.getFullYear();
+            const currentMonth = now.getMonth() + 1;
+            const sm = parseInt(startMonth || 1);
+            return currentMonth >= sm ? currentYear : currentYear - 1;
+        }
+
+        // Determine active branch key for Last Receipt display
+        window.getActiveReceiptBranchKey = function() {
+            const mNo = document.getElementById('inc-mno')?.value;
+            if (mNo) {
+                const mem = window.appState.members.find(m => String(m.mNo) === String(mNo));
+                if (mem && mem.branchId) return String(window.getBranchId(mem.branchId) || 'ALL');
+            }
+            if (window.appState.currentUser && window.appState.currentUser.currentSessionBranchId !== 'ALL') {
+                return String(window.getBranchId(window.appState.currentUser.currentSessionBranchId) || 'ALL');
+            }
+            const bf = document.getElementById('inc-branch-filter')?.value;
+            return (bf && bf !== 'ALL') ? String(window.getBranchId(bf)) : 'ALL';
+        }
+
+        // Show the last entered Receipt No right above the Receipt No field and auto-fill the next sequential number
+        window.updateLastReceiptDisplay = function(forceAutoFill = false) {
+            const badge = document.getElementById('inc-last-receipt-badge');
+            const valEl = document.getElementById('inc-last-receipt-val');
+            if (!badge || !valEl) return;
+
+            const branchKey = window.getActiveReceiptBranchKey();
+            let lastReceipt = '';
+
+            // 1. Prefer receipt just entered in this session for the active branch
+            if (window.lastSavedReceiptByBranch[branchKey]) {
+                lastReceipt = window.lastSavedReceiptByBranch[branchKey];
+            }
+
+            // 2. Otherwise inspect active IN transactions from the database (sorted by entry timestamp, then date, then receiptNo)
+            if (!lastReceipt) {
+                let pool = window.appState.transactions.filter(t =>
+                    t.status !== 'Cancelled' &&
+                    t.direction === 'IN' &&
+                    t.receiptNo &&
+                    String(t.receiptNo).trim() !== '-'
+                );
+
+                if (branchKey !== 'ALL') {
+                    pool = pool.filter(t => {
+                        if (String(window.getBranchId(t.branchId)) === branchKey) return true;
+                        if (t.mNo && t.mNo !== '-') {
+                            const mem = window.appState.members.find(m => String(m.mNo) === String(t.mNo));
+                            if (mem && String(window.getBranchId(mem.branchId)) === branchKey) return true;
+                        }
+                        return false;
+                    });
+                }
+
+                // Check locally persisted last receipt for this branch (handles backdated entries across reloads)
+                const storedLocal = localStorage.getItem(`dcf_last_inc_receipt_${branchKey}`);
+                const extractIncTs = (id) => {
+                    const m = String(id || '').match(/^INC(\d{10,})$/);
+                    return m ? parseInt(m[1], 10) : 0;
+                };
+
+                if (pool.length > 0) {
+                    const sorted = [...pool].sort((a, b) => {
+                        const tsA = extractIncTs(a.id);
+                        const tsB = extractIncTs(b.id);
+                        if (tsA !== tsB) return tsB - tsA;
+                        if (a.date !== b.date) return String(b.date || '').localeCompare(String(a.date || ''));
+                        return String(b.receiptNo || '').localeCompare(String(a.receiptNo || ''), undefined, { numeric: true });
+                    });
+                    lastReceipt = String(sorted[0].receiptNo).trim().toUpperCase();
+                } else if (storedLocal) {
+                    lastReceipt = storedLocal;
+                }
+            }
+
+            const inputEl = document.getElementById('inc-receipt');
+
+            if (lastReceipt) {
+                valEl.innerText = lastReceipt;
+                badge.dataset.lastReceipt = lastReceipt;
+                badge.classList.remove('hidden');
+
+                const nextVal = computeNextSequentialCode(lastReceipt);
+                if (inputEl && nextVal && (forceAutoFill || !inputEl.value.trim() || inputEl.dataset.userEdited !== 'true')) {
+                    inputEl.value = nextVal;
+                    inputEl.dataset.userEdited = 'false';
+                    window.checkDuplicateReceipt(inputEl);
+                }
+            } else {
+                valEl.innerText = '-';
+                badge.dataset.lastReceipt = '';
+                badge.classList.add('hidden');
+            }
+        }
+
+        // Clicking the "Last: ..." badge conveniently fills the next sequential receipt number
+        window.useNextFromLastReceipt = function() {
+            const lastReceipt = document.getElementById('inc-last-receipt-badge')?.dataset?.lastReceipt || '';
+            if (!lastReceipt) return;
+            const nextVal = computeNextSequentialCode(lastReceipt) || lastReceipt;
+            const inputEl = document.getElementById('inc-receipt');
+            if (inputEl) {
+                inputEl.value = nextVal;
+                inputEl.dataset.userEdited = 'false';
+                window.checkDuplicateReceipt(inputEl);
+                inputEl.focus();
+            }
+        }
+
+        // Collect all already Paid & Exempted months for a member (supports both new details tags & legacy t.months records)
+        window.getMemberMarkedMonths = function(mNo, fyStartYear) {
+            const paidKeys = new Set();     // e.g. "2026-03"
+            const exemptKeys = new Set();   // e.g. "2026-03"
+            const legacyPaidIds = new Set();   // e.g. "03" for matching FY year
+            const legacyExemptIds = new Set();
+
+            const records = window.appState.transactions.filter(t =>
+                t.status !== 'Cancelled' &&
+                t.direction === 'IN' &&
+                t.category === 'Membership Fee' &&
+                String(t.mNo) === String(mNo)
+            );
+
+            records.forEach(t => {
+                const detailsStr = String(t.details || '');
+                const isExemptRecord = /Exempted/i.test(detailsStr);
+
+                // 1. Legacy format: t.months array saved for t.year
+                if (Array.isArray(t.months) && t.months.length > 0 && String(t.year) === String(fyStartYear)) {
+                    t.months.forEach(mId => {
+                        const cleanId = String(mId).padStart(2, '0');
+                        if (isExemptRecord) legacyExemptIds.add(cleanId);
+                        else legacyPaidIds.add(cleanId);
+                    });
+                }
+
+                // 2. New format: "Paid Months: March 2026, April 2026" or "Exempted Months: March 2026"
+                const match = detailsStr.match(/(Paid|Exempted)\s+Months:\s*([^|]+)/i);
+                if (match && match[2]) {
+                    const isTagExempt = match[1].toLowerCase() === 'exempted' || isExemptRecord;
+                    match[2].split(',').forEach(part => {
+                        const token = part.trim();
+                        const mMatch = token.match(/^([A-Za-z]+)\s+(\d{4})$/);
+                        if (mMatch) {
+                            const mId = monthLabelToId[mMatch[1].toLowerCase()];
+                            const yVal = mMatch[2];
+                            if (mId) {
+                                const key = `${yVal}-${mId}`;
+                                if (isTagExempt) exemptKeys.add(key);
+                                else paidKeys.add(key);
+                            }
+                        }
+                    });
+                }
+            });
+
+            return { paidKeys, exemptKeys, legacyPaidIds, legacyExemptIds };
+        }
+
+        window.searchMember = function(query, context) {
+            const resDiv = document.getElementById('inc-search-results');
+            if(!query) { resDiv.classList.add('hidden'); return; }
+            
+            let pool = window.appState.members.filter(m => !m.status || String(m.status).trim() === 'Active');
+            if (window.appState.currentUser.currentSessionBranchId !== 'ALL') {
+                pool = pool.filter(m => window.isMemberInBranch(m, window.appState.currentUser.currentSessionBranchId));
+            } else {
+                const bf = document.getElementById('inc-branch-filter').value;
+                if (bf !== 'ALL') pool = pool.filter(m => window.isMemberInBranch(m, bf));
+            }
+
+            const q = query.trim().toLowerCase();
+            const matches = pool.filter(m =>
+                String(m.mNo || '').toLowerCase().includes(q) ||
+                String(m.nic || '').toLowerCase().includes(q) ||
+                String(m.name || '').toLowerCase().includes(q)
+            ).slice(0, 10);
+            
+            if(matches.length === 0) {
+                resDiv.innerHTML = `<div class="p-3 text-sm text-slate-500">No active members found.</div>`;
+            } else {
+                resDiv.innerHTML = matches.map(m => `<div class="p-2.5 border-b border-slate-100 cursor-pointer hover:bg-blue-50 transition" onclick="window.selectMember('${String(m.mNo).replace(/'/g, "\\'")}', '${String(m.name || '').replace(/'/g, "\\'")}', '${String(m.branchId || '').replace(/'/g, "\\'")}')"><div class="font-bold text-sm text-blue-900">${m.mNo} - ${m.name}</div><div class="text-[11px] text-slate-500">NIC: ${m.nic || '-'} &bull; ${window.getBranchName(m.branchId)} (${window.getGroupName(m.groupId)})</div></div>`).join('');
+            }
+            resDiv.classList.remove('hidden');
+        }
+
+        window.selectMember = function(mNo, name, branchId) {
+            const m = window.appState.members.find(x =>
+                String(x.mNo) === String(mNo) &&
+                (!branchId || String(x.branchId || '') === String(branchId))
+            ) || window.appState.members.find(x => String(x.mNo) === String(mNo));
+            if (!m) return;
+
+            document.getElementById('inc-search').value = `${m.mNo} - ${m.name}`; 
+            document.getElementById('inc-mno').value = m.mNo; 
+            document.getElementById('inc-search-results').classList.add('hidden');
+            
+            document.getElementById('inc-info-mno').innerText = m.mNo; 
+            document.getElementById('inc-info-name').innerText = m.name; 
+            document.getElementById('inc-info-group').innerText = window.getGroupName(m.groupId); 
+            document.getElementById('inc-info-branch').innerText = window.getBranchName(m.branchId);
+            document.getElementById('inc-info-box').classList.remove('hidden'); 
+            
+            window.renderContextualHistory(m.mNo);
+            window.updateLastReceiptDisplay();
+            
+            if (document.getElementById('inc-type').value !== '') {
+                window.handleIncomeTypeChange();
+            }
+        }
+
+        window.clearMemberSelection = function() {
+            document.getElementById('inc-search').value = ''; 
+            document.getElementById('inc-mno').value = ''; 
+            document.getElementById('inc-info-box').classList.add('hidden');
+            document.getElementById('inc-search-results').classList.add('hidden');
+            window.renderContextualHistory(null);
+            window.updateLastReceiptDisplay();
+            
+            if (document.getElementById('inc-type').value !== '') {
+                window.handleIncomeTypeChange();
+            }
+        }
+
+        document.addEventListener('click', e => { if(!e.target.closest('.relative')) { document.getElementById('inc-search-results')?.classList.add('hidden'); } });
+
+        window.handleDateChange = function() {
+            if (document.getElementById('inc-type').value === 'Loan Repayment') {
+                window.calculateApplicableInterestRate();
+            }
+        }
+
+        window.handleIncomeTypeChange = function() {
+            const type = document.getElementById('inc-type').value; 
+            const mNo = document.getElementById('inc-mno').value;
+            
+            const mDiv = document.getElementById('div-inc-months'); 
+            const lDiv = document.getElementById('div-inc-loan'); 
+            const lHist = document.getElementById('div-pay-loan-history');
+            const amtIn = document.getElementById('inc-amount');
+            const exemptCb = document.getElementById('inc-exempt-cb');
+            
+            mDiv.classList.add('hidden'); mDiv.classList.remove('flex'); 
+            lDiv.classList.add('hidden'); lDiv.classList.remove('flex'); 
+            lHist.classList.add('hidden'); lHist.classList.remove('flex');
+            
+            amtIn.readOnly = false; amtIn.value = '';
+            if(exemptCb) exemptCb.checked = false;
+
+            if (type === 'Membership Fee') {
+                if(!mNo) { Swal.fire('Warning', 'Select member first.', 'warning'); document.getElementById('inc-type').value = ''; return; }
+                mDiv.classList.remove('hidden'); mDiv.classList.add('flex'); 
+
+                // Auto-detect active Financial Year start year based on Member's Branch settings
+                const mem = window.appState.members.find(m => String(m.mNo) === String(mNo));
+                const branch = mem ? window.appState.branches.find(b => String(b.id) === String(window.getBranchId(mem.branchId))) : null;
+                const fyStartMonth = branch ? parseInt(branch.fyStartMonth || 1) : 1;
+                document.getElementById('inc-year').value = window.getCurrentBranchFYStartYear(fyStartMonth); 
+
+                amtIn.readOnly = true; 
+                window.renderMonthSelector();
+                
+            } else if (type === 'Loan Repayment') {
+                if(!mNo) { Swal.fire('Warning', 'Select member first.', 'warning'); document.getElementById('inc-type').value = ''; return; }
+                lDiv.classList.remove('hidden'); lDiv.classList.add('flex'); 
+                lHist.classList.remove('hidden'); lHist.classList.add('flex');
+                
+                amtIn.readOnly = true; 
+                document.getElementById('inc-principal').value=''; 
+                document.getElementById('inc-interest').value='';
+                document.getElementById('inc-penalty').value='';
+                
+                window.calculateApplicableInterestRate();
+                
+                const activeLoans = window.appState.transactions.filter(t => t.status !== 'Cancelled' && t.direction === 'OUT' && t.category === 'Loan Issue' && String(t.mNo) === String(mNo) && window.getLoanBalance(t.id) > 0);
+                const lSel = document.getElementById('inc-loan-id');
+                if(!activeLoans.length) lSel.innerHTML = '<option value="">-- No Active Loans --</option>';
+                else lSel.innerHTML = '<option value="">-- Select --</option>' + activeLoans.map(l => `<option value="${l.id}">${l.id} (Bal: Rs.${window.getLoanBalance(l.id).toFixed(2)})</option>`).join('');
+                
+                window.renderLoanHistory(mNo);
+            }
+        }
+
+        window.calculateApplicableInterestRate = function() {
+            const mNo = document.getElementById('inc-mno').value;
+            const txDate = document.getElementById('inc-date').value;
+            
+            if(!mNo || !txDate) return;
+
+            const mem = window.appState.members.find(m => String(m.mNo) === String(mNo));
+            if (!mem) return;
+            const branch = window.appState.branches.find(b => String(b.id) === String(window.getBranchId(mem.branchId)));
+            
+            if (!branch) return;
+
+            let finalRate = null;
+            let rateType = "(Branch Base Rate)";
+            
+            if (mem.personalSettings && mem.personalSettings.customRate) {
+                const { customRate, rateFrom, rateTo } = mem.personalSettings;
+                if (txDate >= rateFrom && txDate <= rateTo) {
+                    finalRate = customRate;
+                    rateType = "(Personal Custom Rate)";
+                }
+            }
+
+            if (finalRate === null && branch.interestRates) {
+                const txYear = new Date(txDate).getFullYear();
+                
+                if (branch.interestRates[txYear] !== undefined) {
+                    finalRate = branch.interestRates[txYear];
+                } else {
+                    const availableYears = Object.keys(branch.interestRates).sort((a,b)=>b-a);
+                    if(availableYears.length > 0) {
+                        finalRate = branch.interestRates[availableYears[0]];
+                    }
+                }
+            }
+
+            const dispEl = document.getElementById('active-interest-rate');
+            const typeEl = document.getElementById('active-interest-type');
+            
+            if (finalRate !== null) {
+                dispEl.innerText = `${finalRate}%`;
+                dispEl.classList.add('text-indigo-900');
+                dispEl.classList.remove('text-red-500');
+                typeEl.innerText = rateType;
+            } else {
+                dispEl.innerText = 'Not Configured';
+                dispEl.classList.add('text-red-500');
+                dispEl.classList.remove('text-indigo-900');
+                typeEl.innerText = '';
+            }
+        }
+
+        window.getLoanBalance = function(loanId) {
+            const loan = window.appState.transactions.find(t => t.id === loanId); if(!loan) return 0;
+            const paid = window.appState.transactions.filter(t => t.status !== 'Cancelled' && t.direction === 'IN' && t.category === 'Loan Repayment' && t.loanId === loanId).reduce((s,t) => s + (t.principal || 0), 0);
+            return loan.amount - paid;
+        }
+
+        window.renderLoanHistory = function(mNo) {
+            const txs = window.appState.transactions.filter(t => t.status !== 'Cancelled' && String(t.mNo) === String(mNo) && (t.category === 'Loan Issue' || t.category === 'Loan Repayment')).sort((a,b) => new Date(a.date) - new Date(b.date));
+            let totalIssued = 0;
+            let totalRepaid = 0; 
+            
+            const tbody = document.getElementById('pay-loan-history-table');
+            tbody.innerHTML = '';
+            
+            if (txs.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="3" class="p-4 text-center text-slate-400">No previous loan records found for this member.</td></tr>';
+            } else {
+                txs.forEach(t => {
+                    const isIssue = t.category === 'Loan Issue';
+                    const amt = parseFloat(isIssue ? t.amount : (t.principal || 0));
+                    
+                    if (isIssue) totalIssued += amt;
+                    else totalRepaid += amt;
+                    
+                    let detailsStr = '';
+                    if(!isIssue && (t.interest > 0 || parseFloat(t.details?.match(/Penalty: (\d+(\.\d+)?)/)?.[1]) > 0)) {
+                        let iAmt = t.interest || 0;
+                        let pAmt = parseFloat(t.details?.match(/Penalty: (\d+(\.\d+)?)/)?.[1]) || 0;
+                        detailsStr = `<br><span class="text-[10px] text-slate-400">+ Int: ${iAmt}, Pen: ${pAmt}</span>`;
+                    }
+                    
+                    tbody.innerHTML += `
+                        <tr class="border-b border-indigo-50 hover:bg-indigo-100/50 transition">
+                            <td class="p-2.5">${t.date}</td>
+                            <td class="p-2.5 font-medium ${isIssue ? 'text-orange-600' : 'text-emerald-600'}">${isIssue ? 'Loan Issued' : 'Repayment (Prin)'} ${detailsStr}</td>
+                            <td class="p-2.5 text-right font-semibold text-slate-700">Rs. ${amt.toFixed(2)}</td>
+                        </tr>
+                    `;
+                });
+            }
+            
+            const outstanding = totalIssued - totalRepaid;
+            document.getElementById('pay-loan-stats').innerHTML = `
+                <div class="text-slate-600 py-1.5 bg-white rounded border border-slate-100">Issued<br><span class="text-orange-600 text-xs">Rs. ${totalIssued.toFixed(2)}</span></div>
+                <div class="text-slate-600 py-1.5 bg-white rounded border border-slate-100">Repaid (Prin)<br><span class="text-emerald-600 text-xs">Rs. ${totalRepaid.toFixed(2)}</span></div>
+                <div class="text-slate-700 py-1.5 bg-indigo-100 rounded border border-indigo-200">Balance<br><span class="text-indigo-700 font-bold text-sm">Rs. ${outstanding.toFixed(2)}</span></div>
+            `;
+        }
+
+        window.renderMonthSelector = function() {
+            const mNo = document.getElementById('inc-mno').value; 
+            const yearInputVal = document.getElementById('inc-year').value;
+            const startYear = parseInt(yearInputVal) || new Date().getFullYear();
+            const year = String(startYear);
+            
+            const mem = window.appState.members.find(m => String(m.mNo) === String(mNo));
+            const branch = mem ? window.appState.branches.find(b => String(b.id) === String(window.getBranchId(mem.branchId))) : null;
+            const fyStartMonth = (branch && branch.fyStartMonth >= 1 && branch.fyStartMonth <= 12) ? parseInt(branch.fyStartMonth) : 1;
+
+            // Build the 12 months in exact Annual Financial Year order for the member's branch
+            const orderedMonths = [];
+            for (let i = 0; i < 12; i++) {
+                const mIdx = (fyStartMonth - 1 + i) % 12;
+                const actualYear = startYear + Math.floor((fyStartMonth - 1 + i) / 12);
+                orderedMonths.push({
+                    ...monthNames[mIdx],
+                    actualYear
+                });
+            }
+
+            // Update Annual FY Period Label
+            const firstM = orderedMonths[0];
+            const lastM = orderedMonths[11];
+            const fyLabel = fyStartMonth === 1 ? `${startYear}` : `${startYear}-${startYear + 1}`;
+            const fyPeriodEl = document.getElementById('inc-fy-period-label');
+            if (fyPeriodEl) {
+                fyPeriodEl.innerText = `Annual FY ${fyLabel} (${firstM.label} ${firstM.actualYear} - ${lastM.label} ${lastM.actualYear})`;
+            }
+            
+            window.currentMonthlyFeeRate = 500; // default fallback
+            if (branch && branch.feeSettings) {
+                if (branch.feeSettings[year]) {
+                    window.currentMonthlyFeeRate = parseFloat(branch.feeSettings[year].monthlyFee) || 500;
+                } else {
+                    const availableYears = Object.keys(branch.feeSettings).sort((a,b)=>b-a);
+                    if(availableYears.length > 0) {
+                        window.currentMonthlyFeeRate = parseFloat(branch.feeSettings[availableYears[0]].monthlyFee) || 500;
+                    }
+                }
+            }
+            
+            const rateDisplay = document.getElementById('inc-fee-rate-display');
+            document.getElementById('inc-monthly-rate').innerText = window.currentMonthlyFeeRate.toFixed(2);
+            rateDisplay.classList.remove('hidden');
+
+            const { paidKeys, exemptKeys, legacyPaidIds, legacyExemptIds } = window.getMemberMarkedMonths(mNo, year);
+            
+            document.getElementById('inc-month-selector').innerHTML = orderedMonths.map((m, index) => {
+                const ymKey = `${m.actualYear}-${m.id}`;
+                const isPaid = paidKeys.has(ymKey) || legacyPaidIds.has(m.id);
+                const isExempt = !isPaid && (exemptKeys.has(ymKey) || legacyExemptIds.has(m.id));
+                
+                let labelClass = 'cursor-pointer hover:bg-blue-50 border-slate-300 bg-white';
+                let textClass = 'text-slate-700 font-medium';
+                let inputAttr = '';
+                let badgeHtml = '';
+                
+                if (isPaid) {
+                    labelClass = 'paid-locked';
+                    textClass = 'font-bold';
+                    inputAttr = 'disabled data-paid="true"';
+                    badgeHtml = `<span class="mt-1 inline-flex items-center gap-0.5 text-[9px] font-bold text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded-full"><i class="fas fa-check-circle text-[8px]"></i> ගෙවා ඇත</span>`;
+                } else if (isExempt) {
+                    labelClass = 'exempted';
+                    textClass = 'line-through font-semibold';
+                    inputAttr = 'disabled data-exempt="true"';
+                    badgeHtml = `<span class="mt-1 inline-flex items-center gap-0.5 text-[9px] font-bold text-red-600 bg-red-100 px-1.5 py-0.5 rounded-full">නිදහස්</span>`;
+                }
+                
+                return `<label class="month-cb-label flex flex-col items-center justify-center p-2 border rounded-xl text-xs transition-colors ${labelClass}" id="lbl-m-${m.id}" title="${isPaid ? 'මෙම මාසය සඳහා දැනටමත් ගෙවා ඇත' : (isExempt ? 'නිදහස් කර ඇත' : 'තේරීමට ක්ලික් කරන්න')}">
+                    <input type="checkbox" value="${m.id}" data-index="${index}" data-actual-year="${m.actualYear}" data-label="${m.label}" class="month-cb hidden" ${inputAttr} onchange="window.toggleIncMonth(this)">
+                    <span class="text-[9px] font-semibold opacity-70 leading-none mb-0.5">${m.actualYear}</span>
+                    <span class="${textClass} leading-tight">${m.label}</span>
+                    ${badgeHtml}
+                </label>`;
+            }).join(''); 
+            
+            window.updateMonthSequence();
+        }
+
+        // All unpaid & non-exempted months can be selected freely in any order; Paid/Exempted months remain permanently locked
+        window.updateMonthSequence = function() {
+            const cbs = Array.from(document.querySelectorAll('.month-cb'));
+            cbs.forEach(cb => {
+                if (cb.getAttribute('data-paid') === 'true' || cb.getAttribute('data-exempt') === 'true') {
+                    cb.checked = false;
+                    cb.disabled = true;
+                    return;
+                }
+                cb.disabled = false;
+                const lbl = document.getElementById(`lbl-m-${cb.value}`);
+                if (lbl) {
+                    lbl.classList.remove('opacity-50', 'cursor-not-allowed', 'bg-slate-50', 'border-slate-200');
+                    lbl.classList.add('hover:bg-blue-50', 'cursor-pointer', 'border-slate-300');
+                    lbl.classList.toggle('selected', cb.checked);
+                }
+            });
+            window.calcIncTotal();
+        }
+
+        window.toggleIncMonth = function(cb) { window.updateMonthSequence(); }
+        
+        window.calcIncTotal = function() { 
+            const cbExempt = document.getElementById('inc-exempt-cb');
+            const isExempt = cbExempt && cbExempt.checked;
+            
+            if (isExempt) {
+                document.getElementById('inc-amount').value = '0.00';
+            } else {
+                const count = document.querySelectorAll('.month-cb:checked:not(:disabled)').length;
+                document.getElementById('inc-amount').value = (count * window.currentMonthlyFeeRate).toFixed(2); 
+            }
+        }
+        
+        window.calcIncomeTotal = function() { 
+            const p = parseFloat(document.getElementById('inc-principal').value) || 0;
+            const i = parseFloat(document.getElementById('inc-interest').value) || 0;
+            const pen = parseFloat(document.getElementById('inc-penalty').value) || 0;
+            document.getElementById('inc-amount').value = (p + i + pen).toFixed(2); 
+        }
+
+        window.checkDuplicateReceipt = function(inputEl) {
+            const errEl = document.getElementById('inc-receipt-err');
+            const clean = String(inputEl.value || '').trim().toUpperCase();
+            const dup = window.appState.transactions.find(t => t.status !== 'Cancelled' && t.direction === 'IN' && String(t.receiptNo).toUpperCase() === clean);
+            
+            if (dup) {
+                inputEl.classList.add('border-red-500', 'bg-red-50');
+                errEl.innerHTML = `<i class="fas fa-exclamation-circle mr-1"></i>Used on ${dup.date} (${dup.category})`;
+                errEl.classList.remove('hidden', 'text-orange-600'); errEl.classList.add('text-red-600');
+            } else if (clean && !/^[A-Za-z]{2}\d{5,}$/.test(clean)) {
+                inputEl.classList.add('border-orange-500', 'bg-orange-50');
+                inputEl.classList.remove('border-red-500', 'bg-red-50');
+                errEl.innerHTML = `<i class="fas fa-info-circle mr-1"></i>Must have 2 Letters & 5 numbers (e.g. RE12345)`;
+                errEl.classList.remove('hidden', 'text-red-600'); errEl.classList.add('text-orange-600');
+            } else {
+                inputEl.classList.remove('border-red-500', 'bg-red-50', 'border-orange-500', 'bg-orange-50');
+                errEl.classList.add('hidden');
+            }
+        }
+
+        window.saveTransaction = async function(e) {
+            e.preventDefault();
+            const mNo = document.getElementById('inc-mno').value;
+            const type = document.getElementById('inc-type').value;
+            let amt = parseFloat(document.getElementById('inc-amount').value);
+            const receiptVal = document.getElementById('inc-receipt').value.trim().toUpperCase();
+            const dateVal = document.getElementById('inc-date').value;
+
+            if (!receiptVal || !dateVal || !type || isNaN(amt)) return Swal.fire('Error', 'Fill all required details.', 'error');
+            
+            const cbExempt = document.getElementById('inc-exempt-cb');
+            const isExempt = (type === 'Membership Fee' && cbExempt && cbExempt.checked);
+            
+            if (amt <= 0 && !isExempt) {
+                return Swal.fire('Error', 'Amount must be greater than 0 unless exempted.', 'error');
+            }
+            
+            if (!/^[A-Za-z]{2}\d{5,}$/.test(receiptVal)) return Swal.fire('Error', 'Invalid Receipt Format (e.g. RE12345).', 'error');
+            if (!mNo && type !== 'Other') return Swal.fire('Error', 'Select member.', 'error');
+
+            const dup = window.appState.transactions.find(t => t.status !== 'Cancelled' && String(t.receiptNo).toUpperCase() === receiptVal);
+            if (dup) return Swal.fire('Error', 'Duplicate Receipt No.', 'error');
+
+            let finalDetails = document.getElementById('inc-desc').value.trim();
+            
+            if (type === 'Membership Fee') {
+                const checkedCbs = Array.from(document.querySelectorAll('.month-cb:checked:not(:disabled)'));
+                if (checkedCbs.length === 0) {
+                    return Swal.fire('Error', 'කරුණාකර ගෙවීමට අදාළ මාස තෝරන්න.', 'error');
+                }
+
+                // Double-check against already Paid/Exempted months so paid months can never be paid again
+                const fyYearVal = document.getElementById('inc-year').value;
+                const { paidKeys, exemptKeys, legacyPaidIds, legacyExemptIds } = window.getMemberMarkedMonths(mNo, fyYearVal);
+                const alreadyMarked = checkedCbs.find(cb => {
+                    const key = `${cb.dataset.actualYear}-${cb.value}`;
+                    return paidKeys.has(key) || exemptKeys.has(key) || legacyPaidIds.has(cb.value) || legacyExemptIds.has(cb.value);
+                });
+                if (alreadyMarked) {
+                    return Swal.fire('Error', `${alreadyMarked.dataset.label} ${alreadyMarked.dataset.actualYear} මාසය සඳහා දැනටමත් ගෙවා ඇත.`, 'error');
+                }
+
+                const markedListStr = checkedCbs.map(cb => `${cb.dataset.label} ${cb.dataset.actualYear}`).join(', ');
+                if (isExempt) {
+                    finalDetails = (finalDetails ? finalDetails + ' | ' : '') + `Exempted Months: ${markedListStr} | Exempted`;
+                } else {
+                    finalDetails = (finalDetails ? finalDetails + ' | ' : '') + `Paid Months: ${markedListStr} | Rate applied: Rs.${window.currentMonthlyFeeRate}/month`;
+                }
+            }
+            
+            if (type === 'Loan Repayment') {
+                const pen = parseFloat(document.getElementById('inc-penalty').value) || 0;
+                if (pen > 0) {
+                    finalDetails = finalDetails ? `${finalDetails} | Penalty: ${pen}` : `Penalty: ${pen}`;
+                }
+            }
+
+            const selectedMem = mNo ? window.appState.members.find(m => String(m.mNo) === String(mNo)) : null;
+            const resolvedBranchId = selectedMem
+                ? (window.getBranchId(selectedMem.branchId) || window.appState.currentUser.currentSessionBranchId)
+                : (document.getElementById('inc-branch-filter')?.value !== 'ALL' ? document.getElementById('inc-branch-filter').value : window.appState.currentUser.currentSessionBranchId);
+
+            // IMPORTANT: Store months as null so the entire lump-sum amount is accounted strictly on tx.date
+            // Paid months are tracked via finalDetails ("Paid Months: ...") so they remain locked as Paid in income.html
+            const tx = {
+                id: 'INC' + Date.now(), direction: 'IN', receiptNo: receiptVal, mNo: mNo || '-', date: dateVal, category: type, amount: amt,
+                details: finalDetails,
+                branchId: resolvedBranchId,
+                months: null,
+                year: type==='Membership Fee' ? document.getElementById('inc-year').value : null,
+                loanId: type==='Loan Repayment' ? document.getElementById('inc-loan-id').value : null,
+                principal: type==='Loan Repayment' ? parseFloat(document.getElementById('inc-principal').value)||0 : null,
+                interest: type==='Loan Repayment' ? parseFloat(document.getElementById('inc-interest').value)||0 : null,
+                createdBy: window.appState.currentUser.username, status: 'Active'
+            };
+
+            window.appState.transactions.unshift(tx);
+
+            // Track last entered receipt number per branch & globally
+            const branchKey = String(window.getBranchId(resolvedBranchId) || 'ALL');
+            window.lastSavedReceiptByBranch[branchKey] = receiptVal;
+            window.lastSavedReceiptByBranch['ALL'] = receiptVal;
+            try {
+                localStorage.setItem(`dcf_last_inc_receipt_${branchKey}`, receiptVal);
+                localStorage.setItem('dcf_last_inc_receipt_ALL', receiptVal);
+            } catch (err) {}
+            
+            const nextReceipt = computeNextSequentialCode(receiptVal);
+
+            const bf = document.getElementById('inc-branch-filter').value;
+            e.target.reset();
+            if(cbExempt) cbExempt.checked = false;
+            document.getElementById('inc-branch-filter').value = bf;
+            document.getElementById('inc-date').value = today;
+            const receiptInputEl = document.getElementById('inc-receipt');
+            if (receiptInputEl) {
+                receiptInputEl.dataset.userEdited = 'false';
+                if (nextReceipt) {
+                    receiptInputEl.value = nextReceipt;
+                    window.checkDuplicateReceipt(receiptInputEl);
+                }
+            }
+            
+            window.updateLastReceiptDisplay(true);
+            window.renderContextualHistory(mNo);
+            
+            if(type === 'Loan Repayment') window.renderLoanHistory(mNo); 
+            
+            window.handleIncomeTypeChange(); // Reset form views
+            Swal.fire({toast:true, position:'top-end', icon:'success', title:'Saved', timer:1500, showConfirmButton:false});
+
+            try { 
+                await client.execute({ sql: "INSERT INTO transactions (id, direction, receiptNo, mNo, date, category, amount, details, branchId, months, year, loanId, principal, interest, createdBy, status) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", args: [tx.id, tx.direction, tx.receiptNo, tx.mNo, tx.date, tx.category, tx.amount, tx.details, tx.branchId, JSON.stringify(tx.months), tx.year, tx.loanId, tx.principal, tx.interest, tx.createdBy, tx.status]}); 
+            } catch(err) { console.error(err); }
+        }
+
+        window.renderContextualHistory = function(mNo) {
+            if(!mNo) { document.getElementById('inc-history-container').classList.add('hidden'); document.getElementById('inc-history-empty').classList.remove('hidden'); return; }
+            const relTxs = window.appState.transactions.filter(t => t.status !== 'Cancelled' && t.direction === 'IN' && String(t.mNo) === String(mNo)).sort((a,b) => new Date(b.date) - new Date(a.date));
+            const tbody = document.getElementById('inc-context-history');
+            
+            if(!relTxs.length) { document.getElementById('inc-history-container').classList.add('hidden'); document.getElementById('inc-history-empty').classList.remove('hidden'); } 
+            else {
+                document.getElementById('inc-history-empty').classList.add('hidden'); document.getElementById('inc-history-container').classList.remove('hidden');
+                tbody.innerHTML = relTxs.map(t => `<tr class="hover:bg-slate-50 border-b border-slate-100"><td class="px-3 py-3 text-xs text-slate-500 whitespace-nowrap">${t.date}</td><td class="px-3 py-3 text-xs text-slate-800"><span class="font-semibold">${t.category}</span>${t.details ? `<div class="text-[10px] text-slate-400 mt-0.5 leading-snug">${t.details}</div>` : ''}</td><td class="px-3 py-3 text-[10px] text-slate-400 font-medium">${t.createdBy}</td><td class="px-3 py-3 text-right font-bold text-emerald-600 whitespace-nowrap">Rs. ${(parseFloat(t.amount) || 0).toFixed(2)}</td></tr>`).join('');
+            }
+        }
+        
+        let idleSeconds = 600;
+        let warningShown = false;
+
+        window.resetIdleTimer = function() {
+            idleSeconds = 600;
+            warningShown = false;
+        };
+
+        window.startIdleTimer = function() {
+            setInterval(() => {
+                idleSeconds--;
+                const mins = Math.ceil(idleSeconds / 60);
+                const displayEl = document.getElementById('idle-timer-display');
+                if (displayEl) {
+                    displayEl.innerHTML = `<i class="fas fa-clock mr-1"></i> ${mins}m`;
+                    if (mins <= 2) {
+                        displayEl.classList.remove('text-slate-400');
+                        displayEl.classList.add('text-red-500', 'font-bold', 'animate-pulse');
+                    } else {
+                        displayEl.classList.add('text-slate-400');
+                        displayEl.classList.remove('text-red-500', 'font-bold', 'animate-pulse');
+                    }
+                }
+                if (idleSeconds <= 60 && !warningShown) {
+                    warningShown = true;
+                    Swal.fire({toast: true, position: 'top-end', icon: 'warning', title: 'Session Expiring Soon!', text: 'තවත් විනාඩි 1කින් පද්ධතිය ස්වයංක්‍රීයව Logout වේ.', timer: 5000, showConfirmButton: false});
+                }
+                if (idleSeconds <= 0) {
+                    Swal.fire({title: 'Session Expired!', text: 'ඔබේ Session කාලය අවසන් වූ බැවින් ස්වයංක්‍රීයව Logout විය.', icon: 'info', timer: 2500, showConfirmButton: false}).then(() => { window.handleLogout(); });
+                }
+            }, 1000);
+        };
+
+        ['mousemove', 'mousedown', 'keypress', 'touchmove', 'scroll'].forEach(evt => {
+            document.addEventListener(evt, window.resetIdleTimer, true);
+        });
+
+        if (localStorage.getItem('dcf_session')) {
+            window.startIdleTimer();
+        }
+    </script>
+</body>
+</html>

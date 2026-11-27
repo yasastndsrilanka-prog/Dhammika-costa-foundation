@@ -1,0 +1,2184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Advanced Reports - Dhammika Costa Foundation</title>
+    <link rel="icon" type="image/png" href="/assets/logo/favicon.png">
+    <link rel="apple-touch-icon" href="/assets/logo/favicon.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; }
+        .nav-active { background-color: #2563eb; color: white; border-radius: 0.5rem; box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.3); }
+        .search-dropdown { max-height: 200px; overflow-y: auto; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        
+        .modal-enter { animation: fadeIn 0.3s ease-out forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+
+        /* Matrix Table Display Styling (Screen & Print Shared) - Fixed Equal Columns */
+        .matrix-table { border: 2px solid #111827; margin-bottom: 25px; width: 100%; border-collapse: collapse; table-layout: fixed; }
+        .matrix-table th, .matrix-table td { border: 1px solid #374151; padding: 5px 4px; font-size: 11px; text-align: right; color: #111827; overflow: hidden; word-wrap: break-word; }
+        .matrix-table th { background-color: #f3f4f6; font-weight: 700; text-align: center; }
+        .matrix-table td.text-left { text-align: left; padding-left: 6px; padding-right: 6px; }
+        .matrix-table td.text-center { text-align: center; }
+        .matrix-table td.num-cell { white-space: nowrap; font-variant-numeric: tabular-nums; padding-left: 3px; padding-right: 3px; line-height: 1.25; }
+        .matrix-table .col-total { font-weight: bold; background-color: #f9fafb; color: #111827; }
+        .matrix-table .row-span-cell { vertical-align: middle; background-color: #ffffff; }
+        .matrix-table tr.unpaid-member-row td { background-color: #fee2e2 !important; color: #991b1b; }
+        .matrix-table tr.unpaid-member-row td.row-span-cell { background-color: #fee2e2 !important; }
+
+        .month-checkbox-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+        .month-checkbox-label { display: flex; align-items: center; justify-content: center; background-color: white; border: 1px solid #cbd5e1; padding: 4px 8px; border-radius: 0.5rem; cursor: pointer; transition: all 0.2s; font-size: 11px; font-weight: 600; color: #475569; }
+        .month-checkbox-label:hover { border-color: #94a3b8; background-color: #f8fafc; }
+        .month-checkbox-input:checked + .month-checkbox-label { background-color: #eff6ff; border-color: #3b82f6; color: #1d4ed8; }
+
+        /* Screen default: keep outer print-margin layout table invisible and block-level */
+        .print-layout-table,
+        .print-layout-table > tbody,
+        .print-layout-table > tbody > tr,
+        .print-layout-table > tbody > tr > td {
+            display: block;
+            width: 100%;
+            border: none;
+            padding: 0;
+            margin: 0;
+        }
+        .print-margin-thead,
+        .print-margin-tfoot {
+            display: none;
+        }
+
+        /* Clean and Strict Native Print CSS */
+        @media print {
+            body > *:not(#report-preview-modal) {
+                display: none !important;
+                height: 0 !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                overflow: hidden !important;
+            }
+            
+            html, body {
+                background-color: white !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                height: auto !important;
+                min-height: 0 !important;
+                overflow: visible !important;
+            }
+
+            #report-preview-modal {
+                display: block !important;
+                position: static !important;
+                height: auto !important;
+                min-height: 0 !important;
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                background: white !important;
+                overflow: visible !important;
+            }
+
+            .no-print {
+                display: none !important;
+            }
+
+            #print-canvas {
+                display: block !important;
+                position: static !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                height: auto !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                border: none !important;
+                box-shadow: none !important;
+                background: white !important;
+                overflow: visible !important;
+                -webkit-print-color-adjust: exact !important; 
+                print-color-adjust: exact !important;
+            }
+
+            /* Repeating print page margins while @page uses margin:0 to suppress Chrome date/title/URL headers & footers */
+            .print-layout-table {
+                display: table !important;
+                width: 100% !important;
+                border: none !important;
+                border-collapse: collapse !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            .print-margin-thead {
+                display: table-header-group !important;
+            }
+            .print-margin-tfoot {
+                display: table-footer-group !important;
+            }
+            .print-margin-thead tr,
+            .print-margin-tfoot tr {
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+            }
+            .print-margin-thead td,
+            .print-margin-tfoot td {
+                border: none !important;
+                padding: 0 !important;
+            }
+            .print-margin-spacer {
+                height: var(--print-margin-v, 10mm) !important;
+            }
+            .print-layout-table > tbody {
+                display: table-row-group !important;
+            }
+            .print-layout-table > tbody > tr.print-layout-row {
+                display: table-row !important;
+                page-break-inside: auto !important;
+                break-inside: auto !important;
+            }
+            .print-layout-cell {
+                display: table-cell !important;
+                border: none !important;
+                padding: 0 var(--print-margin-h, 10mm) !important;
+                vertical-align: top !important;
+            }
+            
+            .print-layout-cell table { 
+                display: table !important; 
+                width: 100% !important; 
+                border-collapse: collapse !important; 
+                page-break-inside: auto !important; 
+            }
+            .print-layout-cell .matrix-table {
+                table-layout: fixed !important;
+            }
+            .print-layout-cell table thead { display: table-header-group !important; }
+            .print-layout-cell table tbody { display: table-row-group !important; page-break-inside: auto !important; }
+            .print-layout-cell table tr { page-break-inside: avoid !important; break-inside: avoid !important; }
+            td, th { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+        }
+    </style>
+</head>
+<body class="flex h-[100dvh] overflow-hidden bg-slate-100 hidden" id="app-body">
+
+    <style id="print-page-style">@page { size: A4 portrait; margin: 0 !important; } :root { --print-margin-v: 10mm; --print-margin-h: 10mm; }</style>
+
+    <div id="sidebar-overlay" class="fixed inset-0 bg-slate-900 bg-opacity-50 z-40 hidden md:hidden backdrop-blur-sm" onclick="window.toggleSidebar()"></div>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="fixed inset-y-0 left-0 w-64 bg-[#070e1c] text-slate-300 flex flex-col transition-transform duration-300 z-50 transform -translate-x-full md:relative md:translate-x-0 shrink-0 shadow-2xl border-r border-slate-800">
+        <div class="p-5 text-center border-b border-slate-800/80 flex justify-between items-center md:block bg-[#050912]">
+            <div class="w-full flex flex-col items-center justify-center">
+                <img src="/assets/logo/logo.png" alt="DCF Logo" class="w-full max-w-[160px] h-auto object-contain px-2">
+            </div>
+            <button class="md:hidden text-slate-400 hover:text-white absolute right-4 top-4" onclick="window.toggleSidebar()"><i class="fas fa-times text-xl"></i></button>
+        </div>
+        
+        <div class="p-4 border-b border-slate-800/80 flex items-center space-x-3 bg-slate-900/30">
+            <div class="w-10 h-10 bg-blue-600 text-white rounded-full flex items-center justify-center font-bold shadow-inner text-sm shrink-0" id="user-avatar">U</div>
+            <div class="flex-1 overflow-hidden">
+                <p class="text-sm font-bold truncate text-slate-100" id="user-name-display">User</p>
+                <p class="text-[10px] text-blue-400 truncate font-medium flex items-center"><i class="fas fa-circle text-[6px] mr-1 text-emerald-400"></i> <span id="logged-branch-display">Branch</span></p>
+            </div>
+            <button onclick="window.handleLogout()" class="text-slate-500 hover:text-red-400 transition p-2 rounded-lg shrink-0" title="Logout"><i class="fas fa-power-off"></i></button>
+        </div>
+
+        <nav class="flex-1 p-4 space-y-1.5 overflow-y-auto" id="nav-menu"></nav>
+        
+        <div class="p-4 bg-[#050912] text-[10px] text-center flex flex-col space-y-2 border-t border-slate-800/80 shrink-0">
+            <div class="flex justify-between items-center text-slate-400 px-2">
+                <span class="flex items-center"><i class="fas fa-wifi text-[8px] mr-1 text-emerald-400"></i> Connected</span>
+                <span id="idle-timer-display" class="flex items-center"><i class="fas fa-clock mr-1"></i> 10m</span>
+            </div>
+        </div>
+    </aside>
+
+    <main class="flex-1 min-w-0 flex flex-col h-[100dvh] overflow-hidden relative bg-[#f4f7fb]">
+        <header class="bg-white shadow-sm p-4 md:px-6 flex justify-between items-center z-30 shrink-0 border-b border-slate-200 sticky top-0 gap-2">
+            <div class="flex items-center min-w-0">
+                <button type="button" id="btn-mobile-sidebar" aria-label="Open navigation menu" class="md:hidden shrink-0 text-slate-600 hover:text-blue-600 mr-3 p-1.5 rounded-lg hover:bg-slate-100 transition" onclick="window.toggleSidebar()"><i class="fas fa-bars text-xl"></i></button>
+                <h2 class="text-lg md:text-xl font-bold text-slate-800 tracking-tight truncate">Advanced Reports</h2>
+            </div>
+            <div class="flex items-center space-x-3 shrink-0">
+                <span class="text-[11px] md:text-sm font-medium text-blue-700 bg-blue-50 py-1.5 px-3 md:px-4 rounded-full border border-blue-100 shadow-sm whitespace-nowrap" id="current-date"></span>
+            </div>
+        </header>
+
+        <div id="reports-main-scroll" class="flex-1 min-w-0 overflow-y-auto overflow-x-hidden p-4 md:p-6 relative scroll-smooth">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 md:p-8 max-w-6xl mx-auto mb-8">
+                <h3 class="text-xl font-bold text-slate-800 mb-6 border-b border-slate-100 pb-3 flex items-center"><i class="fas fa-chart-pie text-blue-600 mr-2 bg-blue-50 p-2 rounded-xl"></i> Report Generator</h3>
+                <form id="form-report" onsubmit="window.generateReport(event)" class="space-y-6">
+
+                    <!-- Report Mode Selector (English Only UI) -->
+                    <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2.5">
+                            <i class="fas fa-layer-group text-blue-600 mr-1.5"></i> Report Mode
+                        </label>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                            <label class="cursor-pointer">
+                                <input type="radio" name="rpt_mode" value="DETAILED" checked class="sr-only peer" onchange="window.handleReportModeChange()">
+                                <div class="p-3 rounded-xl border border-slate-300 bg-white peer-checked:bg-blue-600 peer-checked:text-white peer-checked:border-blue-600 transition text-center shadow-sm flex items-center justify-center">
+                                    <div class="text-xs font-bold"><i class="fas fa-users mr-1.5"></i> Detailed Member Report</div>
+                                </div>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="rpt_mode" value="SUMMARY_BRANCH" class="sr-only peer" onchange="window.handleReportModeChange()">
+                                <div class="p-3 rounded-xl border border-slate-300 bg-white peer-checked:bg-blue-600 peer-checked:text-white peer-checked:border-blue-600 transition text-center shadow-sm flex items-center justify-center">
+                                    <div class="text-xs font-bold"><i class="fas fa-building mr-1.5"></i> Branch Summary Report</div>
+                                </div>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="rpt_mode" value="SUMMARY_GROUP" class="sr-only peer" onchange="window.handleReportModeChange()">
+                                <div class="p-3 rounded-xl border border-slate-300 bg-white peer-checked:bg-blue-600 peer-checked:text-white peer-checked:border-blue-600 transition text-center shadow-sm flex items-center justify-center">
+                                    <div class="text-xs font-bold"><i class="fas fa-sitemap mr-1.5"></i> Group Summary Report</div>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 items-start">
+                        
+                        <!-- Time Period Filter -->
+                        <div class="md:col-span-2">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Time Period Filter <span class="text-blue-500 text-[10px] font-normal ml-1">(Year = Annual FY)</span></label>
+                            <select id="rpt-date-type" class="w-full border border-slate-300 rounded-xl p-3 text-sm focus:ring-1 focus:ring-blue-500 outline-none mb-2 bg-white shadow-sm" onchange="window.handleReportDateType()">
+                                <option value="YEAR">Specific Year(s) Range (Annual FY Totals)</option>
+                                <option value="MONTH">Specific Month(s)</option>
+                                <option value="CUSTOM">Custom Date Range / All Time</option>
+                            </select>
+                            
+                            <div id="rpt-date-inputs-container" class="w-full mt-2 space-y-2"></div>
+                            <div id="rpt-multi-year-container" class="mt-2 p-3 bg-slate-50 border border-slate-200 rounded-xl shadow-inner hidden"></div>
+                            <p id="rpt-fy-hint" class="text-[10px] text-emerald-600 font-medium mt-1"><i class="fas fa-info-circle"></i> Annual report date range is auto-calculated based on Branch Settings.</p>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Transaction Category</label>
+                            <select id="rpt-type" class="w-full border border-slate-300 rounded-xl p-3 text-sm focus:ring-1 focus:ring-blue-500 outline-none bg-white shadow-sm" onchange="window.updateReportSubTypes()">
+                                <option value="IN">Incomes Only (මුදල් ලැබීම්)</option>
+                                <option value="OUT">Payments Only (මුදල් ගෙවීම්)</option>
+                                <option value="ALL">All Transactions (In/Out)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Specific Type</label>
+                            <select id="rpt-sub-type" class="w-full border border-slate-300 rounded-xl p-3 text-sm focus:ring-1 focus:ring-blue-500 outline-none bg-white shadow-sm" onchange="window.handleSpecificTypeChange()">
+                            </select>
+                        </div>
+                        
+                        <div class="md:col-span-2" id="div-member-filter">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Member Filter</label>
+                            <div class="flex flex-wrap items-center gap-x-4 gap-y-2 mb-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
+                                <label class="inline-flex items-center cursor-pointer"><input type="radio" name="rpt_member_type" value="ALL" checked class="form-radio text-blue-600" onchange="window.toggleReportMemberSearch(this.value)"><span class="ml-2 text-sm font-medium text-slate-700">All Members</span></label>
+                                <label class="inline-flex items-center cursor-pointer"><input type="radio" name="rpt_member_type" value="PAID_ONLY" class="form-radio text-emerald-600" onchange="window.toggleReportMemberSearch(this.value)"><span class="ml-2 text-sm font-medium text-emerald-700">Paid / Recorded Only</span></label>
+                                <label class="inline-flex items-center cursor-pointer"><input type="radio" name="rpt_member_type" value="SPECIFIC" class="form-radio text-blue-600" onchange="window.toggleReportMemberSearch(this.value)"><span class="ml-2 text-sm font-medium text-slate-700">Specific Member</span></label>
+                            </div>
+                            <div id="rpt-member-search-div" class="relative hidden mb-3">
+                                <div class="flex shadow-sm rounded-xl">
+                                    <input type="text" id="rpt-search-member-input" placeholder="Search Member..." class="w-full border border-slate-300 rounded-l-xl p-3 focus:ring-1 focus:ring-blue-500 text-sm outline-none bg-white" onkeyup="window.searchMember(this.value)" autocomplete="off">
+                                    <button type="button" onclick="window.clearMemberSelection()" class="bg-slate-100 px-4 rounded-r-xl hover:bg-slate-200 border border-l-0 border-slate-300 transition text-slate-600" title="Clear"><i class="fas fa-times"></i></button>
+                                </div>
+                                <input type="hidden" id="rpt-selected-mno">
+                                <div id="rpt-search-results" class="absolute z-20 w-full bg-white border border-slate-200 mt-1 hidden shadow-lg rounded-xl text-sm search-dropdown overflow-hidden"></div>
+                            </div>
+                        </div>
+
+                        <div class="md:col-span-2 hidden" id="div-expense-filter">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Expense Account Filter</label>
+                            <select id="rpt-expense-acc" class="w-full border border-slate-300 rounded-xl p-3 text-sm focus:ring-1 focus:ring-orange-500 outline-none bg-orange-50 shadow-sm font-medium">
+                                <option value="ALL">All Expense Accounts</option>
+                            </select>
+                        </div>
+                        
+                        <div><label class="block text-xs font-semibold text-slate-700 mb-1">Branch Filter</label><select id="rpt-branch" onchange="window.onReportBranchFilterChange()" class="w-full border border-slate-300 rounded-xl p-3 text-sm focus:ring-1 focus:ring-blue-500 outline-none bg-white shadow-sm"></select></div>
+                        <div id="div-group-filter"><label class="block text-xs font-semibold text-slate-700 mb-1">Group Filter</label><select id="rpt-group" class="w-full border border-slate-300 rounded-xl p-3 text-sm focus:ring-1 focus:ring-blue-500 outline-none bg-white shadow-sm"></select></div>
+                        
+                        <div class="md:col-span-4 mt-2 border-t border-slate-100 pt-4">
+                            <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3.5 px-10 rounded-xl transition shadow-md shadow-blue-500/30 flex items-center justify-center text-sm">
+                                <i class="fas fa-cogs mr-2"></i> Generate Report
+                            </button>
+                        </div>
+                        
+                    </div>
+                </form>
+            </div>
+
+            <!-- View Area -->
+            <div id="report-view-area" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 hidden flex-col h-auto max-h-[80vh] max-w-6xl mx-auto mb-10">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-end mb-4 border-b border-slate-200 pb-3 gap-4">
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-800">Report Preview</h3>
+                        <p id="rpt-summary-text" class="text-xs text-slate-500 mt-1 font-medium"></p>
+                    </div>
+                    <div class="flex flex-wrap gap-2 w-full md:w-auto items-center">
+                        <label class="text-xs font-bold text-slate-600 mr-2 flex items-center bg-slate-100 px-3 py-2 rounded-lg border border-slate-200 shadow-sm">
+                            <i class="fas fa-file-pdf mr-1 text-red-500"></i> Format: 
+                            <select id="pdf-orientation" class="ml-2 bg-transparent text-slate-800 font-bold outline-none cursor-pointer" onchange="window.updatePrintOrientation()">
+                                <option value="portrait">A4 Portrait</option>
+                                <option value="landscape">A4 Landscape</option>
+                            </select>
+                        </label>
+                        
+                        <button onclick="window.previewCrystalReport()" class="flex-1 md:flex-none bg-slate-800 hover:bg-slate-900 text-white px-4 py-2.5 rounded-xl text-sm font-medium shadow transition whitespace-nowrap" title="Print in Browser"><i class="fas fa-print mr-1.5"></i> Print & Save PDF</button>
+                        <button onclick="window.downloadReportPdfFile()" class="flex-1 md:flex-none bg-rose-600 hover:bg-rose-700 text-white px-4 py-2.5 rounded-xl text-sm font-medium shadow transition whitespace-nowrap" title="Download Report as PDF"><i class="fas fa-file-arrow-down mr-1.5"></i> Download PDF</button>
+                        <button onclick="window.shareReportWhatsApp()" class="flex-1 md:flex-none bg-[#16a34a] hover:bg-[#15803d] text-white px-4 py-2.5 rounded-xl text-sm font-medium shadow transition whitespace-nowrap" title="Share Generated Report PDF to WhatsApp"><i class="fab fa-whatsapp mr-1.5 text-base align-middle"></i> Share WhatsApp</button>
+                        <button onclick="window.exportReportExcel()" class="flex-1 md:flex-none bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl text-sm font-medium shadow transition whitespace-nowrap"><i class="fas fa-file-excel mr-1.5"></i> MS Excel</button>
+                    </div>
+                </div>
+                
+                <div class="overflow-y-auto overflow-x-auto flex-1 border border-slate-200 rounded-xl bg-white relative custom-scroll p-1">
+                    <div id="table-custom-report" class="w-full text-slate-600 text-sm"></div>
+                </div>
+                
+                <div class="bg-slate-50 font-bold text-slate-800 border-t-2 border-slate-200 p-5 flex justify-between items-center mt-2 rounded-b-xl">
+                    <span class="uppercase text-xs tracking-wider text-slate-500">Net Total:</span>
+                    <span class="text-xl text-blue-700" id="rpt-total-amount">Rs. 0.00</span>
+                </div>
+            </div>
+            <div class="h-10 w-full"></div>
+        </div>
+    </main>
+
+    <!-- Web Print Report Preview Modal -->
+    <div id="report-preview-modal" class="fixed inset-0 bg-slate-900 bg-opacity-80 backdrop-blur-sm z-[100] hidden flex-col items-center p-4 md:p-8 overflow-y-auto">
+        <div class="no-print w-full max-w-5xl flex flex-wrap justify-between items-center mb-4 bg-white p-4 rounded-xl shadow-lg shrink-0 gap-3 border border-slate-200">
+            <h3 class="font-bold text-slate-800 flex items-center"><i class="fas fa-file-alt text-blue-600 mr-2 bg-blue-100 p-1.5 rounded-lg"></i> Report Preview (<span id="preview-orientation-label">Portrait</span>)</h3>
+            <div class="flex flex-wrap gap-2">
+                <button onclick="window.print()" class="bg-slate-800 hover:bg-slate-900 text-white px-5 py-2.5 rounded-xl text-sm font-medium shadow transition whitespace-nowrap"><i class="fas fa-print mr-1.5"></i> Print & Save PDF</button>
+                <button onclick="window.downloadReportPdfFile()" class="bg-rose-600 hover:bg-rose-700 text-white px-4 py-2.5 rounded-xl text-sm font-medium shadow transition whitespace-nowrap"><i class="fas fa-file-arrow-down mr-1.5"></i> Download PDF</button>
+                <button onclick="window.shareReportWhatsApp()" class="bg-[#16a34a] hover:bg-[#15803d] text-white px-4 py-2.5 rounded-xl text-sm font-medium shadow transition whitespace-nowrap"><i class="fab fa-whatsapp mr-1.5 text-base align-middle"></i> Share WhatsApp</button>
+                <button onclick="window.exportReportExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl text-sm font-medium shadow transition whitespace-nowrap"><i class="fas fa-file-excel mr-1.5"></i> MS Excel</button>
+                <button onclick="window.closeReportPreview()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-2.5 rounded-xl text-sm font-semibold transition ml-2 border border-slate-300 whitespace-nowrap"><i class="fas fa-times mr-1.5"></i> Close</button>
+            </div>
+        </div>
+        
+        <div id="print-canvas" class="print-container bg-white w-full max-w-5xl mx-auto rounded-xl p-8 md:p-12 text-gray-900 font-sans h-max mb-10 overflow-visible transition-all duration-300">
+            <table class="print-layout-table w-full">
+                <thead class="print-margin-thead"><tr><td><div class="print-margin-spacer"></div></td></tr></thead>
+                <tbody>
+                    <tr class="print-layout-row">
+                        <td class="print-layout-cell">
+                            <div class="text-center border-b-2 border-gray-800 pb-4 mb-6 print-heading">
+                                <h1 class="text-2xl md:text-3xl font-bold uppercase text-gray-900" id="print-main-title">ධම්මික කොස්තා පදනම</h1>
+                                <h2 class="text-lg md:text-xl font-bold text-gray-800 mt-2" id="print-sub-title"></h2>
+                            </div>
+                            
+                            <div class="flex justify-between items-end mb-4 print-meta-row">
+                                <div>
+                                    <p class="text-xs font-medium text-gray-600" id="preview-summary-text-doc" style="display:none;"></p>
+                                </div>
+                                <div class="text-right text-[11px] text-gray-600">
+                                    <p><strong>Generated Date:</strong> <span id="preview-gen-date"></span></p>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-8">
+                                <div id="preview-table-wrapper" class="w-full"></div>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+                <tfoot class="print-margin-tfoot"><tr><td><div class="print-margin-spacer"></div></td></tr></tfoot>
+            </table>
+        </div>
+    </div>
+
+    <script type="module">
+        import { createDbClient, logoutSession } from "/src/db-client.ts";
+        import {
+            shouldIncludeMemberInAllMembersReport,
+            isUnpaidMatrixMember
+        } from "/src/dcf-helpers.ts";
+        import {
+            downloadReportPdf,
+            prepareReportPdfFile,
+            tryNativeSharePdfFile,
+            triggerBlobDownload,
+            buildWhatsAppDirectChatUrl,
+            preloadPdfEngines
+        } from "/src/report-export.ts";
+
+        const navMap = [
+            { id: 'dashboard', icon: 'fa-home', label: 'Dashboard', file: 'dashboard.html', color: 'text-blue-400' },
+            { id: 'incomes', icon: 'fa-hand-holding-dollar', label: 'Income Receipts', file: 'income.html', color: 'text-emerald-400' },
+            { id: 'payments', icon: 'fa-file-invoice-dollar', label: 'Payments Vouchers', file: 'payment.html', color: 'text-orange-400' },
+            { id: 'registration', icon: 'fa-user-plus', label: 'Member Registration', file: 'memberreg.html', color: 'text-blue-400' },
+            { id: 'database', icon: 'fa-database', label: 'Database Management', file: 'members.html', color: 'text-indigo-400' },
+            { id: 'history', icon: 'fa-history', label: 'Transaction History', file: 'transaction.html', color: 'text-teal-400' },
+            { id: 'reports', icon: 'fa-chart-pie', label: 'Advanced Reports', file: 'reports.html', color: 'text-pink-400' },
+            { id: 'admin', icon: 'fa-user-shield', label: 'User Control / Admin', file: 'usercontrol.html', color: 'text-slate-300', isBottom: true }
+        ];
+
+        const monthNames = [ { id: '01', label: 'ජනවාරි' }, { id: '02', label: 'පෙබරවාරි' }, { id: '03', label: 'මාර්තු' }, { id: '04', label: 'අප්‍රේල්' }, { id: '05', label: 'මැයි' }, { id: '06', label: 'ජූනි' }, { id: '07', label: 'ජූලි' }, { id: '08', label: 'අගෝස්තු' }, { id: '09', label: 'සැප්තැම්බර්' }, { id: '10', label: 'ඔක්තෝම්බර්' }, { id: '11', label: 'නොවැම්බර්' }, { id: '12', label: 'දෙසැම්බර්' } ];
+        const shortMonthNames = { '01':'ජන', '02':'පෙබ', '03':'මාර්', '04':'අප්‍රේ', '05':'මැයි', '06':'ජූනි', '07':'ජූලි', '08':'අගෝ', '09':'සැප්', '10':'ඔක්', '11':'නොවැ', '12':'දෙසැ' };
+
+        const today = new Date().toISOString().split('T')[0];
+
+        let client;
+        window.appState = { currentUser: null, branches: [], groups: [], members: [], transactions: [] };
+        window.currentReportData = []; 
+        window.currentMatrixData = null; 
+        window.currentSummaryData = null;
+        window.reportSubTitleRaw = "";
+
+        // --- EQUAL COLUMN WIDTHS & UNIFORM AUTO-ADAPTING NUMBER FONT SIZING ---
+        window.buildMatrixColGroup = function(periodCount, hasYearCol = false) {
+            if (hasYearCol) {
+                const hashW = 3;
+                const nameW = 17.5;
+                const yearW = 7.5;
+                const totalW = 7.2;
+                const colW = ((100 - hashW - nameW - yearW - totalW) / periodCount).toFixed(4);
+                let html = `<colgroup><col style="width:${hashW}%"><col style="width:${nameW}%"><col style="width:${yearW}%">`;
+                for (let i = 0; i < periodCount; i++) html += `<col style="width:${colW}%">`;
+                html += `<col style="width:${totalW}%"></colgroup>`;
+                return html;
+            } else {
+                const hashW = periodCount <= 4 ? 5 : (periodCount <= 8 ? 4 : 3.5);
+                const nameW = periodCount === 1 ? 51 : (periodCount <= 3 ? 38 : (periodCount <= 6 ? 26 : (periodCount <= 10 ? 20 : 17.5)));
+                const totalW = periodCount === 1 ? 22 : (periodCount <= 3 ? 14 : (periodCount <= 6 ? 11 : 8));
+                const colW = ((100 - hashW - nameW - totalW) / periodCount).toFixed(4);
+                let html = `<colgroup><col style="width:${hashW}%"><col style="width:${nameW}%">`;
+                for (let i = 0; i < periodCount; i++) html += `<col style="width:${colW}%">`;
+                html += `<col style="width:${totalW}%"></colgroup>`;
+                return html;
+            }
+        };
+
+        window.renderNumTd = function(val, decimals, extraClass) {
+            const text = val > 0 ? val.toFixed(decimals) : '-';
+            return `<td class="num-cell text-right ${extraClass}" style="font-size:11px;">${text}</td>`;
+        };
+
+        // Finds the smallest font size required by the tightest number cell, then applies that exact uniform size to ALL number cells
+        window.fitTableNumbers = function(containerEl) {
+            if (!containerEl) return;
+
+            // 1. Uniform sizing across all main data matrix tables
+            const dataCells = Array.from(containerEl.querySelectorAll('table.matrix-table:not(.grand-total-box) td.num-cell'));
+            if (dataCells.length > 0) {
+                let minUniformSize = 11;
+
+                // Reset all cells to uniform base size first
+                dataCells.forEach(cell => { cell.style.fontSize = '11px'; });
+
+                // Measure each non-empty number cell to find the smallest font size needed to fit cleanly
+                dataCells.forEach(cell => {
+                    const txt = (cell.textContent || '').trim();
+                    if (!txt || txt === '-') return;
+                    if (cell.clientWidth <= 0) return;
+
+                    let size = minUniformSize;
+                    cell.style.fontSize = size + 'px';
+                    let guard = 0;
+                    while (cell.scrollWidth > cell.clientWidth && size > 6.0 && guard < 25) {
+                        size = Math.max(6.0, size - 0.25);
+                        cell.style.fontSize = size.toFixed(2) + 'px';
+                        guard++;
+                    }
+                    if (size < minUniformSize) {
+                        minUniformSize = size;
+                    }
+                });
+
+                // Apply the single uniform font size to ALL number cells
+                const finalSizeStr = minUniformSize.toFixed(2) + 'px';
+                dataCells.forEach(cell => {
+                    cell.style.fontSize = finalSizeStr;
+                });
+            }
+
+            // 2. Separately fit the bottom grand total summary box if needed
+            const grandCells = Array.from(containerEl.querySelectorAll('table.grand-total-box td.num-cell'));
+            grandCells.forEach(cell => {
+                let size = parseFloat(cell.dataset.baseFont) || 13;
+                cell.style.fontSize = size + 'px';
+                let guard = 0;
+                while (cell.clientWidth > 0 && cell.scrollWidth > cell.clientWidth && size > 7.5 && guard < 20) {
+                    size -= 0.4;
+                    cell.style.fontSize = size.toFixed(1) + 'px';
+                    guard++;
+                }
+            });
+        };
+
+        window.addEventListener('resize', () => {
+            window.fitTableNumbers(document.getElementById('table-custom-report'));
+            const modal = document.getElementById('report-preview-modal');
+            if (modal && !modal.classList.contains('hidden')) {
+                window.fitTableNumbers(document.getElementById('preview-table-wrapper'));
+            }
+        });
+
+        window.addEventListener('beforeprint', () => {
+            window.fitTableNumbers(document.getElementById('preview-table-wrapper'));
+        });
+
+        const session = localStorage.getItem('dcf_session');
+        if (!session) { window.location.href = 'index.html'; }
+        else {
+            const user = JSON.parse(session);
+            if (!user.access.includes('reports')) window.location.href = 'dashboard.html';
+            
+            window.appState.currentUser = user;
+            document.getElementById('user-name-display').innerText = user.username;
+            document.getElementById('user-avatar').innerText = user.username.charAt(0).toUpperCase();
+            document.getElementById('logged-branch-display').innerText = user.branchName;
+            document.getElementById('current-date').textContent = new Date().toDateString();
+
+            const navMenu = document.getElementById('nav-menu');
+            navMap.forEach(item => {
+                if (user.access.includes(item.id)) {
+                    const isActive = item.id === 'reports' ? 'nav-active text-white' : 'text-slate-400 hover:bg-slate-800/50 hover:text-white';
+                    const mt = item.isBottom ? 'border-t border-slate-800 mt-2 pt-3' : '';
+                    navMenu.innerHTML += `<a href="${item.file}" class="nav-item flex items-center p-3 text-sm font-medium rounded-lg transition-all ${isActive} ${mt}">
+                        <i class="fas ${item.icon} w-6 text-center ${item.id==='reports'?'':item.color}"></i> ${item.label}
+                    </a>`;
+                }
+            });
+            document.getElementById('app-body').classList.remove('hidden');
+
+            client = createDbClient();
+
+            function safeParse(val, fallback) {
+                if (!val) return fallback;
+                try { return JSON.parse(val); } catch(e) { return fallback; }
+            }
+
+            Promise.all([
+                client.execute("SELECT id, name, status, fyStartMonth, expenseSettings FROM branches"),
+                client.execute("SELECT id, name, branchId, status FROM groups"),
+                client.execute("SELECT mNo, name, branchId, groupId, status FROM members"),
+                client.execute("SELECT * FROM transactions ORDER BY date DESC")
+            ]).then(([bRes, gRes, memRes, txRes]) => {
+                window.appState.branches = bRes.rows.map(b => ({
+                    ...b, 
+                    fyStartMonth: parseInt(b.fyStartMonth || 1),
+                    expenseSettings: safeParse(b.expenseSettings, {})
+                }));
+                window.appState.groups = gRes.rows;
+                window.appState.members = memRes.rows;
+                window.appState.transactions = txRes.rows.map(t => ({...t, months: JSON.parse(t.months || 'null')}));
+                
+                const activeBranches = window.appState.branches.filter(b => b.status === 'Active');
+                const accessibleBranches = user.currentSessionBranchId === 'ALL' ? activeBranches : activeBranches.filter(b => b.id === user.currentSessionBranchId);
+                
+                document.getElementById('rpt-branch').innerHTML = `<option value="ALL">All Branches</option>` + accessibleBranches.map(b => `<option value="${b.id}">${b.name}</option>`).join('');
+                
+                window.handleReportDateType();
+                window.updateReportSubTypes();
+                window.onReportBranchFilterChange();
+                window.handleReportModeChange();
+            }).catch(console.error);
+        }
+
+        window.toggleSidebar = function() {
+            document.getElementById('sidebar').classList.toggle('-translate-x-full');
+            document.getElementById('sidebar-overlay').classList.toggle('hidden');
+        }
+        window.scrollToReportPreview = function() {
+            const scrollEl = document.getElementById('reports-main-scroll');
+            const viewArea = document.getElementById('report-view-area');
+            if (scrollEl && viewArea) {
+                const targetTop = Math.max(0, viewArea.offsetTop - 16);
+                scrollEl.scrollTo({ top: targetTop, behavior: 'smooth' });
+            }
+        }
+        window.handleLogout = function() { logoutSession(); }
+
+        window.getBranchName = function(val) {
+            if (!val || val === '-') return '-';
+            const b = window.appState.branches.find(x => String(x.id)===String(val) || String(x.name)===String(val));
+            return b ? b.name : val;
+        };
+        window.getGroupName = function(val) {
+            if (!val || val === '-') return '-';
+            const g = window.appState.groups.find(x => String(x.id)===String(val) || String(x.name)===String(val));
+            return g ? g.name : val;
+        };
+        window.getBranchId = function(val) {
+            const b = window.appState.branches.find(x => String(x.id)===String(val) || String(x.name)===String(val));
+            return b ? b.id : val;
+        };
+        window.getGroupId = function(val) {
+            const g = window.appState.groups.find(x => String(x.id)===String(val) || String(x.name)===String(val));
+            return g ? g.id : val;
+        };
+
+        window.getSelectedReportMode = function() {
+            return document.querySelector('input[name="rpt_mode"]:checked')?.value || 'DETAILED';
+        };
+
+        window.handleReportModeChange = function() {
+            const mode = window.getSelectedReportMode();
+            const groupDiv = document.getElementById('div-group-filter');
+            if (groupDiv) {
+                groupDiv.classList.toggle('hidden', mode === 'SUMMARY_BRANCH');
+            }
+            window.handleSpecificTypeChange();
+        };
+
+        window.updatePrintOrientation = function() {
+            const val = document.getElementById('pdf-orientation').value;
+            const styleEl = document.getElementById('print-page-style');
+            window.cachedReportPdf = null;
+            
+            if (val === 'landscape') {
+                styleEl.innerHTML = `@page { size: A4 landscape; margin: 0 !important; } :root { --print-margin-v: 8mm; --print-margin-h: 8mm; }`;
+                document.getElementById('preview-orientation-label').innerText = 'Landscape';
+                document.getElementById('print-canvas').classList.remove('max-w-4xl');
+                document.getElementById('print-canvas').classList.add('max-w-6xl');
+            } else {
+                styleEl.innerHTML = `@page { size: A4 portrait; margin: 0 !important; } :root { --print-margin-v: 10mm; --print-margin-h: 10mm; }`;
+                document.getElementById('preview-orientation-label').innerText = 'Portrait';
+                document.getElementById('print-canvas').classList.add('max-w-4xl');
+                document.getElementById('print-canvas').classList.remove('max-w-6xl');
+            }
+            requestAnimationFrame(() => {
+                window.fitTableNumbers(document.getElementById('preview-table-wrapper'));
+            });
+            setTimeout(() => {
+                window.fitTableNumbers(document.getElementById('preview-table-wrapper'));
+            }, 320);
+        }
+
+        // Changing Branch Filter preserves already selected Date, Month, or Year values
+        window.onReportBranchFilterChange = function() {
+            const bVal = document.getElementById('rpt-branch').value;
+            const allowedGroups = window.appState.currentUser.currentSessionBranchId === 'ALL' ? window.appState.groups : window.appState.groups.filter(g => window.getBranchId(g.branchId) === window.appState.currentUser.currentSessionBranchId);
+            const groups = bVal === 'ALL' ? allowedGroups : allowedGroups.filter(g => window.getBranchId(g.branchId) === bVal);
+            document.getElementById('rpt-group').innerHTML = `<option value="ALL">All Groups</option>` + groups.map(g=>`<option value="${g.id}">${g.name}</option>`).join('');
+            
+            window.handleSpecificTypeChange();
+        }
+
+        window.handleReportDateType = function() {
+            const type = document.getElementById('rpt-date-type').value; 
+            const container = document.getElementById('rpt-date-inputs-container');
+            const multiYearContainer = document.getElementById('rpt-multi-year-container');
+            const hint = document.getElementById('rpt-fy-hint');
+            const cy = new Date().getFullYear(); 
+            const cm = String(new Date().getMonth() + 1).padStart(2, '0');
+            
+            hint.classList.add('hidden');
+            multiYearContainer.classList.add('hidden');
+            container.innerHTML = ``;
+            
+            if (type === 'MONTH') {
+                let monthGridHtml = `<div class="w-full"><label class="block text-xs font-semibold text-slate-700 mb-1">Select Months</label><div class="month-checkbox-grid">`;
+                monthNames.forEach(m => {
+                    const isChecked = m.id === cm ? 'checked' : '';
+                    monthGridHtml += `
+                        <label class="relative block">
+                            <input type="checkbox" name="rpt_months" value="${m.id}" class="sr-only month-checkbox-input" ${isChecked}>
+                            <div class="month-checkbox-label justify-center">${m.label}</div>
+                        </label>
+                    `;
+                });
+                monthGridHtml += `</div></div>`;
+                
+                container.innerHTML = `
+                <div class="flex flex-col gap-3 w-full border border-slate-200 bg-slate-50 p-4 rounded-xl shadow-inner">
+                    ${monthGridHtml}
+                    <div class="w-full shrink-0 mt-1">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Select Year</label>
+                        <input type="number" id="rpt-filter-year" value="${cy}" class="w-full border border-slate-300 rounded-xl p-3 text-sm focus:ring-1 focus:ring-blue-500 bg-white outline-none shadow-sm h-[40px]">
+                    </div>
+                </div>
+                `;
+            } else if (type === 'YEAR') {
+                hint.classList.remove('hidden');
+                multiYearContainer.classList.remove('hidden');
+                
+                let years = new Set(window.appState.transactions.map(t => new Date(t.date).getFullYear()));
+                if(years.size === 0) years.add(cy);
+                let sortedYears = Array.from(years).sort((a,b) => a - b);
+                let minYear = sortedYears[0] || cy;
+                let maxYear = sortedYears[sortedYears.length - 1] || cy;
+
+                multiYearContainer.innerHTML = `
+                    <div class="flex items-center space-x-3 w-full">
+                        <div class="flex-1">
+                            <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wide mb-1">From Year</label>
+                            <input type="number" id="rpt-year-from" value="${maxYear}" min="${minYear}" max="${maxYear + 5}" class="w-full border border-slate-300 rounded-lg p-2.5 text-sm focus:ring-1 focus:ring-blue-500 bg-white outline-none font-medium">
+                        </div>
+                        <div class="flex-1">
+                            <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wide mb-1">To Year</label>
+                            <input type="number" id="rpt-year-to" value="${maxYear}" min="${minYear}" max="${maxYear + 5}" class="w-full border border-slate-300 rounded-lg p-2.5 text-sm focus:ring-1 focus:ring-blue-500 bg-white outline-none font-medium">
+                        </div>
+                    </div>
+                `;
+            } else if (type === 'CUSTOM') {
+                container.innerHTML = `
+                <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl shadow-inner">
+                    <div class="flex items-center space-x-3 w-full">
+                        <div class="flex-1">
+                            <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wide mb-1">From</label>
+                            <input type="date" id="rpt-from-date" class="w-full border border-slate-300 rounded-lg p-2.5 text-sm focus:ring-1 focus:ring-blue-500 bg-white outline-none font-medium">
+                        </div>
+                        <div class="flex-1">
+                            <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wide mb-1">To</label>
+                            <input type="date" id="rpt-to-date" value="${today}" class="w-full border border-slate-300 rounded-lg p-2.5 text-sm focus:ring-1 focus:ring-blue-500 bg-white outline-none font-medium">
+                        </div>
+                    </div>
+                </div>`;
+            }
+        }
+
+        window.toggleReportMemberSearch = function(val) { document.getElementById('rpt-member-search-div').classList.toggle('hidden', val!=='SPECIFIC'); }
+        
+        window.searchMember = function(query) {
+            const resDiv = document.getElementById('rpt-search-results');
+            if(!query) { resDiv.classList.add('hidden'); return; }
+            let pool = window.appState.members;
+            const bf = document.getElementById('rpt-branch').value;
+            if (bf !== 'ALL') pool = pool.filter(m => window.getBranchId(m.branchId) === bf);
+            const q = query.toLowerCase();
+            const matches = pool.filter(m => (m.mNo && String(m.mNo).toLowerCase().includes(q)) || (m.name && String(m.name).toLowerCase().includes(q))).slice(0, 10);
+            
+            if(!matches.length) resDiv.innerHTML = `<div class="p-3 text-sm text-slate-500">No active members found.</div>`;
+            else resDiv.innerHTML = matches.map(m => `<div class="p-2.5 border-b border-slate-100 cursor-pointer hover:bg-blue-50 transition" onclick="window.selectMember('${m.mNo}', '${m.name.replace(/'/g, "\\'")}')"><div class="font-bold text-sm text-blue-900">${m.mNo} - ${m.name}</div></div>`).join('');
+            resDiv.classList.remove('hidden');
+        }
+
+        window.selectMember = function(mNo, name) {
+            document.getElementById('rpt-search-member-input').value = `${mNo} - ${name}`; 
+            document.getElementById('rpt-selected-mno').value = mNo; 
+            document.getElementById('rpt-search-results').classList.add('hidden');
+        }
+        window.clearMemberSelection = function() {
+            document.getElementById('rpt-search-member-input').value = ''; 
+            document.getElementById('rpt-selected-mno').value = ''; 
+            document.getElementById('rpt-search-results').classList.add('hidden');
+        }
+
+        window.updateReportSubTypes = function() {
+            const cat = document.getElementById('rpt-type').value; 
+            const sub = document.getElementById('rpt-sub-type');
+            
+            sub.innerHTML = '<option value="ALL">-- All Types --</option>';
+            if (cat === 'IN') {
+                sub.innerHTML += '<option value="Entrance Fee">Entrance Fee (ප්‍රවේශ ගාස්තු)</option><option value="Membership Fee">Membership Fee (සාමාජික මුදල්)</option><option value="Loan Repayment">Loan Repayment (ණය ආපසු ගෙවීම්)</option><option value="Fines">Fines (දඩ)</option><option value="Other">Other</option>';
+            } else if (cat === 'OUT') {
+                sub.innerHTML += '<option value="Welfare Fund">Welfare Fund (සුබසාධක ගෙවීම්)</option><option value="Loan Issue">Loan Issue (ණය ලබාදීම්)</option><option value="Office Expenses">Office Expenses (කාර්යාලීය වියදම්)</option><option value="Other">Other Expenses (වෙනත් වියදම්)</option>';
+            } else {
+                sub.innerHTML += '<option value="Entrance Fee">Entrance Fee</option><option value="Membership Fee">Membership Fee</option><option value="Loan Repayment">Loan Repayment</option><option value="Fines">Fines</option><option value="Welfare Fund">Welfare Fund</option><option value="Loan Issue">Loan Issue</option><option value="Office Expenses">Office Expenses</option><option value="Other">Other</option>';
+            }
+            
+            window.handleSpecificTypeChange();
+        }
+        
+        window.handleSpecificTypeChange = function() {
+            const mode = window.getSelectedReportMode();
+            const cat = document.getElementById('rpt-type').value;
+            const sub = document.getElementById('rpt-sub-type').value;
+            const memDiv = document.getElementById('div-member-filter');
+            const expDiv = document.getElementById('div-expense-filter');
+            const isExpType = (cat === 'OUT' && (sub === 'Office Expenses' || sub === 'Other'));
+            
+            if (isExpType) {
+                memDiv.classList.add('hidden');
+                expDiv.classList.remove('hidden');
+                
+                const bf = document.getElementById('rpt-branch').value;
+                const expSelect = document.getElementById('rpt-expense-acc');
+                expSelect.innerHTML = '<option value="ALL">All Expense Accounts</option>';
+                
+                if (bf !== 'ALL') {
+                    const branch = window.appState.branches.find(b => b.id === bf);
+                    if (branch && branch.expenseSettings) {
+                        const keys = Object.keys(branch.expenseSettings).sort();
+                        keys.forEach(k => {
+                            expSelect.innerHTML += `<option value="${k}">${k} - ${branch.expenseSettings[k]}</option>`;
+                        });
+                    }
+                } else {
+                    expSelect.innerHTML += '<option value="" disabled>-- Select a single branch to view specific accounts --</option>';
+                }
+            } else {
+                expDiv.classList.add('hidden');
+                if (mode === 'DETAILED') {
+                    memDiv.classList.remove('hidden');
+                } else {
+                    memDiv.classList.add('hidden');
+                }
+            }
+        }
+        
+        window.updateReportSubTypes();
+
+        // --- SUMMARY REPORT BUILDER (Branch Summary & Group Summary) ---
+        window.buildSummarySection = function(rows, mode, dateType, matrixCols, fyStartMonth, sub, sectionTitle, theme) {
+            const isCustom = (dateType === 'CUSTOM' || dateType === 'ALL');
+            const isBranchMode = (mode === 'SUMMARY_BRANCH');
+            const decimals = isCustom ? 0 : 2;
+
+            // Theme classes for Incomes vs Payments
+            const headerBg = theme === 'OUT' ? 'bg-rose-50 text-rose-900' : 'bg-emerald-50 text-emerald-900';
+            const totalText = theme === 'OUT' ? 'text-rose-800' : 'text-emerald-800';
+            const totalCellBg = theme === 'OUT' ? 'bg-rose-50/50 text-rose-700' : 'bg-emerald-50/50 text-emerald-700';
+
+            let sectionGrandTotal = 0;
+            let sectionHtml = '';
+            let exportRows = [];
+
+            if (isBranchMode) {
+                const branchMap = {};
+                rows.forEach(r => {
+                    const bName = window.getBranchName(r.mBranch) || 'Unknown Branch';
+                    if (!branchMap[bName]) branchMap[bName] = { name: bName, totals: {}, years: {}, rowTotal: 0 };
+
+                    sectionGrandTotal += r.amount;
+
+                    if (dateType === 'YEAR') {
+                        const txDate = new Date(r.date);
+                        const m = txDate.getMonth() + 1;
+                        let y = txDate.getFullYear();
+                        let targetFYStartYear = m < fyStartMonth ? y - 1 : y;
+                        let periodKey = (fyStartMonth === 1) ? `${targetFYStartYear}` : `${targetFYStartYear}-${targetFYStartYear + 1}`;
+                        branchMap[bName].totals[periodKey] = (branchMap[bName].totals[periodKey] || 0) + r.amount;
+                        branchMap[bName].rowTotal += r.amount;
+                    } else if (dateType === 'MONTH') {
+                        // Always record full receipt amount strictly on its receipt date
+                        const periodKey = r.date.substring(0, 7);
+                        branchMap[bName].totals[periodKey] = (branchMap[bName].totals[periodKey] || 0) + r.amount;
+                        branchMap[bName].rowTotal += r.amount;
+                    } else {
+                        const txDate = new Date(r.date);
+                        const m = txDate.getMonth() + 1;
+                        let y = txDate.getFullYear();
+                        let targetFYStartYear = m < fyStartMonth ? y - 1 : y;
+                        let yearKey = `${targetFYStartYear}-${targetFYStartYear + 1}`;
+                        if (!branchMap[bName].years[yearKey]) branchMap[bName].years[yearKey] = { totals: {}, rowTotal: 0 };
+
+                        // Always record full receipt amount strictly on its receipt date
+                        let mStr = String(m).padStart(2, '0');
+                        branchMap[bName].years[yearKey].totals[mStr] = (branchMap[bName].years[yearKey].totals[mStr] || 0) + r.amount;
+                        branchMap[bName].years[yearKey].rowTotal += r.amount;
+                        branchMap[bName].rowTotal += r.amount;
+                    }
+                });
+
+                const sortedBranches = Object.keys(branchMap).sort();
+                if (sortedBranches.length === 0) {
+                    return { html: `<div class="text-center py-4 text-xs text-slate-400 border border-slate-200 rounded-xl mb-4">${sectionTitle} - දත්ත නොමැත.</div>`, grandTotal: 0, exportRows: [] };
+                }
+
+                const colTotals = {};
+                matrixCols.forEach(c => colTotals[c.id] = 0);
+
+                sectionHtml += `<table class="matrix-table">`;
+                sectionHtml += window.buildMatrixColGroup(matrixCols.length, isCustom);
+
+                if (isCustom) {
+                    sectionHtml += `
+                        <thead>
+                            <tr><th colspan="16" class="${headerBg} text-sm py-2 text-left px-4 border-b-2 border-black">${sectionTitle}</th></tr>
+                            <tr>
+                                <th class="text-center">#</th>
+                                <th class="text-left">ශාඛාව (Branch)</th>
+                                <th class="text-center">වර්ෂය</th>
+                                ${matrixCols.map(c => `<th class="text-center whitespace-nowrap">${c.label}</th>`).join('')}
+                                <th class="text-right ${totalText} align-bottom">එකතුව</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                    `;
+                    sortedBranches.forEach((bKey, idx) => {
+                        const br = branchMap[bKey];
+                        const yearsList = Object.keys(br.years).sort();
+                        yearsList.forEach((yKey, yIdx) => {
+                            sectionHtml += `<tr>`;
+                            if (yIdx === 0) {
+                                sectionHtml += `<td class="text-center font-bold text-slate-500 row-span-cell" rowspan="${yearsList.length}">${String(idx + 1).padStart(2, '0')}</td>`;
+                                sectionHtml += `<td class="font-bold text-slate-800 text-left row-span-cell" rowspan="${yearsList.length}">${br.name}</td>`;
+                            }
+                            sectionHtml += `<td class="text-center font-bold text-blue-800 bg-blue-50/30" style="font-size:10px;">${yKey}</td>`;
+                            const valsObj = {};
+                            matrixCols.forEach(c => {
+                                const val = br.years[yKey].totals[c.id] || 0;
+                                colTotals[c.id] += val;
+                                valsObj[c.id] = val;
+                                sectionHtml += window.renderNumTd(val, decimals, `font-medium ${val > 0 ? 'text-slate-800' : 'text-slate-300'}`);
+                            });
+                            sectionHtml += window.renderNumTd(br.years[yKey].rowTotal, decimals, `font-bold ${totalCellBg}`);
+                            sectionHtml += `</tr>`;
+                            exportRows.push({ branch: br.name, group: '', year: yKey, totals: valsObj, rowTotal: br.years[yKey].rowTotal });
+                        });
+                    });
+                    sectionHtml += `<tr class="col-total bg-slate-100">`;
+                    sectionHtml += `<td colspan="3" class="text-left font-bold uppercase text-xs px-4 py-2 text-black">එකතුව</td>`;
+                    matrixCols.forEach(c => {
+                        sectionHtml += window.renderNumTd(colTotals[c.id], decimals, `${totalText} font-bold`);
+                    });
+                    sectionHtml += window.renderNumTd(sectionGrandTotal, decimals, `${totalText} font-black`);
+                    sectionHtml += `</tr></tbody></table>`;
+                } else {
+                    sectionHtml += `
+                        <thead>
+                            <tr><th colspan="${matrixCols.length + 3}" class="${headerBg} text-sm py-2 text-left px-4 border-b-2 border-black">${sectionTitle}</th></tr>
+                            <tr>
+                                <th class="text-center">#</th>
+                                <th class="text-left">ශාඛාව (Branch)</th>
+                                ${matrixCols.map(c => `<th class="text-center whitespace-nowrap pt-1"><div class="text-[9px] text-slate-500 font-bold mb-0.5 leading-none text-center">${c.year}</div><div class="text-center">${c.label}</div></th>`).join('')}
+                                <th class="text-right ${totalText} align-bottom">එකතුව</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                    `;
+                    sortedBranches.forEach((bKey, idx) => {
+                        const br = branchMap[bKey];
+                        sectionHtml += `<tr>`;
+                        sectionHtml += `<td class="text-center font-bold text-slate-500">${String(idx + 1).padStart(2, '0')}</td>`;
+                        sectionHtml += `<td class="font-bold text-slate-800 text-left">${br.name}</td>`;
+                        const valsObj = {};
+                        matrixCols.forEach(c => {
+                            const val = br.totals[c.id] || 0;
+                            colTotals[c.id] += val;
+                            valsObj[c.id] = val;
+                            sectionHtml += window.renderNumTd(val, decimals, `font-medium ${val > 0 ? 'text-slate-800' : 'text-slate-300'}`);
+                        });
+                        sectionHtml += window.renderNumTd(br.rowTotal, decimals, `font-bold ${totalCellBg}`);
+                        sectionHtml += `</tr>`;
+                        exportRows.push({ branch: br.name, group: '', year: '', totals: valsObj, rowTotal: br.rowTotal });
+                    });
+                    sectionHtml += `<tr class="col-total bg-slate-100">`;
+                    sectionHtml += `<td colspan="2" class="text-left font-bold uppercase text-xs px-4 py-2 text-black">එකතුව</td>`;
+                    matrixCols.forEach(c => {
+                        sectionHtml += window.renderNumTd(colTotals[c.id], decimals, `${totalText} font-bold`);
+                    });
+                    sectionHtml += window.renderNumTd(sectionGrandTotal, decimals, `${totalText} font-black`);
+                    sectionHtml += `</tr></tbody></table>`;
+                }
+
+                return { html: sectionHtml, grandTotal: sectionGrandTotal, exportRows };
+
+            } else {
+                const branchGroupMap = {};
+                rows.forEach(r => {
+                    const bName = window.getBranchName(r.mBranch) || 'Unknown Branch';
+                    const rawGName = window.getGroupName(r.mGroup);
+                    const gName = (!rawGName || rawGName === '-') ? 'කාර්යාලීය / පොදු (General)' : rawGName;
+
+                    if (!branchGroupMap[bName]) branchGroupMap[bName] = { branch: bName, groups: {}, branchTotal: 0 };
+                    if (!branchGroupMap[bName].groups[gName]) branchGroupMap[bName].groups[gName] = { name: gName, totals: {}, years: {}, rowTotal: 0 };
+
+                    sectionGrandTotal += r.amount;
+                    branchGroupMap[bName].branchTotal += r.amount;
+
+                    if (dateType === 'YEAR') {
+                        const txDate = new Date(r.date);
+                        const m = txDate.getMonth() + 1;
+                        let y = txDate.getFullYear();
+                        let targetFYStartYear = m < fyStartMonth ? y - 1 : y;
+                        let periodKey = (fyStartMonth === 1) ? `${targetFYStartYear}` : `${targetFYStartYear}-${targetFYStartYear + 1}`;
+                        branchGroupMap[bName].groups[gName].totals[periodKey] = (branchGroupMap[bName].groups[gName].totals[periodKey] || 0) + r.amount;
+                        branchGroupMap[bName].groups[gName].rowTotal += r.amount;
+                    } else if (dateType === 'MONTH') {
+                        // Always record full receipt amount strictly on its receipt date
+                        const periodKey = r.date.substring(0, 7);
+                        branchGroupMap[bName].groups[gName].totals[periodKey] = (branchGroupMap[bName].groups[gName].totals[periodKey] || 0) + r.amount;
+                        branchGroupMap[bName].groups[gName].rowTotal += r.amount;
+                    } else {
+                        const txDate = new Date(r.date);
+                        const m = txDate.getMonth() + 1;
+                        let y = txDate.getFullYear();
+                        let targetFYStartYear = m < fyStartMonth ? y - 1 : y;
+                        let yearKey = `${targetFYStartYear}-${targetFYStartYear + 1}`;
+                        if (!branchGroupMap[bName].groups[gName].years[yearKey]) branchGroupMap[bName].groups[gName].years[yearKey] = { totals: {}, rowTotal: 0 };
+
+                        // Always record full receipt amount strictly on its receipt date
+                        let mStr = String(m).padStart(2, '0');
+                        branchGroupMap[bName].groups[gName].years[yearKey].totals[mStr] = (branchGroupMap[bName].groups[gName].years[yearKey].totals[mStr] || 0) + r.amount;
+                        branchGroupMap[bName].groups[gName].years[yearKey].rowTotal += r.amount;
+                        branchGroupMap[bName].groups[gName].rowTotal += r.amount;
+                    }
+                });
+
+                const sortedBranches = Object.keys(branchGroupMap).sort();
+                if (sortedBranches.length === 0) {
+                    return { html: `<div class="text-center py-4 text-xs text-slate-400 border border-slate-200 rounded-xl mb-4">${sectionTitle} - දත්ත නොමැත.</div>`, grandTotal: 0, exportRows: [] };
+                }
+
+                sortedBranches.forEach(bKey => {
+                    const brObj = branchGroupMap[bKey];
+                    const sortedGroups = Object.keys(brObj.groups).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+                    const colTotals = {};
+                    matrixCols.forEach(c => colTotals[c.id] = 0);
+
+                    sectionHtml += `<table class="matrix-table">`;
+                    sectionHtml += window.buildMatrixColGroup(matrixCols.length, isCustom);
+
+                    if (isCustom) {
+                        sectionHtml += `
+                            <thead>
+                                <tr><th colspan="16" class="${headerBg} text-sm py-2 text-left px-4 border-b-2 border-black">${sectionTitle} &nbsp;|&nbsp; Branch: ${brObj.branch}</th></tr>
+                                <tr>
+                                    <th class="text-center">#</th>
+                                    <th class="text-left">කණ්ඩායම (Group)</th>
+                                    <th class="text-center">වර්ෂය</th>
+                                    ${matrixCols.map(c => `<th class="text-center whitespace-nowrap">${c.label}</th>`).join('')}
+                                    <th class="text-right ${totalText} align-bottom">එකතුව</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                        `;
+                        sortedGroups.forEach((gKey, gIdx) => {
+                            const gr = brObj.groups[gKey];
+                            const yearsList = Object.keys(gr.years).sort();
+                            yearsList.forEach((yKey, yIdx) => {
+                                sectionHtml += `<tr>`;
+                                if (yIdx === 0) {
+                                    sectionHtml += `<td class="text-center font-bold text-slate-500 row-span-cell" rowspan="${yearsList.length}">${String(gIdx + 1).padStart(2, '0')}</td>`;
+                                    sectionHtml += `<td class="font-bold text-slate-800 text-left row-span-cell" rowspan="${yearsList.length}">${gr.name}</td>`;
+                                }
+                                sectionHtml += `<td class="text-center font-bold text-blue-800 bg-blue-50/30" style="font-size:10px;">${yKey}</td>`;
+                                const valsObj = {};
+                                matrixCols.forEach(c => {
+                                    const val = gr.years[yKey].totals[c.id] || 0;
+                                    colTotals[c.id] += val;
+                                    valsObj[c.id] = val;
+                                    sectionHtml += window.renderNumTd(val, decimals, `font-medium ${val > 0 ? 'text-slate-800' : 'text-slate-300'}`);
+                                });
+                                sectionHtml += window.renderNumTd(gr.years[yKey].rowTotal, decimals, `font-bold ${totalCellBg}`);
+                                sectionHtml += `</tr>`;
+                                exportRows.push({ branch: brObj.branch, group: gr.name, year: yKey, totals: valsObj, rowTotal: gr.years[yKey].rowTotal });
+                            });
+                        });
+                        sectionHtml += `<tr class="col-total bg-slate-100">`;
+                        sectionHtml += `<td colspan="3" class="text-left font-bold uppercase text-xs px-4 py-2 text-black">එකතුව (${brObj.branch})</td>`;
+                        matrixCols.forEach(c => {
+                            sectionHtml += window.renderNumTd(colTotals[c.id], decimals, `${totalText} font-bold`);
+                        });
+                        sectionHtml += window.renderNumTd(brObj.branchTotal, decimals, `${totalText} font-black`);
+                        sectionHtml += `</tr></tbody></table>`;
+                    } else {
+                        sectionHtml += `
+                            <thead>
+                                <tr><th colspan="${matrixCols.length + 3}" class="${headerBg} text-sm py-2 text-left px-4 border-b-2 border-black">${sectionTitle} &nbsp;|&nbsp; Branch: ${brObj.branch}</th></tr>
+                                <tr>
+                                    <th class="text-center">#</th>
+                                    <th class="text-left">කණ්ඩායම (Group)</th>
+                                    ${matrixCols.map(c => `<th class="text-center whitespace-nowrap pt-1"><div class="text-[9px] text-slate-500 font-bold mb-0.5 leading-none text-center">${c.year}</div><div class="text-center">${c.label}</div></th>`).join('')}
+                                    <th class="text-right ${totalText} align-bottom">එකතුව</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                        `;
+                        sortedGroups.forEach((gKey, gIdx) => {
+                            const gr = brObj.groups[gKey];
+                            sectionHtml += `<tr>`;
+                            sectionHtml += `<td class="text-center font-bold text-slate-500">${String(gIdx + 1).padStart(2, '0')}</td>`;
+                            sectionHtml += `<td class="font-bold text-slate-800 text-left">${gr.name}</td>`;
+                            const valsObj = {};
+                            matrixCols.forEach(c => {
+                                const val = gr.totals[c.id] || 0;
+                                colTotals[c.id] += val;
+                                valsObj[c.id] = val;
+                                sectionHtml += window.renderNumTd(val, decimals, `font-medium ${val > 0 ? 'text-slate-800' : 'text-slate-300'}`);
+                            });
+                            sectionHtml += window.renderNumTd(gr.rowTotal, decimals, `font-bold ${totalCellBg}`);
+                            sectionHtml += `</tr>`;
+                            exportRows.push({ branch: brObj.branch, group: gr.name, year: '', totals: valsObj, rowTotal: gr.rowTotal });
+                        });
+                        sectionHtml += `<tr class="col-total bg-slate-100">`;
+                        sectionHtml += `<td colspan="2" class="text-left font-bold uppercase text-xs px-4 py-2 text-black">එකතුව (${brObj.branch})</td>`;
+                        matrixCols.forEach(c => {
+                            sectionHtml += window.renderNumTd(colTotals[c.id], decimals, `${totalText} font-bold`);
+                        });
+                        sectionHtml += window.renderNumTd(brObj.branchTotal, decimals, `${totalText} font-black`);
+                        sectionHtml += `</tr></tbody></table>`;
+                    }
+                });
+
+                return { html: sectionHtml, grandTotal: sectionGrandTotal, exportRows };
+            }
+        };
+
+        window.generateReport = function(e) {
+            e.preventDefault();
+            
+            Swal.fire({
+                title: 'Generating Report...',
+                html: 'Processing data & formatting Matrix, please wait...',
+                allowOutsideClick: false,
+                didOpen: () => {
+                    Swal.showLoading();
+                }
+            });
+
+            setTimeout(() => {
+                const mode = window.getSelectedReportMode();
+                const dateType = document.getElementById('rpt-date-type').value; 
+                const cat = document.getElementById('rpt-type').value; 
+                const sub = document.getElementById('rpt-sub-type').value; 
+                const memType = document.querySelector('input[name="rpt_member_type"]:checked').value; 
+                const mNo = document.getElementById('rpt-selected-mno').value; 
+                const grp = mode === 'SUMMARY_BRANCH' ? 'ALL' : document.getElementById('rpt-group').value; 
+                const branch = document.getElementById('rpt-branch').value;
+                
+                const isExpense = (cat === 'OUT' && (sub === 'Office Expenses' || sub === 'Other'));
+                const selectedExpAcc = document.getElementById('rpt-expense-acc').value;
+
+                if (mode === 'DETAILED' && !isExpense && memType === 'SPECIFIC' && !mNo) {
+                    Swal.fire('Error', 'Please select a member.', 'error');
+                    return;
+                }
+
+                let dataset = window.appState.transactions;
+                
+                if (window.appState.currentUser.currentSessionBranchId !== 'ALL') {
+                    const validMnos = window.appState.members.filter(m => window.getBranchId(m.branchId) === window.appState.currentUser.currentSessionBranchId).map(m => m.mNo);
+                    dataset = dataset.filter(t => validMnos.includes(t.mNo) || window.getBranchId(t.branchId) === window.appState.currentUser.currentSessionBranchId);
+                }
+
+                dataset = dataset.map(t => {
+                    const mem = window.appState.members.find(m => m.mNo === t.mNo);
+                    return { ...t, amount: parseFloat(t.amount) || 0, mName: mem?.name||'-', mGroup: mem?.groupId||'-', mBranch: mem?.branchId||t.branchId };
+                });
+
+                let rM=[], rY="", rF="", rT="", fyStart="", fyEnd="";
+                let dateTitleString = ""; 
+                
+                let fyStartMonth = 1; 
+                if (branch !== 'ALL') {
+                    const b = window.appState.branches.find(x => String(x.id) === String(branch));
+                    if (b && b.fyStartMonth) fyStartMonth = parseInt(b.fyStartMonth);
+                }
+                
+                if(dateType==='MONTH'){
+                    const cbElements = document.querySelectorAll('input[name="rpt_months"]:checked');
+                    rM = Array.from(cbElements).map(cb => cb.value);
+                    rY = document.getElementById('rpt-filter-year').value;
+                    
+                    if(rM.length === 0) {
+                        Swal.fire('Error', 'Please select at least one month.', 'error'); return;
+                    }
+                    dateTitleString = `- ${rY}`; 
+                }
+                if(dateType==='YEAR') {
+                    const yFrom = parseInt(document.getElementById('rpt-year-from').value);
+                    const yTo = parseInt(document.getElementById('rpt-year-to').value);
+                    
+                    if (isNaN(yFrom) || isNaN(yTo) || yFrom > yTo) {
+                        Swal.fire('Error', 'Please select a valid year range.', 'error');
+                        return;
+                    }
+                    
+                    if (yFrom === yTo) {
+                        if (fyStartMonth === 1) dateTitleString = `- ${yFrom}`;
+                        else dateTitleString = `- ${yFrom}-${yFrom+1}`;
+                    } else {
+                        if (fyStartMonth === 1) dateTitleString = `- ${yFrom} සිට ${yTo}`;
+                        else dateTitleString = `- ${yFrom}-${yFrom+1} සිට ${yTo}-${yTo+1}`;
+                    }
+
+                    let startM = String(fyStartMonth).padStart(2, '0');
+                    fyStart = `${yFrom}-${startM}-01`;
+                    
+                    let endYear = yTo;
+                    let endM = fyStartMonth - 1;
+                    if (endM === 0) {
+                        endM = 12;
+                    } else {
+                        endYear = yTo + 1; 
+                    }
+                    let lastDay = new Date(endYear, endM, 0).getDate();
+                    let endMStr = String(endM).padStart(2, '0');
+                    fyEnd = `${endYear}-${endMStr}-${lastDay}`;
+                }
+                if(dateType==='CUSTOM'){
+                    rF=document.getElementById('rpt-from-date')?.value; 
+                    rT=document.getElementById('rpt-to-date')?.value;
+                    dateTitleString = `- සිට ${rT}`;
+                    if(rF) {
+                        dateTitleString = `- ${rF} සිට ${rT}`;
+                        const customM = parseInt(rF.substring(5, 7));
+                        if (!isNaN(customM) && customM >= 1 && customM <= 12) {
+                            fyStartMonth = customM;
+                        }
+                    }
+                }
+                if(dateType==='ALL'){
+                    dateTitleString = `- සියලුම කාලයන්`;
+                }
+
+                window.reportSubTitleRaw = dateTitleString;
+
+                let filtered = dataset.filter(i => {
+                    if(i.status === 'Cancelled') return false; 
+                    
+                    if(dateType === 'MONTH') {
+                        const txY = i.date.substring(0,4);
+                        const txM = i.date.substring(5,7);
+                        if (txY !== rY || !rM.includes(txM)) return false;
+                    }
+                    if(dateType==='YEAR' && (i.date < fyStart || i.date > fyEnd)) return false;
+                    if(dateType==='CUSTOM' && ((rF && i.date<rF) || (rT && i.date>rT))) return false;
+                    
+                    if(cat!=='ALL' && i.direction!==cat) return false;
+                    if(sub!=='ALL' && i.category!==sub) return false;
+                    
+                    if(isExpense) {
+                        if (selectedExpAcc !== 'ALL' && i.details && !i.details.includes(`Account: ${selectedExpAcc}`)) return false;
+                    } else if (mode === 'DETAILED') {
+                        if(memType==='SPECIFIC' && i.mNo!==mNo) return false;
+                    }
+                    
+                    if(branch!=='ALL' && String(window.getBranchId(i.mBranch))!==String(branch)) return false;
+                    if(grp!=='ALL' && String(window.getGroupId(i.mGroup))!==String(grp)) return false;
+                    
+                    return true;
+                });
+                
+                filtered.sort((a,b) => {
+                    const gA = window.getGroupName(a.mGroup).toLowerCase();
+                    const gB = window.getGroupName(b.mGroup).toLowerCase();
+                    if (gA < gB) return -1;
+                    if (gA > gB) return 1;
+                    
+                    const mA = (a.mNo || '');
+                    const mB = (b.mNo || '');
+                    const mComp = mA.localeCompare(mB, undefined, {numeric: true});
+                    if (mComp !== 0) return mComp;
+
+                    return new Date(a.date) - new Date(b.date);
+                });
+
+                window.currentReportData = filtered; 
+                window.currentMatrixData = null;
+                window.currentSummaryData = null;
+                let finalHtml = '';
+                let totalAmount = 0;
+
+                // =========================================================
+                // BRANCH SUMMARY & GROUP SUMMARY REPORTS
+                // =========================================================
+                if (mode === 'SUMMARY_BRANCH' || mode === 'SUMMARY_GROUP') {
+                    let matrixCols = [];
+                    if (dateType === 'YEAR') {
+                        const yFrom = parseInt(document.getElementById('rpt-year-from').value);
+                        const yTo = parseInt(document.getElementById('rpt-year-to').value);
+                        for (let y = yFrom; y <= yTo; y++) {
+                            let label = (fyStartMonth === 1) ? `${y}` : `${y}-${y+1}`;
+                            matrixCols.push({ id: label, label: label, year: "Annual" });
+                        }
+                        document.getElementById('pdf-orientation').value = matrixCols.length > 6 ? 'landscape' : 'portrait';
+                    } else if (dateType === 'MONTH') {
+                        rM.sort((a,b) => parseInt(a) - parseInt(b)).forEach(sm => {
+                            let mLabel = monthNames.find(x => x.id === sm).label;
+                            matrixCols.push({ id: `${rY}-${sm}`, label: mLabel, year: rY });
+                        });
+                        document.getElementById('pdf-orientation').value = matrixCols.length > 6 ? 'landscape' : 'portrait';
+                    } else {
+                        for (let m = 0; m < 12; m++) {
+                            let actualMonth = ((fyStartMonth - 1 + m) % 12) + 1;
+                            let sm = String(actualMonth).padStart(2, '0');
+                            matrixCols.push({ id: sm, label: shortMonthNames[sm] });
+                        }
+                        document.getElementById('pdf-orientation').value = 'landscape';
+                    }
+                    window.updatePrintOrientation();
+
+                    const scopeLabel = mode === 'SUMMARY_BRANCH' ? 'ශාඛා' : 'කණ්ඩායම්';
+                    const exportSections = [];
+
+                    if (!filtered.length) {
+                        finalHtml = `<div class="text-center py-8 text-slate-500 font-medium">No records found.</div>`;
+                    } else if (cat === 'IN') {
+                        const inRows = filtered.filter(r => r.direction === 'IN');
+                        const res = window.buildSummarySection(inRows, mode, dateType, matrixCols, fyStartMonth, sub, `${scopeLabel} අනුව මුදල් ලැබීම් සාරාංශය (Incomes Summary)`, 'IN');
+                        totalAmount = res.grandTotal;
+                        finalHtml = res.html;
+                        exportSections.push({ title: 'Incomes Summary', rows: res.exportRows, total: res.grandTotal });
+
+                        finalHtml += `
+                            <table class="matrix-table grand-total-box" style="margin-top: 12px; margin-bottom: 0; border: 2px solid #111827; page-break-inside: avoid; break-inside: avoid;">
+                                <colgroup><col style="width:78%"><col style="width:22%"></colgroup>
+                                <tbody>
+                                    <tr class="bg-emerald-50">
+                                        <td class="text-left font-bold px-4 py-2.5 text-emerald-950 bg-emerald-50" style="font-size: 12px; border: 1px solid #111827;">මුළු ලැබීම් එකතුව</td>
+                                        <td class="num-cell text-right font-black text-emerald-950 bg-emerald-50 px-4 py-2.5" data-base-font="13" style="font-size: 13px; border: 1px solid #111827;">Rs. ${res.grandTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                                    </tr>
+                                </tbody>
+                            </table>`;
+                    } else if (cat === 'OUT') {
+                        const outRows = filtered.filter(r => r.direction === 'OUT');
+                        const res = window.buildSummarySection(outRows, mode, dateType, matrixCols, fyStartMonth, sub, `${scopeLabel} අනුව මුදල් ගෙවීම් සාරාංශය (Payments Summary)`, 'OUT');
+                        totalAmount = -res.grandTotal;
+                        finalHtml = res.html;
+                        exportSections.push({ title: 'Payments Summary', rows: res.exportRows, total: res.grandTotal });
+
+                        finalHtml += `
+                            <table class="matrix-table grand-total-box" style="margin-top: 12px; margin-bottom: 0; border: 2px solid #111827; page-break-inside: avoid; break-inside: avoid;">
+                                <colgroup><col style="width:78%"><col style="width:22%"></colgroup>
+                                <tbody>
+                                    <tr class="bg-rose-50">
+                                        <td class="text-left font-bold px-4 py-2.5 text-rose-950 bg-rose-50" style="font-size: 12px; border: 1px solid #111827;">මුළු ගෙවීම් එකතුව</td>
+                                        <td class="num-cell text-right font-black text-rose-950 bg-rose-50 px-4 py-2.5" data-base-font="13" style="font-size: 13px; border: 1px solid #111827;">Rs. ${res.grandTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                                    </tr>
+                                </tbody>
+                            </table>`;
+                    } else {
+                        const inRows = filtered.filter(r => r.direction === 'IN');
+                        const outRows = filtered.filter(r => r.direction === 'OUT');
+                        const resIn = window.buildSummarySection(inRows, mode, dateType, matrixCols, fyStartMonth, sub, `${scopeLabel} අනුව මුදල් ලැබීම් සාරාංශය (Incomes Summary)`, 'IN');
+                        const resOut = window.buildSummarySection(outRows, mode, dateType, matrixCols, fyStartMonth, sub, `${scopeLabel} අනුව මුදල් ගෙවීම් සාරාංශය (Payments Summary)`, 'OUT');
+                        totalAmount = resIn.grandTotal - resOut.grandTotal;
+
+                        exportSections.push({ title: 'Incomes Summary', rows: resIn.exportRows, total: resIn.grandTotal });
+                        exportSections.push({ title: 'Payments Summary', rows: resOut.exportRows, total: resOut.grandTotal });
+
+                        finalHtml = resIn.html + resOut.html + `
+                            <table class="matrix-table grand-total-box" style="margin-top: 14px; margin-bottom: 0; border: 2px solid #111827; page-break-inside: avoid; break-inside: avoid;">
+                                <colgroup><col style="width:74%"><col style="width:26%"></colgroup>
+                                <tbody>
+                                    <tr class="bg-emerald-50">
+                                        <td class="text-left font-bold px-4 py-2 text-emerald-900 bg-emerald-50" style="font-size: 12px; border: 1px solid #111827;">මුළු ලැබීම් එකතුව (Total Incomes)</td>
+                                        <td class="num-cell text-right font-black text-emerald-900 bg-emerald-50 px-4 py-2" data-base-font="12" style="font-size: 12px; border: 1px solid #111827;">Rs. ${resIn.grandTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                                    </tr>
+                                    <tr class="bg-rose-50">
+                                        <td class="text-left font-bold px-4 py-2 text-rose-900 bg-rose-50" style="font-size: 12px; border: 1px solid #111827;">මුළු ගෙවීම් එකතුව (Total Payments)</td>
+                                        <td class="num-cell text-right font-black text-rose-900 bg-rose-50 px-4 py-2" data-base-font="12" style="font-size: 12px; border: 1px solid #111827;">Rs. ${resOut.grandTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                                    </tr>
+                                    <tr class="bg-blue-50">
+                                        <td class="text-left font-bold px-4 py-2.5 text-blue-950 bg-blue-50" style="font-size: 12px; border: 1px solid #111827;">ශුද්ධ ශේෂය (Net Balance: ලැබීම් - ගෙවීම්)</td>
+                                        <td class="num-cell text-right font-black text-blue-950 bg-blue-50 px-4 py-2.5" data-base-font="13" style="font-size: 13px; border: 1px solid #111827;">Rs. ${totalAmount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                                    </tr>
+                                </tbody>
+                            </table>`;
+                    }
+
+                    window.currentSummaryData = {
+                        mode,
+                        dateType,
+                        cat,
+                        cols: matrixCols,
+                        sections: exportSections,
+                        netTotal: totalAmount
+                    };
+
+                    const viewArea = document.getElementById('report-view-area');
+                    const containerEl = document.getElementById('table-custom-report');
+                    containerEl.innerHTML = finalHtml;
+                    document.getElementById('rpt-total-amount').innerText = cat === 'ALL'
+                        ? `Rs. ${totalAmount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+                        : `Rs. ${Math.abs(totalAmount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+                    viewArea.classList.remove('hidden'); 
+                    viewArea.classList.add('flex');
+                    window.scrollToReportPreview();
+                    document.getElementById('rpt-summary-text').innerText = `Generated ${mode === 'SUMMARY_BRANCH' ? 'Branch Summary' : 'Group Summary'} | Transactions: ${filtered.length}`;
+
+                    requestAnimationFrame(() => window.fitTableNumbers(containerEl));
+                    Swal.close();
+                    return;
+                }
+
+                // =========================================================
+                // DETAILED MEMBER / EXPENSE REPORT
+                // =========================================================
+                if (!isExpense) {
+                    let matrix = {}; 
+                    let isCustomMultiRowMode = (dateType === 'CUSTOM' || dateType === 'ALL');
+
+                    const ensureMatrixMember = (bRaw, gRaw, memNo, memName) => {
+                        const gName = window.getGroupName(gRaw);
+                        const bName = window.getBranchName(bRaw);
+                        const gKey = `${bName}|||${gName}`;
+                        if (!matrix[gKey]) matrix[gKey] = { name: gName, branch: bName, members: {} };
+                        if (!matrix[gKey].members[memNo]) {
+                            matrix[gKey].members[memNo] = {
+                                name: memName || '-',
+                                totals: {},
+                                years: {},
+                                rowTotal: 0,
+                                mRowTotal: 0,
+                                txCount: 0
+                            };
+                        }
+                        return matrix[gKey].members[memNo];
+                    };
+
+                    // When "All Members" is selected, include all active members in scope (paid + unpaid) in order inside each group
+                    if (memType === 'ALL') {
+                        const sessionBranchId = window.appState.currentUser?.currentSessionBranchId || 'ALL';
+                        window.appState.members.forEach(m => {
+                            if (shouldIncludeMemberInAllMembersReport(m, {
+                                sessionBranchId,
+                                selectedBranchId: branch,
+                                selectedGroupId: grp,
+                                resolveBranchId: window.getBranchId,
+                                resolveGroupId: window.getGroupId
+                            })) {
+                                ensureMatrixMember(m.branchId, m.groupId, String(m.mNo), m.name);
+                            }
+                        });
+                    }
+                    
+                    filtered.forEach(r => {
+                        totalAmount += r.direction === 'IN' ? r.amount : -r.amount;
+                        const memberEntry = ensureMatrixMember(r.mBranch, r.mGroup, String(r.mNo), r.mName);
+                        memberEntry.txCount = (memberEntry.txCount || 0) + 1;
+                        
+                        let periodKey = ''; 
+                        
+                        if (dateType === 'YEAR') {
+                            const txDate = new Date(r.date);
+                            const m = txDate.getMonth() + 1;
+                            let y = txDate.getFullYear();
+                            
+                            let targetFYStartYear = y;
+                            if (m < fyStartMonth) targetFYStartYear = y - 1;
+                            
+                            if (fyStartMonth === 1) periodKey = `${targetFYStartYear}`;
+                            else periodKey = `${targetFYStartYear}-${targetFYStartYear + 1}`;
+                            
+                            memberEntry.totals[periodKey] = (memberEntry.totals[periodKey] || 0) + r.amount;
+                            memberEntry.rowTotal += r.amount;
+                        } 
+                        else if (dateType === 'MONTH') {
+                            // Always record full receipt amount strictly on its receipt date
+                            periodKey = r.date.substring(0, 7); 
+                            memberEntry.totals[periodKey] = (memberEntry.totals[periodKey] || 0) + r.amount;
+                            memberEntry.rowTotal += r.amount;
+                        } 
+                        else if (isCustomMultiRowMode) {
+                            const txDate = new Date(r.date);
+                            const m = txDate.getMonth() + 1;
+                            let y = txDate.getFullYear();
+                            
+                            let targetFYStartYear = y;
+                            if (m < fyStartMonth) targetFYStartYear = y - 1;
+                            
+                            let yearKey = `${targetFYStartYear}-${targetFYStartYear + 1}`; 
+                            
+                            if(!memberEntry.years[yearKey]) {
+                                memberEntry.years[yearKey] = { totals: {}, rowTotal: 0 };
+                            }
+                            
+                            // Always record full receipt amount strictly on its receipt date
+                            let mStr = String(m).padStart(2, '0');
+                            memberEntry.years[yearKey].totals[mStr] = (memberEntry.years[yearKey].totals[mStr] || 0) + r.amount;
+                            memberEntry.years[yearKey].rowTotal += r.amount;
+                            memberEntry.mRowTotal += r.amount;
+                        }
+                    });
+                    
+                    const sortedGroupKeys = Object.keys(matrix).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+                    let matrixCols = [];
+                    let totalMemberCount = 0;
+                    let unpaidMemberCount = 0;
+                    
+                    if (dateType === 'YEAR') {
+                        const yFrom = parseInt(document.getElementById('rpt-year-from').value);
+                        const yTo = parseInt(document.getElementById('rpt-year-to').value);
+                        
+                        for (let y = yFrom; y <= yTo; y++) {
+                            let label = (fyStartMonth === 1) ? `${y}` : `${y}-${y+1}`;
+                            matrixCols.push({ id: label, label: label, year: "Annual" });
+                        }
+                        
+                        window.currentMatrixData = { isMatrix: true, cols: matrixCols, matrix: matrix, totalAmount: totalAmount };
+                        
+                        if(matrixCols.length > 6) document.getElementById('pdf-orientation').value = 'landscape';
+                        else document.getElementById('pdf-orientation').value = 'portrait';
+                        window.updatePrintOrientation(); 
+                        
+                        finalHtml = '';
+                        sortedGroupKeys.forEach(gNameKey => {
+                            const group = matrix[gNameKey];
+                            finalHtml += `<table class="matrix-table">`;
+                            finalHtml += window.buildMatrixColGroup(matrixCols.length, false);
+                            finalHtml += `
+                                <thead>
+                                    <tr><th colspan="${matrixCols.length + 3}" class="text-blue-900 text-sm py-2 text-left px-4 border-b-2 border-black bg-gray-200">Branch: ${group.branch} | Group: ${group.name}</th></tr>
+                                    <tr>
+                                        <th class="text-center">#</th>
+                                        <th class="text-left">සාමාජික නම</th>
+                                        ${matrixCols.map(c => `<th class="text-center whitespace-nowrap pt-1"><div class="text-[9px] text-slate-500 font-bold mb-0.5 leading-none text-center">${c.year}</div><div class="text-center">${c.label}</div></th>`).join('')}
+                                        <th class="text-right text-blue-800 align-bottom">එකතුව</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                            `;
+                            
+                            let groupColTotals = {};
+                            matrixCols.forEach(c => groupColTotals[c.id] = 0);
+                            let groupRowTotal = 0;
+                            let mIndex = 1;
+
+                            Object.keys(group.members).sort((a,b) => a.localeCompare(b, undefined, {numeric: true})).forEach(mNo => {
+                                const mem = group.members[mNo];
+                                const isUnpaid = isUnpaidMatrixMember(mem);
+                                totalMemberCount++;
+                                if (isUnpaid) unpaidMemberCount++;
+                                const rowClass = isUnpaid ? ' class="unpaid-member-row" style="background-color:#fee2e2;"' : '';
+                                finalHtml += `<tr${rowClass}>`;
+                                finalHtml += `<td class="text-center font-bold ${isUnpaid ? 'text-red-800' : 'text-slate-500'}">${String(mIndex).padStart(2,'0')}</td>`;
+                                finalHtml += `<td class="font-semibold ${isUnpaid ? 'text-red-900' : 'text-slate-800'} text-left">${mNo} - ${mem.name}</td>`;
+                                
+                                matrixCols.forEach(c => {
+                                    const val = mem.totals[c.id] || 0;
+                                    groupColTotals[c.id] += val;
+                                    finalHtml += window.renderNumTd(val, 2, `font-medium ${val > 0 ? 'text-slate-800' : (isUnpaid ? 'text-red-400' : 'text-slate-300')}`);
+                                });
+                                
+                                groupRowTotal += mem.rowTotal;
+                                finalHtml += window.renderNumTd(mem.rowTotal, 2, isUnpaid ? 'font-bold text-red-700' : 'font-bold text-blue-700 bg-blue-50/50');
+                                finalHtml += `</tr>`;
+                                mIndex++;
+                            });
+                            
+                            finalHtml += `<tr class="col-total bg-slate-100">`;
+                            finalHtml += `<td colspan="2" class="text-left font-bold uppercase text-xs px-4 py-2 text-black">එකතුව</td>`;
+                            matrixCols.forEach(c => {
+                                finalHtml += window.renderNumTd(groupColTotals[c.id], 2, 'text-blue-800 font-bold');
+                            });
+                            finalHtml += window.renderNumTd(groupRowTotal, 2, 'text-blue-900 font-black');
+                            finalHtml += `</tr></tbody></table>`;
+                        });
+                        
+                    } else if (dateType === 'MONTH') {
+                        rM.sort((a,b) => parseInt(a) - parseInt(b)).forEach(sm => {
+                            let mLabel = monthNames.find(x => x.id === sm).label;
+                            matrixCols.push({ id: `${rY}-${sm}`, label: mLabel, year: rY });
+                        });
+                        
+                        window.currentMatrixData = { isMatrix: true, cols: matrixCols, matrix: matrix, totalAmount: totalAmount };
+                        
+                        if(matrixCols.length > 6) document.getElementById('pdf-orientation').value = 'landscape';
+                        else document.getElementById('pdf-orientation').value = 'portrait';
+                        window.updatePrintOrientation(); 
+                        
+                        finalHtml = '';
+                        sortedGroupKeys.forEach(gNameKey => {
+                            const group = matrix[gNameKey];
+                            finalHtml += `<table class="matrix-table">`;
+                            finalHtml += window.buildMatrixColGroup(matrixCols.length, false);
+                            finalHtml += `
+                                <thead>
+                                    <tr><th colspan="${matrixCols.length + 3}" class="text-blue-900 text-sm py-2 text-left px-4 border-b-2 border-black bg-gray-200">Branch: ${group.branch} | Group: ${group.name}</th></tr>
+                                    <tr>
+                                        <th class="text-center">#</th>
+                                        <th class="text-left">සාමාජික නම</th>
+                                        ${matrixCols.map(c => `<th class="text-center whitespace-nowrap pt-1"><div class="text-[9px] text-slate-500 font-bold mb-0.5 leading-none text-center">${c.year}</div><div class="text-center">${c.label}</div></th>`).join('')}
+                                        <th class="text-right text-blue-800 align-bottom">එකතුව</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                            `;
+                            
+                            let groupColTotals = {};
+                            matrixCols.forEach(c => groupColTotals[c.id] = 0);
+                            let groupRowTotal = 0;
+                            let mIndex = 1;
+
+                            Object.keys(group.members).sort((a,b) => a.localeCompare(b, undefined, {numeric: true})).forEach(mNo => {
+                                const mem = group.members[mNo];
+                                const isUnpaid = isUnpaidMatrixMember(mem);
+                                totalMemberCount++;
+                                if (isUnpaid) unpaidMemberCount++;
+                                const rowClass = isUnpaid ? ' class="unpaid-member-row" style="background-color:#fee2e2;"' : '';
+                                finalHtml += `<tr${rowClass}>`;
+                                finalHtml += `<td class="text-center font-bold ${isUnpaid ? 'text-red-800' : 'text-slate-500'}">${String(mIndex).padStart(2,'0')}</td>`;
+                                finalHtml += `<td class="font-semibold ${isUnpaid ? 'text-red-900' : 'text-slate-800'} text-left">${mNo} - ${mem.name}</td>`;
+                                
+                                matrixCols.forEach(c => {
+                                    const val = mem.totals[c.id] || 0;
+                                    groupColTotals[c.id] += val;
+                                    finalHtml += window.renderNumTd(val, 2, `font-medium ${val > 0 ? 'text-slate-800' : (isUnpaid ? 'text-red-400' : 'text-slate-300')}`);
+                                });
+                                
+                                groupRowTotal += mem.rowTotal;
+                                finalHtml += window.renderNumTd(mem.rowTotal, 2, isUnpaid ? 'font-bold text-red-700' : 'font-bold text-blue-700 bg-blue-50/50');
+                                finalHtml += `</tr>`;
+                                mIndex++;
+                            });
+                            
+                            finalHtml += `<tr class="col-total bg-slate-100">`;
+                            finalHtml += `<td colspan="2" class="text-left font-bold uppercase text-xs px-4 py-2 text-black">එකතුව</td>`;
+                            matrixCols.forEach(c => {
+                                finalHtml += window.renderNumTd(groupColTotals[c.id], 2, 'text-blue-800 font-bold');
+                            });
+                            finalHtml += window.renderNumTd(groupRowTotal, 2, 'text-blue-900 font-black');
+                            finalHtml += `</tr></tbody></table>`;
+                        });
+                        
+                    } else if (isCustomMultiRowMode) {
+                        for (let m = 0; m < 12; m++) {
+                            let actualMonth = ((fyStartMonth - 1 + m) % 12) + 1;
+                            let sm = String(actualMonth).padStart(2, '0');
+                            let mLabel = shortMonthNames[sm];
+                            matrixCols.push({ id: sm, label: mLabel });
+                        }
+
+                        window.currentMatrixData = { isMatrix: true, cols: matrixCols, matrix: matrix, totalAmount: totalAmount };
+
+                        document.getElementById('pdf-orientation').value = 'landscape';
+                        window.updatePrintOrientation(); 
+                        
+                        finalHtml = '';
+                        sortedGroupKeys.forEach(gNameKey => {
+                            const group = matrix[gNameKey];
+                            finalHtml += `<table class="matrix-table">`;
+                            finalHtml += window.buildMatrixColGroup(matrixCols.length, true);
+                            finalHtml += `
+                                <thead>
+                                    <tr><th colspan="16" class="text-blue-900 text-sm py-2 text-left px-4 border-b-2 border-black bg-gray-200">Branch: ${group.branch} | Group: ${group.name}</th></tr>
+                                    <tr>
+                                        <th class="text-center">#</th>
+                                        <th class="text-left">සාමාජික නම</th>
+                                        <th class="text-center">වර්ෂය</th>
+                                        ${matrixCols.map(c => `<th class="text-center whitespace-nowrap">${c.label}</th>`).join('')}
+                                        <th class="text-right text-blue-800 align-bottom">එකතුව</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                            `;
+                            
+                            let groupRowTotal = 0;
+                            let mIndex = 1;
+                            
+                            Object.keys(group.members).sort((a,b) => a.localeCompare(b, undefined, {numeric: true})).forEach(mNo => {
+                                const mem = group.members[mNo];
+                                const isUnpaid = isUnpaidMatrixMember(mem);
+                                totalMemberCount++;
+                                if (isUnpaid) unpaidMemberCount++;
+                                const rawYears = Object.keys(mem.years).sort();
+                                const yearsList = rawYears.length > 0 ? rawYears : ['-'];
+                                const rowClass = isUnpaid ? ' class="unpaid-member-row" style="background-color:#fee2e2;"' : '';
+                                
+                                yearsList.forEach((yKey, yIndex) => {
+                                    const yData = mem.years[yKey] || { totals: {}, rowTotal: 0 };
+                                    finalHtml += `<tr${rowClass}>`;
+                                    
+                                    if (yIndex === 0) {
+                                        finalHtml += `<td class="text-center font-bold ${isUnpaid ? 'text-red-800' : 'text-slate-500'} row-span-cell" rowspan="${yearsList.length}">${String(mIndex).padStart(2,'0')}</td>`;
+                                        finalHtml += `<td class="font-semibold ${isUnpaid ? 'text-red-900' : 'text-slate-800'} text-left row-span-cell" rowspan="${yearsList.length}">${mNo} - ${mem.name}</td>`;
+                                    }
+                                    
+                                    finalHtml += `<td class="text-center font-bold ${isUnpaid ? 'text-red-700' : 'text-blue-800 bg-blue-50/30'}" style="font-size:10px;">${yKey}</td>`;
+                                    
+                                    matrixCols.forEach(c => {
+                                        const val = yData.totals[c.id] || 0;
+                                        finalHtml += window.renderNumTd(val, 0, `font-medium ${val > 0 ? 'text-slate-800' : (isUnpaid ? 'text-red-400' : 'text-slate-300')}`);
+                                    });
+                                    
+                                    finalHtml += window.renderNumTd(yData.rowTotal, 0, isUnpaid ? 'font-bold text-red-700' : 'font-bold text-blue-700 bg-blue-50/50');
+                                    finalHtml += `</tr>`;
+                                });
+                                
+                                groupRowTotal += mem.mRowTotal;
+                                mIndex++;
+                            });
+                            
+                            finalHtml += `<tr class="col-total bg-slate-100">`;
+                            finalHtml += `<td colspan="3" class="text-left font-bold uppercase text-xs px-4 py-2 text-black">එකතුව</td>`;
+                            matrixCols.forEach(c => {
+                                finalHtml += `<td class="bg-gray-100 border-gray-300"></td>`;
+                            });
+                            finalHtml += window.renderNumTd(groupRowTotal, 0, 'text-blue-900 font-black');
+                            finalHtml += `</tr></tbody></table>`;
+                        });
+                    }
+
+                    window.currentMatrixStats = { totalMembers: totalMemberCount, unpaidMembers: unpaidMemberCount };
+
+                    if (sortedGroupKeys.length === 0) {
+                        finalHtml = `<div class="text-center py-8 text-slate-500 font-medium">No records found.</div>`;
+                    } else {
+                        finalHtml += `
+                            <table class="matrix-table grand-total-box" style="margin-top: 12px; margin-bottom: 0; border: 2px solid #111827; page-break-inside: avoid; break-inside: avoid;">
+                                <colgroup><col style="width:78%"><col style="width:22%"></colgroup>
+                                <tbody>
+                                    <tr class="bg-blue-50">
+                                        <td class="text-left font-bold px-4 py-2.5 text-blue-950 bg-blue-50" style="font-size: 12px; border: 1px solid #111827;">මුළු එකතුව</td>
+                                        <td class="num-cell text-right font-black text-blue-950 bg-blue-50 px-4 py-2.5" data-base-font="13" style="font-size: 13px; border: 1px solid #111827;">Rs. ${Math.abs(totalAmount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        `;
+                    }
+
+                } else {
+                    window.currentMatrixData = null; 
+                    document.getElementById('pdf-orientation').value = 'portrait';
+                    window.updatePrintOrientation();
+                    
+                    finalHtml = `
+                    <table class="w-full min-w-[750px] text-sm text-left text-slate-600 border-collapse">
+                        <thead class="text-xs text-slate-500 uppercase bg-slate-100 sticky top-0 shadow-sm z-10">
+                            <tr>
+                                <th class="px-4 py-3.5 font-semibold text-center border border-gray-300 bg-gray-200">Date</th>
+                                <th class="px-4 py-3.5 font-semibold text-center border border-gray-300 bg-gray-200">Receipt/Voucher</th>
+                                <th class="px-4 py-3.5 font-semibold text-center border border-gray-300 bg-gray-200">Expense Account</th>
+                                <th class="px-4 py-3.5 font-semibold text-center border border-gray-300 bg-gray-200">Details</th>
+                                <th class="px-4 py-3.5 text-right font-semibold border border-gray-300 bg-gray-200">Amount (Rs)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                    `;
+                    
+                    if(!filtered.length) {
+                        finalHtml += `<tr><td colspan="5" class="text-center py-8 text-slate-500 font-medium">No records found.</td></tr>`;
+                    } else {
+                        filtered.forEach(r => {
+                            totalAmount += r.direction === 'IN' ? r.amount : -r.amount;
+                            finalHtml += `
+                                <tr class="hover:bg-slate-50 transition border border-gray-300 text-black">
+                                    <td class="px-4 py-3.5 text-xs">${r.date}</td>
+                                    <td class="px-4 py-3.5 font-semibold text-xs">${r.receiptNo}</td>
+                                    <td class="px-4 py-3.5 text-sm font-bold">${r.category}</td>
+                                    <td class="px-4 py-3.5 text-xs font-medium">${r.details || '-'}</td>
+                                    <td class="px-4 py-3.5 text-right font-bold text-sm">Rs. ${r.amount.toFixed(2)}</td>
+                                </tr>`;
+                        });
+                        finalHtml += `
+                            <tr class="bg-gray-200 font-bold text-black" style="border-top: 2px solid #111827; page-break-inside: avoid; break-inside: avoid;">
+                                <td colspan="4" class="px-4 py-3 text-left font-bold text-xs border border-gray-400 bg-gray-200 text-black">මුළු එකතුව</td>
+                                <td class="px-4 py-3 text-right font-black text-sm border border-gray-400 bg-gray-200 text-blue-900">Rs. ${Math.abs(totalAmount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                            </tr>`;
+                    }
+                    finalHtml += `</tbody></table>`;
+                }
+                
+                const viewArea = document.getElementById('report-view-area');
+                const containerEl = document.getElementById('table-custom-report');
+                containerEl.innerHTML = finalHtml;
+                document.getElementById('rpt-total-amount').innerText = `Rs. ${Math.abs(totalAmount).toFixed(2)}`;
+                viewArea.classList.remove('hidden'); 
+                viewArea.classList.add('flex');
+                window.scrollToReportPreview();
+                
+                let summaryText = `Generated Report | Transactions: ${filtered.length}`;
+                if (!isExpense && window.currentMatrixStats && window.currentMatrixStats.totalMembers > 0) {
+                    const paidCount = window.currentMatrixStats.totalMembers - window.currentMatrixStats.unpaidMembers;
+                    summaryText = memType === 'ALL'
+                        ? `Generated Report | Members: ${window.currentMatrixStats.totalMembers} (Recorded: ${paidCount}, Unpaid: ${window.currentMatrixStats.unpaidMembers}) | Transactions: ${filtered.length}`
+                        : `Generated Report | Recorded Members: ${paidCount} | Transactions: ${filtered.length}`;
+                }
+                document.getElementById('rpt-summary-text').innerText = summaryText;
+                window.cachedReportPdf = null;
+                preloadPdfEngines();
+
+                requestAnimationFrame(() => window.fitTableNumbers(containerEl));
+                Swal.close();
+            }, 100); 
+        }
+
+        window.prepareReportPrintCanvas = function() {
+            const tableWrapper = document.getElementById('preview-table-wrapper');
+            tableWrapper.innerHTML = document.getElementById('table-custom-report').innerHTML;
+
+            const mode = window.getSelectedReportMode();
+            const sub = document.getElementById('rpt-sub-type').value;
+            let sinhalaSubTitle = "";
+            if (sub !== 'ALL') {
+                const trMap = { 'Membership Fee':'සාමාජික මුදල් වාර්තාව', 'Entrance Fee':'ප්‍රවේශ ගාස්තු වාර්තාව', 'Loan Repayment':'ණය ආපසු ගෙවීම් වාර්තාව', 'Fines':'දඩ මුදල් වාර්තාව', 'Welfare Fund':'සුබසාධක අරමුදල් වාර්තාව', 'Loan Issue':'ණය නිකුත් කිරීම් වාර්තාව', 'Office Expenses':'කාර්යාලීය වියදම් වාර්තාව', 'Other':'වෙනත් ගනුදෙනු වාර්තාව' };
+                sinhalaSubTitle = trMap[sub] || sub;
+            } else {
+                const cat = document.getElementById('rpt-type').value;
+                if (cat === 'IN') sinhalaSubTitle = 'මුදල් ලැබීම් වාර්තාව';
+                else if (cat === 'OUT') sinhalaSubTitle = 'මුදල් ගෙවීම් වාර්තාව';
+                else sinhalaSubTitle = 'පූර්ණ ගනුදෙනු වාර්තාව';
+            }
+
+            let prefix = '';
+            if (mode === 'SUMMARY_BRANCH') prefix = 'ශාඛා සාරාංශ වාර්තාව - ';
+            else if (mode === 'SUMMARY_GROUP') prefix = 'කණ්ඩායම් සාරාංශ වාර්තාව - ';
+
+            const mainTitle = "ධම්මික කොස්තා පදනම";
+            const fullSubTitle = `${prefix}${sinhalaSubTitle} ${window.reportSubTitleRaw}`.trim();
+
+            document.getElementById('print-main-title').innerText = mainTitle;
+            document.getElementById('print-sub-title').innerText = fullSubTitle;
+            document.getElementById('preview-gen-date').innerText = new Date().toLocaleString();
+
+            return {
+                element: document.getElementById('print-canvas'),
+                orientation: document.getElementById('pdf-orientation').value === 'landscape' ? 'landscape' : 'portrait',
+                mainTitle,
+                subTitle: fullSubTitle,
+                summaryText: document.getElementById('rpt-summary-text')?.innerText || '',
+                netTotal: document.getElementById('rpt-total-amount')?.innerText || ''
+            };
+        }
+
+        window.hasRenderableReportData = function() {
+            if (window.currentReportData && window.currentReportData.length > 0) return true;
+            if (window.currentMatrixData && window.currentMatrixData.matrix && Object.keys(window.currentMatrixData.matrix).length > 0) return true;
+            if (window.currentSummaryData && window.currentSummaryData.sections && window.currentSummaryData.sections.length > 0) return true;
+            return false;
+        };
+
+        window.previewCrystalReport = function() {
+            if(!window.hasRenderableReportData()) {
+                return Swal.fire('Info', 'No data available to print.', 'info');
+            }
+
+            window.prepareReportPrintCanvas();
+            window.updatePrintOrientation();
+
+            document.getElementById('report-preview-modal').classList.remove('hidden');
+            document.getElementById('report-preview-modal').classList.add('flex');
+
+            const tableWrapper = document.getElementById('preview-table-wrapper');
+            requestAnimationFrame(() => window.fitTableNumbers(tableWrapper));
+            setTimeout(() => window.fitTableNumbers(tableWrapper), 320);
+        }
+
+        window.cachedReportPdf = null;
+
+        window.getReportPdfCacheKey = function(opts) {
+            return `${opts.orientation}|${opts.subTitle}|${opts.summaryText}|${opts.netTotal}`;
+        };
+
+        window.downloadReportPdfFile = async function() {
+            if(!window.hasRenderableReportData()) {
+                return Swal.fire('Info', 'No data available to download.', 'info');
+            }
+            const opts = window.prepareReportPrintCanvas();
+            const cacheKey = window.getReportPdfCacheKey(opts);
+            const cached = window.cachedReportPdf && window.cachedReportPdf.key === cacheKey ? window.cachedReportPdf.prepared : undefined;
+
+            if (!cached) {
+                Swal.fire({
+                    title: 'Generating PDF...',
+                    text: 'වාර්තාව PDF ගොනුවක් ලෙස සකසමින් පවතී...',
+                    allowOutsideClick: false,
+                    didOpen: () => Swal.showLoading()
+                });
+            }
+            try {
+                const res = await downloadReportPdf(opts, cached);
+                window.cachedReportPdf = { key: cacheKey, prepared: res.prepared };
+                Swal.fire({
+                    toast: true,
+                    position: 'top-end',
+                    icon: 'success',
+                    title: 'PDF Downloaded',
+                    text: `${res.filename} (${res.pageCount} page${res.pageCount > 1 ? 's' : ''})`,
+                    timer: 3500,
+                    showConfirmButton: false
+                });
+            } catch (err) {
+                console.error('PDF Download Error:', err);
+                Swal.fire('Error', 'PDF සකස් කිරීමේදී දෝෂයක් ඇතිවිය. කරුණාකර නැවත උත්සාහ කරන්න.', 'error');
+            }
+        }
+
+        window.showWhatsAppDesktopPdfFallback = function(prepared) {
+            triggerBlobDownload(prepared.blob, prepared.filename);
+            const initialUrl = buildWhatsAppDirectChatUrl();
+            Swal.fire({
+                title: 'PDF Saved — Attach in WhatsApp',
+                icon: 'success',
+                html: `
+                    <div class="text-left text-sm text-slate-600 space-y-3">
+                        <p class="bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-lg p-3 text-xs font-medium leading-relaxed">
+                            <i class="fas fa-file-pdf mr-1.5 text-rose-600"></i>
+                            <strong>${prepared.filename}</strong> (${prepared.pageCount} page${prepared.pageCount > 1 ? 's' : ''}) ඔබේ උපාංගයට save විය. Desktop browser වලින් කෙලින්ම file attach කළ නොහැකි බැවින් පහතින් WhatsApp විවෘත කර මෙම PDF ගොනුව attach කර යවන්න.
+                        </p>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">WhatsApp Number (Optional — leave blank to open WhatsApp Web)</label>
+                            <input id="wa-phone-input" type="tel" placeholder="e.g. 0771234567" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm outline-none focus:border-emerald-500">
+                        </div>
+                        <a id="wa-open-link" href="${initialUrl}" target="_blank" rel="noopener noreferrer" class="w-full inline-flex items-center justify-center bg-[#16a34a] hover:bg-[#15803d] text-white font-semibold py-2.5 px-4 rounded-xl text-sm shadow transition">
+                            <i class="fab fa-whatsapp mr-2 text-lg"></i> Open WhatsApp
+                        </a>
+                    </div>
+                `,
+                showConfirmButton: false,
+                showCloseButton: true,
+                didOpen: () => {
+                    const phoneInput = document.getElementById('wa-phone-input');
+                    const openLink = document.getElementById('wa-open-link');
+                    if (phoneInput && openLink) {
+                        phoneInput.addEventListener('input', () => {
+                            openLink.setAttribute('href', buildWhatsAppDirectChatUrl(phoneInput.value));
+                        });
+                    }
+                }
+            });
+        };
+
+        window.showDirectWhatsAppPdfShareModal = function(prepared) {
+            Swal.fire({
+                title: 'PDF Ready to Share',
+                icon: 'success',
+                html: `
+                    <div class="text-left text-sm text-slate-600 space-y-3">
+                        <div class="bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-lg p-3 text-xs font-medium flex items-center gap-2.5">
+                            <i class="fas fa-file-pdf text-rose-600 text-xl shrink-0"></i>
+                            <div class="min-w-0">
+                                <div class="font-bold truncate">${prepared.filename}</div>
+                                <div class="text-[11px] text-emerald-700">${prepared.pageCount} page${prepared.pageCount > 1 ? 's' : ''} • PDF Document</div>
+                            </div>
+                        </div>
+                        <button type="button" id="btn-direct-whatsapp-pdf-share" class="w-full inline-flex items-center justify-center bg-[#16a34a] hover:bg-[#15803d] text-white font-semibold py-3 px-4 rounded-xl text-sm shadow-md transition">
+                            <i class="fab fa-whatsapp mr-2 text-lg"></i> Share PDF to WhatsApp
+                        </button>
+                        <p class="text-[11px] text-slate-500 text-center">Share මෙනුව විවෘත වූ පසු WhatsApp තෝරා PDF ගොනුව යවන්න.</p>
+                    </div>
+                `,
+                showConfirmButton: false,
+                showCloseButton: true,
+                didOpen: () => {
+                    const shareBtn = document.getElementById('btn-direct-whatsapp-pdf-share');
+                    if (shareBtn) {
+                        shareBtn.addEventListener('click', async () => {
+                            // Runs synchronously inside the user's fresh tap gesture (0ms latency)
+                            const directStatus = await tryNativeSharePdfFile(prepared.file);
+                            if (directStatus === 'shared') {
+                                Swal.fire({
+                                    toast: true,
+                                    position: 'top-end',
+                                    icon: 'success',
+                                    title: 'PDF Shared',
+                                    text: prepared.filename,
+                                    timer: 3000,
+                                    showConfirmButton: false
+                                });
+                            } else if (directStatus === 'cancelled') {
+                                Swal.close();
+                            } else if (directStatus === 'unsupported') {
+                                window.showWhatsAppDesktopPdfFallback(prepared);
+                            }
+                        });
+                    }
+                }
+            });
+        };
+
+        window.shareReportWhatsApp = async function() {
+            if(!window.hasRenderableReportData()) {
+                return Swal.fire('Info', 'No data available to share.', 'info');
+            }
+
+            const opts = window.prepareReportPrintCanvas();
+            const cacheKey = window.getReportPdfCacheKey(opts);
+
+            // Fast path: if this exact report PDF is already cached, invoke native file share immediately within the click gesture!
+            if (window.cachedReportPdf && window.cachedReportPdf.key === cacheKey) {
+                const cached = window.cachedReportPdf.prepared;
+                const status = await tryNativeSharePdfFile(cached.file);
+                if (status === 'shared') {
+                    Swal.fire({
+                        toast: true,
+                        position: 'top-end',
+                        icon: 'success',
+                        title: 'PDF Shared',
+                        text: cached.filename,
+                        timer: 3000,
+                        showConfirmButton: false
+                    });
+                    return;
+                }
+                if (status === 'cancelled') return;
+                if (status === 'needs-gesture') {
+                    window.showDirectWhatsAppPdfShareModal(cached);
+                    return;
+                }
+                window.showWhatsAppDesktopPdfFallback(cached);
+                return;
+            }
+
+            Swal.fire({
+                title: 'Preparing PDF for WhatsApp...',
+                text: 'WhatsApp හරහා බෙදාගැනීමට PDF ගොනුව සකසමින් පවතී...',
+                allowOutsideClick: false,
+                didOpen: () => Swal.showLoading()
+            });
+
+            try {
+                const prepared = await prepareReportPdfFile(opts);
+                window.cachedReportPdf = { key: cacheKey, prepared };
+                Swal.close();
+
+                const status = await tryNativeSharePdfFile(prepared.file);
+                if (status === 'shared') {
+                    Swal.fire({
+                        toast: true,
+                        position: 'top-end',
+                        icon: 'success',
+                        title: 'PDF Shared',
+                        text: prepared.filename,
+                        timer: 3000,
+                        showConfirmButton: false
+                    });
+                    return;
+                }
+                if (status === 'cancelled') {
+                    return;
+                }
+                if (status === 'needs-gesture') {
+                    // Android Chrome / iOS Safari: PDF is ready in memory — 1 tap shares the PDF file directly to WhatsApp!
+                    window.showDirectWhatsAppPdfShareModal(prepared);
+                    return;
+                }
+
+                // True desktop browser fallback (no OS file share support)
+                window.showWhatsAppDesktopPdfFallback(prepared);
+            } catch (err) {
+                console.error('WhatsApp PDF Share Error:', err);
+                Swal.fire('Error', 'PDF බෙදාගැනීමේදී දෝෂයක් ඇතිවිය. කරුණාකර නැවත උත්සාහ කරන්න.', 'error');
+            }
+        }
+
+        window.closeReportPreview = function() {
+            document.getElementById('report-preview-modal').classList.add('hidden');
+            document.getElementById('report-preview-modal').classList.remove('flex');
+        }
+
+        window.exportReportExcel = function() {
+            if(!window.hasRenderableReportData()) return Swal.fire('Info','No data available to export.','info');
+            
+            let csvContent = "\uFEFF"; 
+
+            if (window.currentSummaryData) {
+                const sData = window.currentSummaryData;
+                const isCustom = (sData.dateType === 'CUSTOM' || sData.dateType === 'ALL');
+                const isBranch = (sData.mode === 'SUMMARY_BRANCH');
+                const cols = sData.cols;
+                const decimals = isCustom ? 0 : 2;
+                const colHeaders = cols.map(c => isCustom ? c.label : `${c.year || ''} ${c.label}`.trim()).join(',');
+
+                sData.sections.forEach((sec, idx) => {
+                    if (idx > 0) csvContent += `\n`;
+                    csvContent += `"${sec.title}"\n`;
+                    if (isBranch) {
+                        csvContent += isCustom
+                            ? `Branch,Year,${colHeaders},Total\n`
+                            : `Branch,${colHeaders},Total\n`;
+                    } else {
+                        csvContent += isCustom
+                            ? `Branch,Group,Year,${colHeaders},Total\n`
+                            : `Branch,Group,${colHeaders},Total\n`;
+                    }
+
+                    sec.rows.forEach(r => {
+                        let rowStr = isBranch ? `"${r.branch}",` : `"${r.branch}","${r.group}",`;
+                        if (isCustom) rowStr += `"${r.year}",`;
+                        cols.forEach(c => {
+                            const v = r.totals[c.id] || 0;
+                            rowStr += `"${v > 0 ? v.toFixed(decimals) : 0}",`;
+                        });
+                        rowStr += `"${r.rowTotal.toFixed(decimals)}"\n`;
+                        csvContent += rowStr;
+                    });
+
+                    const emptyPrefix = isBranch
+                        ? (isCustom ? `"",""` : `""`)
+                        : (isCustom ? `"","",""` : `"",""`);
+                    csvContent += `"එකතුව",${emptyPrefix.replace(/^"",/, '')},${cols.map(()=>'""').join(',')},"${sec.total.toFixed(2)}"\n`;
+                });
+
+                if (sData.cat === 'ALL') {
+                    csvContent += `\n"ශුද්ධ ශේෂය (Net Balance)","${sData.netTotal.toFixed(2)}"\n`;
+                }
+            } else if (window.currentMatrixData && window.currentMatrixData.isMatrix) {
+                const isCustom = document.getElementById('rpt-date-type').value === 'CUSTOM' || document.getElementById('rpt-date-type').value === 'ALL';
+                const cols = window.currentMatrixData.cols;
+                const mat = window.currentMatrixData.matrix;
+                
+                if (isCustom) {
+                    csvContent += `Branch,Group,Member No,Name,Year,${cols.map(c=>c.label).join(',')},Total\n`;
+                    
+                    Object.keys(mat).sort((a,b) => a.localeCompare(b, undefined, {numeric:true})).forEach(gName => {
+                        const group = mat[gName];
+                        Object.keys(group.members).sort((a,b) => a.localeCompare(b, undefined, {numeric:true})).forEach(mNo => {
+                            const mem = group.members[mNo];
+                            const rawYears = Object.keys(mem.years).sort();
+                            const yearsList = rawYears.length > 0 ? rawYears : ['-'];
+                            yearsList.forEach(yKey => {
+                                const yData = mem.years[yKey] || { totals: {}, rowTotal: 0 };
+                                let rowStr = `"${group.branch}","${group.name}","${mNo}","${mem.name}","${yKey}",`;
+                                cols.forEach(c => {
+                                    const v = yData.totals[c.id] || 0;
+                                    rowStr += `"${v > 0 ? v.toFixed(0) : 0}",`;
+                                });
+                                rowStr += `"${yData.rowTotal.toFixed(0)}"\n`;
+                                csvContent += rowStr;
+                            });
+                        });
+                    });
+                    csvContent += `\n"මුළු එකතුව","","","","",${cols.map(()=>'""').join(',')},"${Math.abs(window.currentMatrixData.totalAmount).toFixed(2)}"\n`;
+                } else {
+                    csvContent += `Branch,Group,Member No,Name,${cols.map(c=>`${c.year || ''} ${c.label}`).join(',')},Total\n`;
+                    
+                    Object.keys(mat).sort((a,b) => a.localeCompare(b, undefined, {numeric:true})).forEach(gName => {
+                        const group = mat[gName];
+                        Object.keys(group.members).sort((a,b) => a.localeCompare(b, undefined, {numeric:true})).forEach(mNo => {
+                            const mem = group.members[mNo];
+                            let rowStr = `"${group.branch}","${group.name}","${mNo}","${mem.name}",`;
+                            cols.forEach(c => {
+                                const v = mem.totals[c.id] || 0;
+                                rowStr += `"${v > 0 ? v.toFixed(2) : 0}",`;
+                            });
+                            rowStr += `"${mem.rowTotal.toFixed(2)}"\n`;
+                            csvContent += rowStr;
+                        });
+                    });
+                    csvContent += `\n"මුළු එකතුව","","","",${cols.map(()=>'""').join(',')},"${Math.abs(window.currentMatrixData.totalAmount).toFixed(2)}"\n`;
+                }
+            } else {
+                csvContent += "Date,Receipt,Category,Details,Amount\n";
+                let expGrandTotal = 0;
+                window.currentReportData.forEach(r => {
+                    const signedAmt = r.direction === 'OUT' ? -r.amount : r.amount;
+                    expGrandTotal += signedAmt;
+                    csvContent += `"${r.date}","${r.receiptNo}","${r.category}","${r.details||'-'}","${signedAmt}"\n`;
+                });
+                csvContent += `\n"මුළු එකතුව","","","","${Math.abs(expGrandTotal).toFixed(2)}"\n`;
+            }
+            
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.setAttribute("download", `DCF_Report_${Date.now()}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+        
+        let idleSeconds = 600; 
+        let warningShown = false;
+        window.resetIdleTimer = function() { idleSeconds = 600; warningShown = false; };
+        window.startIdleTimer = function() {
+            setInterval(() => {
+                idleSeconds--;
+                const mins = Math.ceil(idleSeconds / 60);
+                const displayEl = document.getElementById('idle-timer-display');
+                if (displayEl) {
+                    displayEl.innerHTML = `<i class="fas fa-clock mr-1"></i> ${mins}m`;
+                    if (mins <= 2) {
+                        displayEl.classList.remove('text-slate-400');
+                        displayEl.classList.add('text-red-500', 'font-bold', 'animate-pulse');
+                    } else {
+                        displayEl.classList.add('text-slate-400');
+                        displayEl.classList.remove('text-red-500', 'font-bold', 'animate-pulse');
+                    }
+                }
+                if (idleSeconds <= 60 && !warningShown) {
+                    warningShown = true;
+                    Swal.fire({toast: true, position: 'top-end', icon: 'warning', title: 'Session Expiring Soon!', text: 'තවත් විනාඩි 1කින් පද්ධතිය ස්වයංක්‍රීයව Logout වේ.', timer: 5000, showConfirmButton: false});
+                }
+                if (idleSeconds <= 0) {
+                    Swal.fire({title: 'Session Expired!', text: 'ඔබේ Session කාලය අවසන් වූ බැවින් ස්වයංක්‍රීයව Logout විය.', icon: 'info', timer: 2500, showConfirmButton: false}).then(() => { window.handleLogout(); });
+                }
+            }, 1000);
+        };
+        ['mousemove', 'mousedown', 'keypress', 'touchmove', 'scroll'].forEach(evt => {
+            document.addEventListener(evt, window.resetIdleTimer, true);
+        });
+        if (localStorage.getItem('dcf_session')) {
+            window.startIdleTimer();
+        }
+    </script>
+</body>
+</html>

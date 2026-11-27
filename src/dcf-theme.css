@@ -1,0 +1,273 @@
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Sinhala:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+:root {
+  --dcf-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --dcf-sidebar-top: #071124;
+  --dcf-sidebar-mid: #0b1931;
+  --dcf-sidebar-bottom: #060e1d;
+  --dcf-accent: #2563eb;
+  --dcf-accent-dark: #1d4ed8;
+  --dcf-border: rgba(15, 23, 42, 0.08);
+  --dcf-card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px -12px rgba(15, 23, 42, 0.1);
+  --dcf-card-shadow-hover: 0 4px 12px rgba(15, 23, 42, 0.06), 0 14px 30px -14px rgba(15, 23, 42, 0.16);
+}
+
+/* Crisp typography across application workspace while preserving print forms */
+body#app-body {
+  font-family: 'Plus Jakarta Sans', 'Noto Sans Sinhala', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Tabular figures for aligned financial numbers and counters */
+#app-body table td,
+#app-body table th,
+#app-body .num-cell,
+#app-body [id*="total"],
+#app-body [id*="amount"],
+#app-body [id*="balance"],
+#app-body [id*="kpi"],
+#app-body [id*="stat"] {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Executive sidebar depth & brand stage */
+aside#sidebar {
+  background: linear-gradient(180deg, var(--dcf-sidebar-top) 0%, var(--dcf-sidebar-mid) 58%, var(--dcf-sidebar-bottom) 100%) !important;
+  box-shadow: 4px 0 28px rgba(2, 6, 23, 0.28);
+}
+
+aside#sidebar > div:first-child {
+  background: linear-gradient(180deg, rgba(15, 34, 68, 0.72) 0%, rgba(7, 17, 36, 0.92) 100%) !important;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+}
+
+aside#sidebar > div:first-child img {
+  margin-bottom: 0 !important;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.45));
+  transition: transform 200ms var(--dcf-ease), filter 200ms ease;
+}
+
+aside#sidebar > div:first-child img:hover {
+  transform: scale(1.03);
+  filter: drop-shadow(0 8px 18px rgba(37, 99, 235, 0.35));
+}
+
+/* Sidebar navigation micro-interactions & stagger */
+#nav-menu .nav-item {
+  position: relative;
+  transition: transform 160ms var(--dcf-ease), background-color 160ms ease, color 160ms ease, box-shadow 180ms ease;
+  will-change: transform, opacity;
+  animation: dcfNavIn 260ms var(--dcf-ease) both;
+}
+
+#nav-menu .nav-item:nth-child(1) { animation-delay: 20ms; }
+#nav-menu .nav-item:nth-child(2) { animation-delay: 45ms; }
+#nav-menu .nav-item:nth-child(3) { animation-delay: 70ms; }
+#nav-menu .nav-item:nth-child(4) { animation-delay: 95ms; }
+#nav-menu .nav-item:nth-child(5) { animation-delay: 120ms; }
+#nav-menu .nav-item:nth-child(6) { animation-delay: 145ms; }
+#nav-menu .nav-item:nth-child(7) { animation-delay: 170ms; }
+#nav-menu .nav-item:nth-child(8) { animation-delay: 195ms; }
+
+#nav-menu .nav-item:not(.nav-active):hover {
+  transform: translateX(4px);
+  background-color: rgba(30, 41, 59, 0.72);
+}
+
+#nav-menu .nav-item.nav-active {
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%) !important;
+  box-shadow: 0 6px 16px -4px rgba(37, 99, 235, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+#nav-menu .nav-item i {
+  transition: transform 160ms var(--dcf-ease);
+}
+
+#nav-menu .nav-item:hover i {
+  transform: scale(1.1);
+}
+
+/* Subtle architectural canvas & frosted header */
+#app-body main {
+  background: radial-gradient(circle at 88% 0%, rgba(37, 99, 235, 0.045), transparent 44%), #f1f5f9 !important;
+}
+
+#app-body main > header {
+  background: rgba(255, 255, 255, 0.88) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--dcf-border) !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+#app-body main > header h2 {
+  letter-spacing: -0.02em;
+}
+
+/* Smooth workspace content entrance */
+#app-body main > div > div {
+  animation: dcfFadeSlideUp 320ms var(--dcf-ease) both;
+}
+
+#app-body main > div > div:nth-child(2) {
+  animation-delay: 45ms;
+}
+
+#app-body main > div > div:nth-child(3) {
+  animation-delay: 90ms;
+}
+
+/* Refined single-elevation cards without changing layout structure */
+#app-body main .bg-white.rounded-2xl,
+#app-body main .bg-white.rounded-xl {
+  border-color: var(--dcf-border);
+  box-shadow: var(--dcf-card-shadow);
+  transition: box-shadow 200ms var(--dcf-ease), border-color 180ms ease, transform 200ms var(--dcf-ease);
+}
+
+/* Subtle lift on interactive KPI / summary stat cards */
+#app-body main .grid > .bg-white.rounded-2xl:hover,
+#app-body main .grid > .bg-white.rounded-xl:hover {
+  box-shadow: var(--dcf-card-shadow-hover);
+  border-color: rgba(37, 99, 235, 0.18);
+}
+
+/* Crisp form inputs and selects */
+#app-body input[type="text"],
+#app-body input[type="number"],
+#app-body input[type="date"],
+#app-body input[type="email"],
+#app-body input[type="tel"],
+#app-body input[type="password"],
+#app-body select,
+#app-body textarea {
+  transition: border-color 150ms ease, box-shadow 160ms ease, background-color 150ms ease;
+}
+
+#app-body input:focus,
+#app-body select:focus,
+#app-body textarea:focus {
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+}
+
+/* Smooth tactile micro-interactions on action buttons */
+#app-body button,
+#app-body a.rounded-xl,
+#app-body a.rounded-lg {
+  transition: transform 150ms var(--dcf-ease), box-shadow 180ms ease, background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+#app-body main button:not(:disabled):hover,
+#report-preview-modal button:not(:disabled):hover {
+  transform: translateY(-1px);
+}
+
+#app-body main button:not(:disabled):active,
+#report-preview-modal button:not(:disabled):active {
+  transform: translateY(0) scale(0.985);
+}
+
+#app-body button:focus-visible,
+#app-body a:focus-visible,
+#report-preview-modal button:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+/* Smooth table row highlight */
+#app-body table tbody tr {
+  transition: background-color 130ms ease;
+}
+
+/* Smooth reveal for modals and generated reports */
+#report-view-area:not(.hidden) {
+  animation: dcfFadeSlideUp 320ms var(--dcf-ease) both;
+}
+
+#report-preview-modal:not(.hidden) > div,
+[id^="modal-"]:not(.hidden) > div {
+  animation: dcfModalPop 220ms var(--dcf-ease) both;
+}
+
+/* Custom scrollbar refinement */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.55);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.78);
+}
+
+/* Keyframes (compositor-only properties: transform & opacity) */
+@keyframes dcfFadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes dcfNavIn {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes dcfModalPop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Respect accessibility reduced-motion preference */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Strict isolation during native printing so reports & member forms stay 100% clean */
+@media print {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  #app-body main,
+  #app-body main .bg-white.rounded-2xl,
+  #app-body main .bg-white.rounded-xl {
+    background: #ffffff !important;
+    box-shadow: none !important;
+  }
+}

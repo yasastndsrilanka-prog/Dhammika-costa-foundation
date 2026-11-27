@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>User Control - Dhammika Costa Foundation</title>
+    <link rel="icon" type="image/png" href="/assets/logo/favicon.png">
+    <link rel="apple-touch-icon" href="/assets/logo/favicon.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; }
+        .nav-active { background-color: #2563eb; color: white; border-radius: 0.5rem; box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.3); }
+        .section-hidden { display: none !important; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        .modal-enter { animation: fadeIn 0.3s ease-out forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+    </style>
+</head>
+<body class="flex h-screen overflow-hidden bg-slate-100 hidden" id="app-body">
+
+    <!-- Mobile Sidebar Overlay -->
+    <div id="sidebar-overlay" class="fixed inset-0 bg-slate-900 bg-opacity-50 z-40 hidden md:hidden backdrop-blur-sm" onclick="window.toggleSidebar()"></div>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="fixed inset-y-0 left-0 w-64 bg-[#070e1c] text-slate-300 flex flex-col transition-transform duration-300 z-50 transform -translate-x-full md:relative md:translate-x-0 shrink-0 shadow-2xl border-r border-slate-800">
+        <div class="p-5 text-center border-b border-slate-800/80 flex justify-between items-center md:block bg-[#050912]">
+            <div class="w-full flex flex-col items-center justify-center">
+                <img src="/assets/logo/logo.png" alt="DCF Logo" class="w-full max-w-[160px] h-auto object-contain px-2">
+            </div>
+            <button class="md:hidden text-slate-400 hover:text-white absolute right-4 top-4" onclick="window.toggleSidebar()"><i class="fas fa-times text-xl"></i></button>
+        </div>
+        
+        <div class="p-4 border-b border-slate-800/80 flex items-center space-x-3 bg-slate-900/30">
+            <div class="w-10 h-10 bg-blue-600 text-white rounded-full flex items-center justify-center font-bold shadow-inner text-sm shrink-0" id="user-avatar">U</div>
+            <div class="flex-1 overflow-hidden">
+                <p class="text-sm font-bold truncate text-slate-100" id="user-name-display">User</p>
+                <p class="text-[10px] text-blue-400 truncate font-medium flex items-center"><i class="fas fa-circle text-[6px] mr-1 text-emerald-400"></i> <span id="logged-branch-display">Branch</span></p>
+            </div>
+            <button onclick="window.handleLogout()" class="text-slate-500 hover:text-red-400 transition p-2 rounded-lg shrink-0" title="Logout"><i class="fas fa-power-off"></i></button>
+        </div>
+
+        <nav class="flex-1 p-4 space-y-1.5 overflow-y-auto" id="nav-menu"></nav>
+        
+        <div class="p-4 bg-[#050912] text-[10px] text-center flex flex-col space-y-2 border-t border-slate-800/80 shrink-0">
+            <div class="flex justify-between items-center text-slate-400 px-2">
+                <span class="flex items-center"><i class="fas fa-wifi text-[8px] mr-1 text-emerald-400"></i> Connected</span>
+                <span id="idle-timer-display" class="flex items-center"><i class="fas fa-clock mr-1"></i> 10m</span>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 flex flex-col h-screen overflow-hidden relative bg-[#f4f7fb]">
+        <header class="bg-white shadow-sm p-4 md:px-6 flex justify-between items-center z-10 shrink-0 border-b border-slate-200">
+            <div class="flex items-center">
+                <button class="md:hidden text-slate-500 hover:text-blue-600 mr-4 transition" onclick="window.toggleSidebar()"><i class="fas fa-bars text-xl"></i></button>
+                <h2 class="text-xl font-bold text-slate-800 tracking-tight">User Control / Admin</h2>
+            </div>
+            <div class="flex items-center space-x-3">
+                <span class="text-xs md:text-sm font-medium text-blue-700 bg-blue-50 py-1.5 px-4 rounded-full border border-blue-100 shadow-sm" id="current-date"></span>
+            </div>
+        </header>
+
+        <div class="flex-1 overflow-y-auto p-4 md:p-6 relative scroll-smooth">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 mb-10 max-w-6xl mx-auto">
+                <h3 class="text-xl font-bold text-slate-800 mb-6 border-b border-slate-100 pb-3 flex items-center"><i class="fas fa-user-shield text-blue-600 mr-2 bg-blue-50 p-2 rounded-xl"></i> System Access Control</h3>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    
+                    <!-- Create User Form -->
+                    <div class="lg:col-span-1 bg-slate-50 p-6 rounded-2xl border border-slate-200 shadow-sm">
+                        <h4 class="font-bold text-slate-700 mb-5 text-sm uppercase tracking-wide flex items-center"><i class="fas fa-user-plus mr-2 text-blue-500"></i> Create New User</h4>
+                        <form id="form-user" onsubmit="window.saveUser(event)" class="space-y-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Username <span class="text-red-500">*</span></label>
+                                <input type="text" id="usr-name" required class="w-full border border-slate-300 rounded-xl p-3 text-sm focus:ring-1 focus:ring-blue-500 outline-none bg-white shadow-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Password <span class="text-red-500">*</span></label>
+                                <input type="password" id="usr-pass" required class="w-full border border-slate-300 rounded-xl p-3 text-sm focus:ring-1 focus:ring-blue-500 outline-none bg-white shadow-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Assign Branch <span class="text-red-500">*</span></label>
+                                <select id="usr-branch" required class="w-full border border-slate-300 rounded-xl p-3 text-sm focus:ring-1 focus:ring-blue-500 outline-none bg-white shadow-sm font-medium text-slate-700"></select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-2">Module Access</label>
+                                <div class="space-y-2 bg-white p-4 rounded-xl border border-slate-200 text-xs shadow-inner">
+                                    <label class="flex items-center cursor-pointer hover:bg-slate-50 p-1.5 rounded transition"><input type="checkbox" value="dashboard" class="usr-access mr-2 text-blue-600 rounded"> Dashboard</label>
+                                    <label class="flex items-center cursor-pointer hover:bg-slate-50 p-1.5 rounded transition"><input type="checkbox" value="incomes" class="usr-access mr-2 text-blue-600 rounded"> Incomes (Receipts)</label>
+                                    <label class="flex items-center cursor-pointer hover:bg-slate-50 p-1.5 rounded transition"><input type="checkbox" value="payments" class="usr-access mr-2 text-blue-600 rounded"> Payments Vouchers</label>
+                                    <label class="flex items-center cursor-pointer hover:bg-slate-50 p-1.5 rounded transition"><input type="checkbox" value="registration" class="usr-access mr-2 text-blue-600 rounded"> Member Registration</label>
+                                    <label class="flex items-center cursor-pointer hover:bg-slate-50 p-1.5 rounded transition"><input type="checkbox" value="database" class="usr-access mr-2 text-blue-600 rounded"> Database Management</label>
+                                    <label class="flex items-center cursor-pointer hover:bg-slate-50 p-1.5 rounded transition"><input type="checkbox" value="history" class="usr-access mr-2 text-blue-600 rounded"> Transaction History</label>
+                                    <label class="flex items-center cursor-pointer hover:bg-slate-50 p-1.5 rounded transition"><input type="checkbox" value="reports" class="usr-access mr-2 text-blue-600 rounded"> Advanced Reports</label>
+                                    <label class="flex items-center cursor-pointer hover:bg-slate-50 p-1.5 rounded transition"><input type="checkbox" value="admin" class="usr-access mr-2 text-blue-600 rounded"> Admin Control</label>
+                                </div>
+                            </div>
+                            <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-xl shadow-md shadow-blue-500/30 transition mt-4">Save User</button>
+                        </form>
+                    </div>
+
+                    <!-- User List -->
+                    <div class="lg:col-span-2 space-y-4">
+                        <h4 class="font-bold text-slate-700 text-sm uppercase tracking-wide flex items-center"><i class="fas fa-users-cog mr-2 text-slate-400"></i> Active System Users</h4>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-200 shadow-sm">
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1.5">Search Username</label>
+                                <input type="text" id="filter-usr-search" placeholder="Search user..." oninput="window.renderAdmin()" class="w-full border border-slate-300 rounded-xl p-2.5 text-sm bg-white outline-none focus:ring-1 focus:ring-blue-500 shadow-sm">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1.5">Filter Branch</label>
+                                <select id="filter-usr-branch" onchange="window.renderAdmin()" class="w-full border border-slate-300 rounded-xl p-2.5 text-sm bg-white outline-none focus:ring-1 focus:ring-blue-500 font-medium text-slate-700 shadow-sm">
+                                    <option value="ALL">All Branches</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1.5">Filter Role</label>
+                                <select id="filter-usr-role" onchange="window.renderAdmin()" class="w-full border border-slate-300 rounded-xl p-2.5 text-sm bg-white outline-none focus:ring-1 focus:ring-blue-500 font-medium text-slate-700 shadow-sm">
+                                    <option value="ALL">All Roles</option>
+                                    <option value="Admin">Admin</option>
+                                    <option value="User">Standard User</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div class="overflow-x-auto border border-slate-200 rounded-2xl shadow-sm">
+                            <table class="w-full text-sm text-left text-slate-600">
+                                <thead class="text-xs text-slate-500 uppercase bg-slate-100 border-b border-slate-200">
+                                    <tr>
+                                        <th class="px-4 py-3.5 font-semibold">Username</th>
+                                        <th class="px-4 py-3.5 font-semibold">Branch</th>
+                                        <th class="px-4 py-3.5 font-semibold">Access Rights</th>
+                                        <th class="px-4 py-3.5 text-center font-semibold">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="table-users" class="divide-y divide-slate-100 bg-white"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="h-10 w-full"></div>
+        </div>
+    </main>
+
+    <!-- Generic Edit User Modal -->
+    <div id="modal-generic" class="fixed inset-0 bg-slate-900 bg-opacity-75 backdrop-blur-sm z-[110] hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md modal-enter overflow-hidden flex flex-col max-h-[95vh]">
+            <div class="p-4 border-b border-slate-200 flex justify-between items-center bg-slate-50 shrink-0"><h3 class="font-bold text-slate-800 flex items-center" id="generic-modal-title"><i class="fas fa-user-edit text-blue-600 mr-2 bg-blue-100 p-1.5 rounded-lg"></i> Edit User</h3><button onclick="window.closeModal('modal-generic')" class="text-slate-400 hover:text-red-500 hover:bg-red-50 p-2 rounded transition"><i class="fas fa-times text-xl"></i></button></div>
+            <div class="p-6 bg-white overflow-y-auto flex-1 custom-scroll">
+                <form id="form-generic" onsubmit="window.submitGenericEdit(event)" class="space-y-4">
+                    <input type="hidden" id="gen-type"><input type="hidden" id="gen-id">
+                    
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1" id="gen-label-name">Username</label><input type="text" id="gen-val-name" required class="w-full border border-slate-300 rounded-xl p-3 text-sm focus:ring-1 focus:ring-blue-500 outline-none"></div>
+                    
+                    <div id="gen-field-branch"><label class="block text-xs font-semibold text-slate-600 mb-1">Select Branch</label><select id="gen-val-branch" class="w-full border border-slate-300 rounded-xl p-3 text-sm focus:ring-1 focus:ring-blue-500 outline-none font-medium"></select></div>
+                    
+                    <div id="gen-field-pass"><label class="block text-xs font-semibold text-slate-600 mb-1">New Password (leave blank to keep current)</label><input type="password" id="gen-val-pass" class="w-full border border-slate-300 rounded-xl p-3 text-sm focus:ring-1 focus:ring-blue-500 outline-none"></div>
+                    
+                    <div id="gen-field-access">
+                        <label class="block text-xs font-semibold text-slate-600 mb-2">Module Access</label>
+                        <div class="space-y-2 bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-xs shadow-inner">
+                            <label class="flex items-center cursor-pointer hover:bg-slate-100 p-1.5 rounded transition"><input type="checkbox" value="dashboard" class="gen-access mr-2 text-blue-600 rounded"> Dashboard</label>
+                            <label class="flex items-center cursor-pointer hover:bg-slate-100 p-1.5 rounded transition"><input type="checkbox" value="incomes" class="gen-access mr-2 text-blue-600 rounded"> Incomes</label>
+                            <label class="flex items-center cursor-pointer hover:bg-slate-100 p-1.5 rounded transition"><input type="checkbox" value="payments" class="gen-access mr-2 text-blue-600 rounded"> Payments</label>
+                            <label class="flex items-center cursor-pointer hover:bg-slate-100 p-1.5 rounded transition"><input type="checkbox" value="registration" class="gen-access mr-2 text-blue-600 rounded"> Registration</label>
+                            <label class="flex items-center cursor-pointer hover:bg-slate-100 p-1.5 rounded transition"><input type="checkbox" value="database" class="gen-access mr-2 text-blue-600 rounded"> Database</label>
+                            <label class="flex items-center cursor-pointer hover:bg-slate-100 p-1.5 rounded transition"><input type="checkbox" value="history" class="gen-access mr-2 text-blue-600 rounded"> History</label>
+                            <label class="flex items-center cursor-pointer hover:bg-slate-100 p-1.5 rounded transition"><input type="checkbox" value="reports" class="gen-access mr-2 text-blue-600 rounded"> Reports</label>
+                            <label class="flex items-center cursor-pointer hover:bg-slate-100 p-1.5 rounded transition"><input type="checkbox" value="admin" class="gen-access mr-2 text-blue-600 rounded"> Admin Control</label>
+                        </div>
+                    </div>
+                    
+                    <div class="flex justify-end pt-5 mt-2 border-t border-slate-100"><button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 px-8 rounded-xl shadow-md shadow-blue-500/30 transition">Save Changes</button></div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { createDbClient, logoutSession } from "/src/db-client.ts";
+
+        const navMap = [
+            { id: 'dashboard', icon: 'fa-home', label: 'Dashboard', file: 'dashboard.html', color: 'text-blue-400' },
+            { id: 'incomes', icon: 'fa-hand-holding-dollar', label: 'Income Receipts', file: 'income.html', color: 'text-emerald-400' },
+            { id: 'payments', icon: 'fa-file-invoice-dollar', label: 'Payments Vouchers', file: 'payment.html', color: 'text-orange-400' },
+            { id: 'registration', icon: 'fa-user-plus', label: 'Member Registration', file: 'memberreg.html', color: 'text-blue-400' },
+            { id: 'database', icon: 'fa-database', label: 'Database Management', file: 'members.html', color: 'text-indigo-400' },
+            { id: 'history', icon: 'fa-history', label: 'Transaction History', file: 'transaction.html', color: 'text-teal-400' },
+            { id: 'reports', icon: 'fa-chart-pie', label: 'Advanced Reports', file: 'reports.html', color: 'text-pink-400' },
+            { id: 'admin', icon: 'fa-user-shield', label: 'User Control / Admin', file: 'usercontrol.html', color: 'text-slate-300', isBottom: true }
+        ];
+
+        let client;
+        window.appState = { currentUser: null, branches: [], users: [] };
+
+        const session = localStorage.getItem('dcf_session');
+        if (!session) { window.location.href = 'index.html'; }
+        else {
+            const user = JSON.parse(session);
+            if (!user.access.includes('admin')) window.location.href = 'dashboard.html';
+            
+            window.appState.currentUser = user;
+            document.getElementById('user-name-display').innerText = user.username;
+            document.getElementById('user-avatar').innerText = user.username.charAt(0).toUpperCase();
+            document.getElementById('logged-branch-display').innerText = user.branchName;
+            document.getElementById('current-date').textContent = new Date().toDateString();
+
+            const navMenu = document.getElementById('nav-menu');
+            navMap.forEach(item => {
+                if (user.access.includes(item.id)) {
+                    const isActive = item.id === 'admin' ? 'nav-active text-white' : 'text-slate-400 hover:bg-slate-800/50 hover:text-white';
+                    const mt = item.isBottom ? 'border-t border-slate-800 mt-2 pt-3' : '';
+                    navMenu.innerHTML += `<a href="${item.file}" class="nav-item flex items-center p-3 text-sm font-medium rounded-lg transition-all ${isActive} ${mt}">
+                        <i class="fas ${item.icon} w-6 text-center ${item.id==='admin'?'':item.color}"></i> ${item.label}
+                    </a>`;
+                }
+            });
+            document.getElementById('app-body').classList.remove('hidden');
+
+            client = createDbClient();
+
+            Promise.all([
+                client.execute("SELECT id, name, status FROM branches"),
+                client.execute("SELECT * FROM users")
+            ]).then(([bRes, uRes]) => {
+                window.appState.branches = bRes.rows;
+                window.appState.users = uRes.rows.map(u => ({...u, access: JSON.parse(u.access || '[]')}));
+                
+                const activeBranches = bRes.rows.filter(b => b.status === 'Active');
+                const branchOpts = `<option value="ALL">Main Branch (All Access)</option>` + activeBranches.map(b => `<option value="${b.id}">${b.name}</option>`).join('');
+                
+                document.getElementById('usr-branch').innerHTML = branchOpts;
+                document.getElementById('gen-val-branch').innerHTML = branchOpts;
+                document.getElementById('filter-usr-branch').innerHTML = `<option value="ALL">All Branches</option>` + branchOpts;
+                
+                window.renderAdmin();
+            }).catch(console.error);
+        }
+
+        window.toggleSidebar = function() {
+            document.getElementById('sidebar').classList.toggle('-translate-x-full');
+            document.getElementById('sidebar-overlay').classList.toggle('hidden');
+        }
+        window.handleLogout = function() { logoutSession(); }
+        window.getBranchName = function(val) { const b = window.appState.branches.find(x => String(x.id)===val); return b ? b.name : val; };
+        window.getBranchId = function(val) { const b = window.appState.branches.find(x => String(x.id)===val || String(x.name)===val); return b ? b.id : val; };
+
+        window.renderAdmin = function() {
+            const searchQ = (document.getElementById('filter-usr-search')?.value || '').toLowerCase().trim();
+            const branchF = document.getElementById('filter-usr-branch')?.value || 'ALL';
+            const roleF = document.getElementById('filter-usr-role')?.value || 'ALL';
+
+            const filteredUsers = window.appState.users.filter(u => {
+                if (searchQ && !(u.username || '').toLowerCase().includes(searchQ)) return false;
+                if (branchF === 'MAIN_ALL' && u.branchId !== 'ALL') return false;
+                if (branchF !== 'ALL' && branchF !== 'MAIN_ALL' && window.getBranchId(u.branchId) !== branchF) return false;
+                if (roleF !== 'ALL' && u.role !== roleF) return false;
+                return true;
+            });
+
+            document.getElementById('table-users').innerHTML = filteredUsers.map(u => {
+                const b = u.branchId === 'ALL' ? 'Main Branch (All)' : window.getBranchName(u.branchId);
+                return `<tr class="border-b border-slate-100 hover:bg-slate-50 transition">
+                    <td class="px-4 py-3.5 font-semibold text-slate-800">${u.username} <span class="text-[10px] bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full ml-2 shadow-sm">${u.role==='Admin'?'ADMIN':''}</span></td>
+                    <td class="px-4 py-3.5 text-xs font-medium text-slate-600">${b}</td>
+                    <td class="px-4 py-3.5 text-[10px] text-slate-500 truncate max-w-[200px]" title="${u.access ? u.access.join(', ') : ''}">${u.access ? u.access.join(', ') : ''}</td>
+                    <td class="px-4 py-3.5 text-center space-x-2 whitespace-nowrap">
+                        <button onclick="window.openGenericEdit('users', '${u.id}')" class="text-blue-500 hover:bg-blue-50 hover:text-blue-700 p-1.5 rounded transition"><i class="fas fa-edit"></i></button>
+                        <button onclick="window.deleteUser('${u.id}')" class="text-red-500 hover:bg-red-50 hover:text-red-700 p-1.5 rounded transition"><i class="fas fa-trash"></i></button>
+                    </td>
+                </tr>`;
+            }).join('');
+        }
+
+        window.saveUser = async function(e) {
+            e.preventDefault();
+            const access = Array.from(document.querySelectorAll('.usr-access:checked')).map(cb=>cb.value);
+            const user = { id: 'U' + Date.now(), username: document.getElementById('usr-name').value.trim(), password: document.getElementById('usr-pass').value, branchId: document.getElementById('usr-branch').value, role: access.includes('admin') ? 'Admin' : 'User', access: access };
+            
+            window.appState.users.push(user); 
+            e.target.reset(); 
+            window.renderAdmin(); 
+            Swal.fire({toast:true, icon:'success', title:'User Created', timer:1500, showConfirmButton:false});
+            
+            try { 
+                await client.execute({ sql: "INSERT INTO users (id, username, password, branchId, role, access) VALUES (?,?,?,?,?,?)", args: [user.id, user.username, user.password, user.branchId, user.role, JSON.stringify(user.access)]}); 
+            } catch(err){ console.error(err); }
+        }
+
+        window.deleteUser = async function(id) { 
+            if(id === window.appState.currentUser.id) return Swal.fire('Error', 'You cannot delete your own active account.', 'error');
+            Swal.fire({title: 'Delete User?', text: 'This action is permanent.', icon: 'warning', showCancelButton: true, confirmButtonColor: '#ef4444'}).then(async r => {
+                if(r.isConfirmed) {
+                    window.appState.users = window.appState.users.filter(u => u.id !== id); window.renderAdmin();
+                    try { await client.execute({ sql: "DELETE FROM users WHERE id = ?", args: [id] }); } catch(err) { console.error(err); }
+                }
+            });
+        }
+
+        window.openGenericEdit = function(type, id) {
+            const item = window.appState.users.find(x => x.id === id); if(!item) return;
+            document.getElementById('gen-type').value = type; 
+            document.getElementById('gen-id').value = id; 
+            
+            document.getElementById('gen-val-name').value = item.username; 
+            document.getElementById('gen-val-branch').value = item.branchId; 
+            document.getElementById('gen-val-pass').value = ''; 
+            
+            document.querySelectorAll('.gen-access').forEach(cb => cb.checked = item.access && item.access.includes(cb.value)); 
+            
+            document.getElementById('modal-generic').classList.remove('hidden'); 
+            document.getElementById('modal-generic').classList.add('flex');
+        }
+        
+        window.submitGenericEdit = async function(e) {
+            e.preventDefault(); 
+            const id = document.getElementById('gen-id').value; 
+            const item = window.appState.users.find(x => x.id === id);
+            if(item) {
+                item.username = document.getElementById('gen-val-name').value; 
+                item.branchId = document.getElementById('gen-val-branch').value; 
+                
+                const pass = document.getElementById('gen-val-pass').value; 
+                if(pass) item.password = pass; 
+                
+                item.access = Array.from(document.querySelectorAll('.gen-access:checked')).map(cb=>cb.value); 
+                item.role = item.access.includes('admin') ? 'Admin' : 'User'; 
+                
+                window.closeModal('modal-generic'); 
+                window.renderAdmin(); 
+                Swal.fire({toast:true, icon:'success', title:'User Updated', timer:1500, showConfirmButton:false});
+
+                try{ 
+                    await client.execute({sql:"UPDATE users SET username=?, branchId=?, password=?, role=?, access=? WHERE id=?", args:[item.username, item.branchId, item.password, item.role, JSON.stringify(item.access), id]}); 
+                } catch(err){ console.error(err); }
+            }
+        }
+        
+        window.closeModal = function(id) { 
+            document.getElementById(id).classList.add('hidden'); 
+            document.getElementById(id).classList.remove('flex'); 
+        }
+        
+        // --- Global Idle Auto-Logout Logic (10 Min Timeout & 1 Min Warning) ---
+        let idleSeconds = 600; // සම්පූර්ණ තත්පර 600 (විනාඩි 10)
+        let warningShown = false;
+
+        window.resetIdleTimer = function() {
+            idleSeconds = 600;
+            warningShown = false;
+        };
+
+        window.startIdleTimer = function() {
+            setInterval(() => {
+                idleSeconds--;
+                const mins = Math.ceil(idleSeconds / 60);
+                const displayEl = document.getElementById('idle-timer-display');
+                if (displayEl) {
+                    displayEl.innerHTML = `<i class="fas fa-clock mr-1"></i> ${mins}m`;
+                    if (mins <= 2) {
+                        displayEl.classList.remove('text-slate-400');
+                        displayEl.classList.add('text-red-500', 'font-bold', 'animate-pulse');
+                    } else {
+                        displayEl.classList.add('text-slate-400');
+                        displayEl.classList.remove('text-red-500', 'font-bold', 'animate-pulse');
+                    }
+                }
+
+                // විනාඩි 1ක් (තත්පර 60ක්) ඉතිරිව තිබියදී Warning Notification එක පෙන්වීම
+                if (idleSeconds <= 60 && !warningShown) {
+                    warningShown = true;
+                    Swal.fire({
+                        toast: true,
+                        position: 'top-end',
+                        icon: 'warning',
+                        title: 'Session Expiring Soon!',
+                        text: 'තවත් විනාඩි 1කින් පද්ධතිය ස්වයංක්‍රීයව Logout වේ.',
+                        timer: 5000,
+                        showConfirmButton: false
+                    });
+                }
+
+                // කාලය අවසන් වූ පසු Session ඉවත් කර Logout කිරීම
+                if (idleSeconds <= 0) {
+                    Swal.fire({
+                        title: 'Session Expired!',
+                        text: 'ඔබේ Session කාලය අවසන් වූ බැවින් ස්වයංක්‍රීයව Logout විය.',
+                        icon: 'info',
+                        timer: 2500,
+                        showConfirmButton: false
+                    }).then(() => {
+                        window.handleLogout();
+                    });
+                }
+            }, 1000);
+        };
+
+        ['mousemove', 'mousedown', 'keypress', 'touchmove', 'scroll'].forEach(evt => {
+            document.addEventListener(evt, window.resetIdleTimer, true);
+        });
+
+        if (localStorage.getItem('dcf_session')) {
+            window.startIdleTimer();
+        }
+    </script>
+</body>
+</html>

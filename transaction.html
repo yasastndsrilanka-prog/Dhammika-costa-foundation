@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Transaction History - Dhammika Costa Foundation</title>
+    <link rel="icon" type="image/png" href="/assets/logo/favicon.png">
+    <link rel="apple-touch-icon" href="/assets/logo/favicon.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; }
+        .nav-active { background-color: #2563eb; color: white; border-radius: 0.5rem; box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.3); }
+        .section-hidden { display: none !important; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        .modal-enter { animation: fadeIn 0.3s ease-out forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+        .history-pdf-table { border: 2px solid #111827; width: 100%; border-collapse: collapse; table-layout: fixed; }
+        .history-pdf-table th, .history-pdf-table td { border: 1px solid #374151; padding: 6px 6px; font-size: 11px; color: #111827; word-wrap: break-word; overflow-wrap: break-word; }
+        .history-pdf-table th { background-color: #f3f4f6; font-weight: 700; text-align: left; }
+        .history-pdf-table td.num-cell { white-space: nowrap; font-variant-numeric: tabular-nums; text-align: right; }
+    </style>
+</head>
+<body class="flex h-[100dvh] overflow-hidden bg-slate-100 hidden" id="app-body">
+
+    <!-- Mobile Sidebar Overlay -->
+    <div id="sidebar-overlay" class="fixed inset-0 bg-slate-900 bg-opacity-50 z-40 hidden md:hidden backdrop-blur-sm" onclick="window.toggleSidebar()"></div>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="fixed inset-y-0 left-0 w-64 bg-[#070e1c] text-slate-300 flex flex-col transition-transform duration-300 z-50 transform -translate-x-full md:relative md:translate-x-0 shrink-0 shadow-2xl border-r border-slate-800">
+        <div class="p-5 text-center border-b border-slate-800/80 flex justify-between items-center md:block bg-[#050912]">
+            <div class="w-full flex flex-col items-center justify-center">
+                <img src="/assets/logo/logo.png" alt="DCF Logo" class="w-full max-w-[160px] h-auto object-contain px-2">
+            </div>
+            <button class="md:hidden text-slate-400 hover:text-white absolute right-4 top-4" onclick="window.toggleSidebar()"><i class="fas fa-times text-xl"></i></button>
+        </div>
+        
+        <div class="p-4 border-b border-slate-800/80 flex items-center space-x-3 bg-slate-900/30">
+            <div class="w-10 h-10 bg-blue-600 text-white rounded-full flex items-center justify-center font-bold shadow-inner text-sm shrink-0" id="user-avatar">U</div>
+            <div class="flex-1 overflow-hidden">
+                <p class="text-sm font-bold truncate text-slate-100" id="user-name-display">User</p>
+                <p class="text-[10px] text-blue-400 truncate font-medium flex items-center"><i class="fas fa-circle text-[6px] mr-1 text-emerald-400"></i> <span id="logged-branch-display">Branch</span></p>
+            </div>
+            <button onclick="window.handleLogout()" class="text-slate-500 hover:text-red-400 transition p-2 rounded-lg shrink-0" title="Logout"><i class="fas fa-power-off"></i></button>
+        </div>
+
+        <nav class="flex-1 p-4 space-y-1.5 overflow-y-auto" id="nav-menu"></nav>
+        
+        <div class="p-4 bg-[#050912] text-[10px] text-center flex flex-col space-y-2 border-t border-slate-800/80 shrink-0">
+            <div class="flex justify-between items-center text-slate-400 px-2">
+                <span class="flex items-center"><i class="fas fa-wifi text-[8px] mr-1 text-emerald-400"></i> Connected</span>
+                <span id="idle-timer-display" class="flex items-center"><i class="fas fa-clock mr-1"></i> 10m</span>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 min-w-0 flex flex-col h-[100dvh] overflow-hidden relative bg-[#f4f7fb]">
+        <header class="bg-white shadow-sm p-4 md:px-6 flex justify-between items-center z-30 shrink-0 border-b border-slate-200 sticky top-0 gap-2">
+            <div class="flex items-center min-w-0">
+                <button type="button" aria-label="Open navigation menu" class="md:hidden shrink-0 text-slate-600 hover:text-blue-600 mr-3 p-1.5 rounded-lg hover:bg-slate-100 transition" onclick="window.toggleSidebar()"><i class="fas fa-bars text-xl"></i></button>
+                <h2 class="text-lg md:text-xl font-bold text-slate-800 tracking-tight truncate">Transaction History</h2>
+            </div>
+            <div class="flex items-center space-x-3 shrink-0">
+                <span class="text-[11px] md:text-sm font-medium text-blue-700 bg-blue-50 py-1.5 px-3 md:px-4 rounded-full border border-blue-100 shadow-sm whitespace-nowrap" id="current-date"></span>
+            </div>
+        </header>
+
+        <div class="flex-1 min-w-0 overflow-y-auto p-4 md:p-6 relative scroll-smooth">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 md:p-6 mb-10 max-w-6xl mx-auto">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-5 gap-3">
+                    <h3 class="text-xl font-bold text-slate-800 flex items-center"><i class="fas fa-history text-blue-600 mr-2 bg-blue-50 p-2 rounded-xl"></i> Master History Ledger</h3>
+                    <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                        <button type="button" onclick="window.downloadHistoryPdfReport()" class="flex-1 sm:flex-none text-white bg-rose-600 hover:bg-rose-700 px-4 py-2.5 rounded-xl shadow shadow-rose-500/25 text-sm font-semibold transition flex justify-center items-center whitespace-nowrap"><i class="fas fa-file-arrow-down mr-1.5"></i> Download PDF</button>
+                        <button type="button" onclick="window.resetHistoryFilters()" class="flex-1 sm:flex-none text-slate-600 hover:text-blue-600 text-xs font-semibold transition bg-slate-50 py-2.5 px-4 rounded-xl border border-slate-200 whitespace-nowrap"><i class="fas fa-rotate-left mr-1"></i> Reset Filters</button>
+                        <button type="button" onclick="window.refreshHistory()" class="flex-1 sm:flex-none text-white bg-blue-600 hover:bg-blue-700 px-5 py-2.5 rounded-xl shadow shadow-blue-500/30 text-sm font-semibold transition flex justify-center items-center whitespace-nowrap"><i class="fas fa-sync-alt mr-1.5"></i> Refresh</button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-200 mb-5 shadow-sm">
+                    <div>
+                        <label for="filter-his-search" class="block text-[10px] font-bold text-slate-500 uppercase tracking-wide mb-1.5">Search Receipt / Member</label>
+                        <input type="text" id="filter-his-search" placeholder="Receipt, Mem No, Name..." oninput="window.renderHistory(true)" class="w-full border border-slate-300 rounded-xl p-2.5 text-sm bg-white outline-none focus:ring-1 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label for="filter-his-branch" class="block text-[10px] font-bold text-slate-500 uppercase tracking-wide mb-1.5">Branch Filter</label>
+                        <select id="filter-his-branch" onchange="window.onHistoryBranchChange()" class="w-full border border-slate-300 rounded-xl p-2.5 text-sm bg-white outline-none focus:ring-1 focus:ring-blue-500 text-slate-700 font-medium">
+                            <option value="ALL">All Branches</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="filter-his-group" class="block text-[10px] font-bold text-slate-500 uppercase tracking-wide mb-1.5">Group Filter</label>
+                        <select id="filter-his-group" onchange="window.renderHistory(true)" class="w-full border border-slate-300 rounded-xl p-2.5 text-sm bg-white outline-none focus:ring-1 focus:ring-blue-500 text-slate-700 font-medium">
+                            <option value="ALL">All Groups</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="filter-his-user" class="block text-[10px] font-bold text-slate-500 uppercase tracking-wide mb-1.5">Transaction User</label>
+                        <select id="filter-his-user" onchange="window.renderHistory(true)" class="w-full border border-slate-300 rounded-xl p-2.5 text-sm bg-white outline-none focus:ring-1 focus:ring-blue-500 text-slate-700 font-medium">
+                            <option value="ALL">All Users</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="filter-his-dir" class="block text-[10px] font-bold text-slate-500 uppercase tracking-wide mb-1.5">Transaction Category (In/Out)</label>
+                        <select id="filter-his-dir" onchange="window.onHistoryDirectionChange()" class="w-full border border-slate-300 rounded-xl p-2.5 text-sm bg-white outline-none focus:ring-1 focus:ring-blue-500 text-slate-700 font-medium">
+                            <option value="ALL">All (In & Out)</option>
+                            <option value="IN">Incomes (IN)</option>
+                            <option value="OUT">Payments (OUT)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="filter-his-subtype" class="block text-[10px] font-bold text-slate-500 uppercase tracking-wide mb-1.5">Specific Type</label>
+                        <select id="filter-his-subtype" onchange="window.renderHistory(true)" class="w-full border border-slate-300 rounded-xl p-2.5 text-sm bg-white outline-none focus:ring-1 focus:ring-blue-500 text-slate-700 font-medium">
+                            <option value="ALL">-- All Types --</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="filter-his-date-from" class="block text-[10px] font-bold text-slate-500 uppercase tracking-wide mb-1.5">From Date</label>
+                        <input type="date" id="filter-his-date-from" onchange="window.renderHistory(true)" class="w-full border border-slate-300 rounded-xl p-2.5 text-sm bg-white outline-none focus:ring-1 focus:ring-blue-500 text-slate-700">
+                    </div>
+                    <div>
+                        <label for="filter-his-date-to" class="block text-[10px] font-bold text-slate-500 uppercase tracking-wide mb-1.5">To Date</label>
+                        <input type="date" id="filter-his-date-to" onchange="window.renderHistory(true)" class="w-full border border-slate-300 rounded-xl p-2.5 text-sm bg-white outline-none focus:ring-1 focus:ring-blue-500 text-slate-700">
+                    </div>
+                </div>
+
+                <div class="border border-slate-200 rounded-2xl shadow-sm bg-white flex flex-col max-h-[70vh]">
+                    <div class="overflow-x-auto overflow-y-auto flex-1">
+                        <table class="w-full min-w-[950px] text-sm text-left text-slate-600">
+                            <thead class="text-xs text-slate-500 uppercase bg-slate-100 border-b border-slate-200 sticky top-0 z-10">
+                                <tr>
+                                    <th class="px-4 py-3.5 font-semibold">Date</th>
+                                    <th class="px-4 py-3.5 font-semibold">Voucher / Receipt</th>
+                                    <th class="px-4 py-3.5 font-semibold">Member</th>
+                                    <th class="px-4 py-3.5 text-center font-semibold">Type</th>
+                                    <th class="px-4 py-3.5 font-semibold">Category</th>
+                                    <th class="px-4 py-3.5 font-semibold">Details / Month</th>
+                                    <th class="px-4 py-3.5 font-semibold">Done By</th>
+                                    <th class="px-4 py-3.5 text-right font-semibold">Amount (Rs)</th>
+                                    <th class="px-4 py-3.5 text-center font-semibold">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="table-history" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                    
+                    <div class="flex justify-between items-center p-4 border-t border-slate-200 bg-slate-50 rounded-b-2xl">
+                        <span class="text-sm text-slate-500 font-medium" id="tx-page-info">Showing 0 to 0 of 0</span>
+                        <div class="flex space-x-2">
+                            <button onclick="window.prevTxPage()" id="tx-prev-btn" class="px-4 py-2 border border-slate-300 rounded-xl hover:bg-slate-100 disabled:opacity-50 text-sm font-medium transition disabled:cursor-not-allowed">Previous</button>
+                            <button onclick="window.nextTxPage()" id="tx-next-btn" class="px-4 py-2 border border-slate-300 rounded-xl hover:bg-slate-100 disabled:opacity-50 text-sm font-medium transition disabled:cursor-not-allowed">Next</button>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+            <div class="h-10 w-full"></div>
+        </div>
+    </main>
+
+    <!-- Edit Transaction Modal -->
+    <div id="modal-edit-tx" class="fixed inset-0 bg-slate-900 bg-opacity-75 backdrop-blur-sm z-[110] hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md modal-enter overflow-hidden">
+            <div class="p-4 border-b border-slate-200 flex justify-between items-center bg-slate-50"><h3 class="font-bold text-slate-800"><i class="fas fa-edit text-blue-600 mr-2 bg-blue-100 p-1.5 rounded-xl"></i> Edit Transaction</h3><button onclick="window.closeModal('modal-edit-tx')" class="text-slate-400 hover:text-red-500 hover:bg-red-50 p-2 rounded transition"><i class="fas fa-times text-xl"></i></button></div>
+            <div class="p-6 bg-white">
+                <form id="form-edit-tx" onsubmit="window.submitEditTx(event)" class="space-y-4">
+                    <input type="hidden" id="edit-tx-id">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Receipt No</label>
+                        <input type="text" id="edit-tx-receipt" required oninput="this.value = this.value.toUpperCase()" pattern="^[A-Za-z]{2}\d{5,}$" title="Requires exactly 2 English letters and at least 5 numbers (e.g. RE12345)" class="w-full border border-slate-300 rounded-xl p-2.5 text-sm focus:ring-1 focus:ring-blue-500 outline-none bg-slate-50">
+                    </div>
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Date</label><input type="date" id="edit-tx-date" required class="w-full border border-slate-300 rounded-xl p-2.5 text-sm focus:ring-1 focus:ring-blue-500 outline-none"></div>
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Amount</label><input type="number" id="edit-tx-amount" required step="0.01" onwheel="this.blur()" class="w-full border border-slate-300 rounded-xl p-2.5 text-sm focus:ring-1 focus:ring-blue-500 outline-none font-bold"></div>
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Details</label><input type="text" id="edit-tx-desc" class="w-full border border-slate-300 rounded-xl p-2.5 text-sm focus:ring-1 focus:ring-blue-500 outline-none"></div>
+                    <div class="flex justify-end pt-5 mt-2 border-t border-slate-100"><button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 px-6 rounded-xl shadow-md shadow-blue-500/30 transition">Save Changes</button></div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hidden Printable Canvas for Simple Filtered History PDF Report -->
+    <div id="history-print-canvas" class="hidden bg-white text-gray-900 font-sans">
+        <div class="text-center border-b-2 border-gray-800 pb-3 mb-4 print-heading">
+            <h1 class="text-2xl font-bold uppercase text-gray-900" id="his-print-main-title">ධම්මික කොස්තා පදනම</h1>
+            <h2 class="text-base font-bold text-gray-800 mt-1" id="his-print-sub-title">ගනුදෙනු ඉතිහාස වාර්තාව (Transaction History)</h2>
+        </div>
+        <div class="flex justify-between items-end mb-3 print-meta-row text-[11px] text-gray-600 gap-4">
+            <div id="his-print-filters" class="font-medium"></div>
+            <div class="text-right whitespace-nowrap shrink-0">
+                <strong>Generated Date:</strong> <span id="his-print-gen-date"></span>
+            </div>
+        </div>
+        <div id="preview-table-wrapper" class="w-full"></div>
+    </div>
+
+    <script type="module">
+        import { createDbClient, logoutSession } from "/src/db-client.ts";
+        import { downloadReportPdf, preloadPdfEngines } from "/src/report-export.ts";
+        import { getTransactionSubTypeOptions, filterHistoryTransactions } from "/src/dcf-helpers.ts";
+
+        const navMap = [
+            { id: 'dashboard', icon: 'fa-home', label: 'Dashboard', file: 'dashboard.html', color: 'text-blue-400' },
+            { id: 'incomes', icon: 'fa-hand-holding-dollar', label: 'Income Receipts', file: 'income.html', color: 'text-emerald-400' },
+            { id: 'payments', icon: 'fa-file-invoice-dollar', label: 'Payments Vouchers', file: 'payment.html', color: 'text-orange-400' },
+            { id: 'registration', icon: 'fa-user-plus', label: 'Member Registration', file: 'memberreg.html', color: 'text-blue-400' },
+            { id: 'database', icon: 'fa-database', label: 'Database Management', file: 'members.html', color: 'text-indigo-400' },
+            { id: 'history', icon: 'fa-history', label: 'Transaction History', file: 'transaction.html', color: 'text-teal-400' },
+            { id: 'reports', icon: 'fa-chart-pie', label: 'Advanced Reports', file: 'reports.html', color: 'text-pink-400' },
+            { id: 'admin', icon: 'fa-user-shield', label: 'User Control / Admin', file: 'usercontrol.html', color: 'text-slate-300', isBottom: true }
+        ];
+
+        const monthNames = [
+            { id: '01', label: 'January', short: 'Jan' },
+            { id: '02', label: 'February', short: 'Feb' },
+            { id: '03', label: 'March', short: 'Mar' },
+            { id: '04', label: 'April', short: 'Apr' },
+            { id: '05', label: 'May', short: 'May' },
+            { id: '06', label: 'June', short: 'Jun' },
+            { id: '07', label: 'July', short: 'Jul' },
+            { id: '08', label: 'August', short: 'Aug' },
+            { id: '09', label: 'September', short: 'Sep' },
+            { id: '10', label: 'October', short: 'Oct' },
+            { id: '11', label: 'November', short: 'Nov' },
+            { id: '12', label: 'December', short: 'Dec' }
+        ];
+
+        const monthById = Object.fromEntries(monthNames.map(m => [m.id, m]));
+        const monthIdByName = {};
+        monthNames.forEach(m => {
+            monthIdByName[m.label.toLowerCase()] = m.id;
+            monthIdByName[m.short.toLowerCase()] = m.id;
+        });
+
+        // Formats a list of month IDs (e.g. ['09','10','11','12','01','02']) into ultra-compact text like "Sep–Feb (6M)"
+        function formatCompactMonths(monthIds) {
+            if (!monthIds || monthIds.length === 0) return '';
+            const cleanIds = monthIds.map(id => String(id).padStart(2, '0')).filter(id => monthById[id]);
+            if (cleanIds.length === 0) return monthIds.join(', ');
+
+            const runs = [];
+            let currentRun = [cleanIds[0]];
+
+            for (let i = 1; i < cleanIds.length; i++) {
+                const prevNum = parseInt(cleanIds[i - 1], 10);
+                const currNum = parseInt(cleanIds[i], 10);
+                const expectedNext = (prevNum % 12) + 1;
+                if (currNum === expectedNext) {
+                    currentRun.push(cleanIds[i]);
+                } else {
+                    runs.push(currentRun);
+                    currentRun = [cleanIds[i]];
+                }
+            }
+            runs.push(currentRun);
+
+            const parts = runs.map(run => {
+                if (run.length >= 3) {
+                    return `${monthById[run[0]].short}–${monthById[run[run.length - 1]].short}`;
+                }
+                return run.map(id => monthById[id].short).join(', ');
+            });
+
+            const countSuffix = cleanIds.length >= 3 ? ` (${cleanIds.length}M)` : '';
+            return parts.join(', ') + countSuffix;
+        }
+
+        // Extracts and formats Membership Fee details cleanly for both legacy (t.months) and new (details "Paid Months:") records
+        function getMembershipDisplay(t) {
+            const detailsStr = String(t.details || '').trim();
+            const isExempt = /Exempted/i.test(detailsStr);
+            const exemptTag = isExempt ? ' (Free)' : '';
+            let monthIds = [];
+            let fullTooltip = detailsStr;
+
+            // 1. Legacy format: t.months array
+            if (Array.isArray(t.months) && t.months.length > 0) {
+                monthIds = t.months.map(m => String(m).padStart(2, '0'));
+                const fullLabels = monthIds.map(id => monthById[id]?.label || id).join(', ');
+                fullTooltip = `${t.year || ''} : ${fullLabels}${exemptTag}`.trim();
+            } else {
+                // 2. New format: "Paid Months: September 2026, October 2026..." or "Exempted Months: ..." inside details
+                const tagMatch = detailsStr.match(/(Paid|Exempted)\s+Months:\s*([^|]+)/i);
+                if (tagMatch && tagMatch[2]) {
+                    const parsedItems = [];
+                    tagMatch[2].split(',').forEach(part => {
+                        const mMatch = part.trim().match(/^([A-Za-z]+)(?:\s+(\d{4}))?$/);
+                        if (mMatch) {
+                            const id = monthIdByName[mMatch[1].toLowerCase()];
+                            if (id) {
+                                parsedItems.push({ id, year: parseInt(mMatch[2] || t.year || 0, 10) });
+                            }
+                        }
+                    });
+                    if (parsedItems.length > 0) {
+                        parsedItems.sort((a, b) => (a.year * 12 + parseInt(a.id, 10)) - (b.year * 12 + parseInt(b.id, 10)));
+                        monthIds = parsedItems.map(x => x.id);
+                    }
+                }
+            }
+
+            if (monthIds.length > 0) {
+                const compactStr = formatCompactMonths(monthIds);
+                const prefix = t.year ? `${t.year}: ` : '';
+                return {
+                    shortText: `${prefix}${compactStr}${exemptTag}`,
+                    tooltip: fullTooltip || `${prefix}${monthIds.map(id => monthById[id]?.label || id).join(', ')}${exemptTag}`
+                };
+            }
+
+            // Fallback if no month data exists
+            const cleanFallback = detailsStr.replace(/\|\s*Rate applied:[^|]+/i, '').trim();
+            const fallbackText = cleanFallback || (t.year ? `${t.year}` : '-');
+            return { shortText: fallbackText, tooltip: detailsStr || fallbackText };
+        }
+
+        let client;
+        window.appState = { currentUser: null, branches: [], groups: [], members: [], transactions: [] };
+        window.currentFilteredTxs = [];
+        
+        window.txCurrentPage = 1;
+        window.txItemsPerPage = 20;
+
+        window.prevTxPage = function() {
+            if (window.txCurrentPage > 1) {
+                window.txCurrentPage--;
+                window.renderHistory(false);
+            }
+        }
+        window.nextTxPage = function() {
+            window.txCurrentPage++;
+            window.renderHistory(false);
+        }
+
+        const session = localStorage.getItem('dcf_session');
+        if (!session) { window.location.href = 'index.html'; }
+        else {
+            const user = JSON.parse(session);
+            if (!user.access.includes('history')) window.location.href = 'dashboard.html';
+            
+            window.appState.currentUser = user;
+            document.getElementById('user-name-display').innerText = user.username;
+            document.getElementById('user-avatar').innerText = user.username.charAt(0).toUpperCase();
+            document.getElementById('logged-branch-display').innerText = user.branchName;
+            document.getElementById('current-date').textContent = new Date().toDateString();
+
+            const navMenu = document.getElementById('nav-menu');
+            navMap.forEach(item => {
+                if (user.access.includes(item.id)) {
+                    const isActive = item.id === 'history' ? 'nav-active text-white' : 'text-slate-400 hover:bg-slate-800/50 hover:text-white';
+                    const mt = item.isBottom ? 'border-t border-slate-800 mt-2 pt-3' : '';
+                    navMenu.innerHTML += `<a href="${item.file}" class="nav-item flex items-center p-3 text-sm font-medium rounded-lg transition-all ${isActive} ${mt}">
+                        <i class="fas ${item.icon} w-6 text-center ${item.id==='history'?'':item.color}"></i> ${item.label}
+                    </a>`;
+                }
+            });
+            document.getElementById('app-body').classList.remove('hidden');
+
+            client = createDbClient();
+
+            Promise.all([
+                client.execute("SELECT id, name, status FROM branches"),
+                client.execute("SELECT id, name, branchId, status FROM groups"),
+                client.execute("SELECT mNo, name, branchId, groupId FROM members"),
+                client.execute("SELECT * FROM transactions ORDER BY date DESC")
+            ]).then(([bRes, gRes, memRes, txRes]) => {
+                window.appState.branches = bRes.rows;
+                window.appState.groups = gRes.rows;
+                window.appState.members = memRes.rows;
+                window.appState.transactions = txRes.rows.map(t => ({
+                    ...t,
+                    amount: parseFloat(t.amount) || 0,
+                    months: JSON.parse(t.months || 'null'),
+                    createdBy: t.createdBy || 'admin',
+                    status: t.status || 'Active'
+                }));
+                
+                const activeBranches = bRes.rows.filter(b => b.status === 'Active');
+                const accessibleBranches = user.currentSessionBranchId === 'ALL' ? activeBranches : activeBranches.filter(b => String(b.id) === String(user.currentSessionBranchId));
+                document.getElementById('filter-his-branch').innerHTML = `<option value="ALL">All Branches</option>` + accessibleBranches.map(b => `<option value="${b.id}">${b.name}</option>`).join('');
+                
+                const txUsers = Array.from(new Set(['admin', ...window.appState.transactions.map(t => t.createdBy).filter(Boolean)]));
+                document.getElementById('filter-his-user').innerHTML = `<option value="ALL">All Users</option>` + txUsers.map(u => `<option value="${u}">${u}</option>`).join('');
+
+                window.populateHistoryGroups();
+                window.populateHistorySubTypes();
+                const dateToEl = document.getElementById('filter-his-date-to');
+                if (dateToEl) dateToEl.value = window.getTodayLocalIsoDate();
+                window.renderHistory(true);
+                preloadPdfEngines();
+            }).catch(console.error);
+        }
+
+        window.getTodayLocalIsoDate = function() {
+            const now = new Date();
+            const y = now.getFullYear();
+            const m = String(now.getMonth() + 1).padStart(2, '0');
+            const d = String(now.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        };
+
+        // Pre-populate To Date immediately on page load/refresh
+        const initDateToInput = document.getElementById('filter-his-date-to');
+        if (initDateToInput) initDateToInput.value = window.getTodayLocalIsoDate();
+
+        window.toggleSidebar = function() {
+            document.getElementById('sidebar').classList.toggle('-translate-x-full');
+            document.getElementById('sidebar-overlay').classList.toggle('hidden');
+        }
+        window.handleLogout = function() { logoutSession(); }
+        window.closeModal = function(id) { document.getElementById(id).classList.add('hidden'); document.getElementById(id).classList.remove('flex'); }
+
+        window.getBranchId = function(val) {
+            if (!val || val === '-') return '';
+            const strVal = String(val).trim().toLowerCase();
+            const b = window.appState.branches.find(x =>
+                String(x.id).trim().toLowerCase() === strVal ||
+                String(x.name).trim().toLowerCase() === strVal
+            );
+            return b ? b.id : val;
+        };
+
+        window.getBranchName = function(val) {
+            if (!val || val === 'ALL' || val === '-') return 'All Branches';
+            const strVal = String(val).trim().toLowerCase();
+            const b = window.appState.branches.find(x =>
+                String(x.id).trim().toLowerCase() === strVal ||
+                String(x.name).trim().toLowerCase() === strVal
+            );
+            return b ? b.name : val;
+        };
+
+        window.getGroupId = function(val) {
+            if (!val || val === '-') return '';
+            const strVal = String(val).trim().toLowerCase();
+            const g = window.appState.groups.find(x =>
+                String(x.id).trim().toLowerCase() === strVal ||
+                String(x.name).trim().toLowerCase() === strVal
+            );
+            return g ? g.id : val;
+        };
+
+        window.getGroupName = function(val) {
+            if (!val || val === 'ALL' || val === '-') return 'All Groups';
+            const strVal = String(val).trim().toLowerCase();
+            const g = window.appState.groups.find(x =>
+                String(x.id).trim().toLowerCase() === strVal ||
+                String(x.name).trim().toLowerCase() === strVal
+            );
+            return g ? g.name : val;
+        };
+
+        window.populateHistoryGroups = function() {
+            const groupSel = document.getElementById('filter-his-group');
+            if (!groupSel) return;
+            const prevVal = groupSel.value || 'ALL';
+            const sessionBId = window.appState.currentUser?.currentSessionBranchId || 'ALL';
+            const selectedBranch = document.getElementById('filter-his-branch')?.value || 'ALL';
+            const effectiveBranch = selectedBranch !== 'ALL' ? selectedBranch : sessionBId;
+
+            let groups = window.appState.groups.filter(g => !g.status || g.status === 'Active');
+            if (effectiveBranch && effectiveBranch !== 'ALL') {
+                const normB = String(window.getBranchId(effectiveBranch));
+                groups = groups.filter(g => String(window.getBranchId(g.branchId)) === normB);
+            }
+            groups.sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), undefined, { numeric: true }));
+
+            groupSel.innerHTML = `<option value="ALL">All Groups</option>` + groups.map(g => `<option value="${g.id}">${g.name}</option>`).join('');
+            if (groups.some(g => String(g.id) === String(prevVal))) {
+                groupSel.value = prevVal;
+            } else {
+                groupSel.value = 'ALL';
+            }
+        };
+
+        window.populateHistorySubTypes = function() {
+            const dirF = document.getElementById('filter-his-dir')?.value || 'ALL';
+            const subSel = document.getElementById('filter-his-subtype');
+            if (!subSel) return;
+            const prevVal = subSel.value || 'ALL';
+            const options = getTransactionSubTypeOptions(dirF);
+            subSel.innerHTML = `<option value="ALL">-- All Types --</option>` + options.map(o => `<option value="${o.value}">${o.label}</option>`).join('');
+            if (options.some(o => o.value === prevVal)) {
+                subSel.value = prevVal;
+            } else {
+                subSel.value = 'ALL';
+            }
+        };
+
+        window.onHistoryBranchChange = function() {
+            window.populateHistoryGroups();
+            window.renderHistory(true);
+        };
+
+        window.onHistoryDirectionChange = function() {
+            window.populateHistorySubTypes();
+            window.renderHistory(true);
+        };
+
+        window.resetHistoryFilters = function() {
+            document.getElementById('filter-his-search').value = '';
+            document.getElementById('filter-his-branch').value = 'ALL';
+            window.populateHistoryGroups();
+            document.getElementById('filter-his-group').value = 'ALL';
+            document.getElementById('filter-his-dir').value = 'ALL';
+            window.populateHistorySubTypes();
+            document.getElementById('filter-his-subtype').value = 'ALL';
+            document.getElementById('filter-his-user').value = 'ALL';
+            document.getElementById('filter-his-date-from').value = '';
+            document.getElementById('filter-his-date-to').value = window.getTodayLocalIsoDate();
+            window.renderHistory(true);
+        };
+
+        window.refreshHistory = function() {
+            const dateToEl = document.getElementById('filter-his-date-to');
+            if (dateToEl) dateToEl.value = window.getTodayLocalIsoDate();
+            window.renderHistory(true);
+        };
+
+        function formatTxDetailsDisplay(t) {
+            let dtls = t.details || '-';
+            let dtlsTooltip = dtls;
+            if (t.category === 'Membership Fee') {
+                const memInfo = getMembershipDisplay(t);
+                dtls = memInfo.shortText;
+                dtlsTooltip = memInfo.tooltip;
+            } else if (t.loanId) {
+                dtls = `Loan: ${t.loanId}${t.direction==='IN'?` (P:${t.principal}, I:${t.interest})`:''}`;
+                dtlsTooltip = dtls;
+            } else if (t.category === 'Loan Issue') {
+                dtls = `Loan ID: ${t.id}`;
+                dtlsTooltip = dtls;
+            }
+            return { dtls, dtlsTooltip };
+        }
+
+        function escapeHtml(val) {
+            return String(val ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        window.renderHistory = function(resetPage = true) {
+            if (resetPage) window.txCurrentPage = 1;
+
+            const searchQ = (document.getElementById('filter-his-search')?.value || '').trim();
+            const branchF = document.getElementById('filter-his-branch')?.value || 'ALL';
+            const groupF = document.getElementById('filter-his-group')?.value || 'ALL';
+            const dirF = document.getElementById('filter-his-dir')?.value || 'ALL';
+            const subTypeF = document.getElementById('filter-his-subtype')?.value || 'ALL';
+            const userF = document.getElementById('filter-his-user')?.value || 'ALL';
+            const dateFrom = document.getElementById('filter-his-date-from')?.value || '';
+            const dateTo = document.getElementById('filter-his-date-to')?.value || '';
+
+            const filteredTxs = filterHistoryTransactions(
+                window.appState.transactions,
+                {
+                    sessionBranchId: window.appState.currentUser?.currentSessionBranchId || 'ALL',
+                    branchId: branchF,
+                    groupId: groupF,
+                    direction: dirF,
+                    subType: subTypeF,
+                    user: userF,
+                    dateFrom,
+                    dateTo,
+                    searchQuery: searchQ,
+                },
+                {
+                    members: window.appState.members,
+                    resolveBranchId: window.getBranchId,
+                    resolveGroupId: window.getGroupId,
+                }
+            );
+
+            window.currentFilteredTxs = filteredTxs;
+
+            const totalItems = filteredTxs.length;
+            const totalPages = Math.ceil(totalItems / window.txItemsPerPage) || 1;
+            if (window.txCurrentPage > totalPages) window.txCurrentPage = totalPages;
+
+            const startIndex = (window.txCurrentPage - 1) * window.txItemsPerPage;
+            const paginatedTxs = filteredTxs.slice(startIndex, startIndex + window.txItemsPerPage);
+
+            document.getElementById('table-history').innerHTML = paginatedTxs.length === 0
+                ? `<tr><td colspan="9" class="text-center py-8 text-slate-400">No matching transactions found.</td></tr>`
+                : paginatedTxs.map(t => {
+                    const m = window.appState.members.find(x => String(x.mNo) === String(t.mNo));
+                    const badge = t.direction === 'IN' ? '<span class="text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded text-[10px] font-bold border border-emerald-200 shadow-sm">IN</span>' : '<span class="text-orange-600 bg-orange-50 px-2 py-0.5 rounded text-[10px] font-bold border border-orange-200 shadow-sm">OUT</span>';
+                    
+                    const { dtls, dtlsTooltip } = formatTxDetailsDisplay(t);
+                    
+                    const userBadge = `<span class="bg-blue-50 text-blue-700 px-2.5 py-1 rounded-full text-[10px] font-semibold"><i class="fas fa-user-check mr-1 opacity-70"></i>${t.createdBy || 'admin'}</span>`;
+                    
+                    const actionButtons = t.status === 'Cancelled' 
+                        ? `<span class="text-[10px] text-red-500 font-bold bg-red-50 px-2 py-1 rounded border border-red-100">CANCELLED</span>` 
+                        : `<button type="button" onclick="window.editTx('${t.id}')" title="Edit Transaction" class="text-blue-500 hover:text-blue-700 hover:bg-blue-50 p-1.5 rounded transition mr-1"><i class="fas fa-edit"></i></button><button type="button" onclick="window.cancelTx('${t.id}')" title="Cancel Transaction" class="text-orange-500 hover:text-orange-700 hover:bg-orange-50 p-1.5 rounded transition"><i class="fas fa-times-circle"></i></button>`;
+
+                    return `<tr class="hover:bg-blue-50/40 border-b border-slate-100 transition">
+                        <td class="px-4 py-3.5 text-xs whitespace-nowrap ${t.status === 'Cancelled' ? 'line-through text-slate-400' : 'text-slate-600'}">${t.date}</td>
+                        <td class="px-4 py-3.5 text-xs font-semibold whitespace-nowrap ${t.status === 'Cancelled' ? 'line-through text-slate-400' : 'text-slate-800'}">${t.receiptNo}</td>
+                        <td class="px-4 py-3.5 text-xs truncate max-w-[150px]" title="${escapeHtml(m?.name || '')}"><span class="font-medium text-blue-900">${t.mNo}</span>${m?.name ? `<br><span class="text-[10px] text-slate-400 font-medium">${escapeHtml(m.name)}</span>` : ''}</td>
+                        <td class="px-4 py-3.5 text-center">${badge}</td>
+                        <td class="px-4 py-3.5 text-xs font-semibold ${t.status === 'Cancelled' ? 'line-through text-slate-400' : 'text-slate-700'}">${t.category}</td>
+                        <td class="px-4 py-3.5 text-xs whitespace-nowrap max-w-[200px] truncate ${t.status === 'Cancelled' ? 'line-through text-slate-400' : 'text-slate-600 font-medium'}" title="${escapeHtml(dtlsTooltip)}">${escapeHtml(dtls)}</td>
+                        <td class="px-4 py-3.5 whitespace-nowrap">${userBadge}</td>
+                        <td class="px-4 py-3.5 text-right font-bold whitespace-nowrap ${t.status === 'Cancelled' ? 'text-slate-300 line-through' : (t.direction==='IN'?'text-emerald-600':'text-red-500')}">${t.direction==='OUT'?'- ':''}Rs. ${(parseFloat(t.amount) || 0).toFixed(2)}</td>
+                        <td class="px-4 py-3.5 text-center whitespace-nowrap">${actionButtons}</td>
+                    </tr>`;
+                }).join('');
+                
+            document.getElementById('tx-page-info').innerText = `Showing ${totalItems === 0 ? 0 : startIndex + 1} to ${Math.min(startIndex + window.txItemsPerPage, totalItems)} of ${totalItems}`;
+            document.getElementById('tx-prev-btn').disabled = window.txCurrentPage === 1;
+            document.getElementById('tx-next-btn').disabled = window.txCurrentPage === totalPages;
+        };
+
+        window.downloadHistoryPdfReport = async function() {
+            const rows = window.currentFilteredTxs || [];
+            if (rows.length === 0) {
+                return Swal.fire('Info', 'No transactions available to download.', 'info');
+            }
+
+            const branchF = document.getElementById('filter-his-branch')?.value || 'ALL';
+            const groupF = document.getElementById('filter-his-group')?.value || 'ALL';
+            const dirF = document.getElementById('filter-his-dir')?.value || 'ALL';
+            const subTypeF = document.getElementById('filter-his-subtype')?.value || 'ALL';
+            const dateFrom = document.getElementById('filter-his-date-from')?.value || '';
+            const dateTo = document.getElementById('filter-his-date-to')?.value || '';
+
+            const trMap = {
+                'Membership Fee': 'සාමාජික මුදල් ගනුදෙනු වාර්තාව',
+                'Entrance Fee': 'ප්‍රවේශ ගාස්තු ගනුදෙනු වාර්තාව',
+                'Loan Repayment': 'ණය ආපසු ගෙවීම් වාර්තාව',
+                'Fines': 'දඩ මුදල් වාර්තාව',
+                'Welfare Fund': 'සුබසාධක ගෙවීම් වාර්තාව',
+                'Loan Issue': 'ණය නිකුත් කිරීම් වාර්තාව',
+                'Office Expenses': 'කාර්යාලීය වියදම් වාර්තාව',
+                'Other': 'වෙනත් ගනුදෙනු වාර්තාව',
+            };
+            let titlePart = 'ගනුදෙනු වාර්තාව';
+            if (subTypeF !== 'ALL') {
+                titlePart = trMap[subTypeF] || `${subTypeF} වාර්තාව`;
+            } else if (dirF === 'IN') {
+                titlePart = 'මුදල් ලැබීම් වාර්තාව';
+            } else if (dirF === 'OUT') {
+                titlePart = 'මුදල් ගෙවීම් වාර්තාව';
+            }
+
+            const dateRangeLabel = dateFrom && dateTo
+                ? `(${dateFrom} සිට ${dateTo})`
+                : dateFrom
+                    ? `(${dateFrom} සිට)`
+                    : dateTo
+                        ? `(${dateTo} දක්වා)`
+                        : '';
+            const fullSubTitle = `${titlePart} ${dateRangeLabel}`.trim();
+
+            const filterChips = [
+                `Branch: ${branchF === 'ALL' ? 'All Branches' : window.getBranchName(branchF)}`,
+                `Group: ${groupF === 'ALL' ? 'All Groups' : window.getGroupName(groupF)}`,
+            ];
+            if (subTypeF !== 'ALL') filterChips.push(`Type: ${subTypeF}`);
+            filterChips.push(`Records: ${rows.length}`);
+
+            let totalIn = 0;
+            let totalOut = 0;
+            const tbodyRowsHtml = rows.map((t, idx) => {
+                const m = window.appState.members.find(x => String(x.mNo) === String(t.mNo));
+                const memDisplay = m?.name ? `${escapeHtml(t.mNo)} - ${escapeHtml(m.name)}` : escapeHtml(t.mNo || '-');
+                const amt = parseFloat(t.amount) || 0;
+                const isCancelled = t.status === 'Cancelled';
+                if (!isCancelled) {
+                    if (t.direction === 'IN') totalIn += amt;
+                    else totalOut += amt;
+                }
+                const rowStyle = isCancelled ? 'text-decoration: line-through; color: #94a3b8; background-color: #f8fafc;' : '';
+                const amtPrefix = dirF === 'ALL' && t.direction === 'OUT' ? '- ' : '';
+                const amtColor = isCancelled ? '#94a3b8' : (t.direction === 'IN' ? '#047857' : '#dc2626');
+                return `
+                    <tr style="${rowStyle}">
+                        <td style="text-align:center; font-weight:600; color:#475569;">${String(idx + 1).padStart(2, '0')}</td>
+                        <td style="white-space:nowrap;">${escapeHtml(t.date || '-')}</td>
+                        <td style="font-weight:700; white-space:nowrap;">${escapeHtml(t.receiptNo || '-')}${isCancelled ? ' (Cancelled)' : ''}</td>
+                        <td style="font-weight:600; white-space:nowrap;">${memDisplay}</td>
+                        <td class="num-cell" style="font-weight:700; color:${amtColor};">${amtPrefix}Rs. ${amt.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            let summaryRowsHtml = '';
+            if (dirF === 'IN') {
+                summaryRowsHtml = `
+                    <tr style="background-color:#ecfdf5; font-weight:700;">
+                        <td colspan="4" style="padding:8px 10px; font-weight:700; color:#065f46; border:1px solid #111827;">මුළු ලැබීම් එකතුව (Total Incomes)</td>
+                        <td class="num-cell" style="padding:8px 10px; font-weight:800; color:#065f46; border:1px solid #111827;">Rs. ${totalIn.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                    </tr>`;
+            } else if (dirF === 'OUT') {
+                summaryRowsHtml = `
+                    <tr style="background-color:#fff1f2; font-weight:700;">
+                        <td colspan="4" style="padding:8px 10px; font-weight:700; color:#9f1239; border:1px solid #111827;">මුළු ගෙවීම් එකතුව (Total Payments)</td>
+                        <td class="num-cell" style="padding:8px 10px; font-weight:800; color:#9f1239; border:1px solid #111827;">Rs. ${totalOut.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                    </tr>`;
+            } else {
+                const net = totalIn - totalOut;
+                summaryRowsHtml = `
+                    <tr style="background-color:#ecfdf5;">
+                        <td colspan="4" style="padding:7px 10px; font-weight:700; color:#065f46; border:1px solid #111827;">මුළු ලැබීම් (Total Incomes)</td>
+                        <td class="num-cell" style="padding:7px 10px; font-weight:700; color:#065f46; border:1px solid #111827;">Rs. ${totalIn.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                    </tr>
+                    <tr style="background-color:#fff1f2;">
+                        <td colspan="4" style="padding:7px 10px; font-weight:700; color:#9f1239; border:1px solid #111827;">මුළු ගෙවීම් (Total Payments)</td>
+                        <td class="num-cell" style="padding:7px 10px; font-weight:700; color:#9f1239; border:1px solid #111827;">Rs. ${totalOut.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                    </tr>
+                    <tr style="background-color:#eff6ff;">
+                        <td colspan="4" style="padding:8px 10px; font-weight:800; color:#1e3a8a; border:1px solid #111827;">ශුද්ධ එකතුව (Net Total)</td>
+                        <td class="num-cell" style="padding:8px 10px; font-weight:800; color:#1e3a8a; border:1px solid #111827;">Rs. ${net.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                    </tr>`;
+            }
+
+            const canvasEl = document.getElementById('history-print-canvas');
+            document.getElementById('his-print-main-title').innerText = 'ධම්මික කොස්තා පදනම';
+            document.getElementById('his-print-sub-title').innerText = fullSubTitle;
+            document.getElementById('his-print-filters').innerText = filterChips.join('  |  ');
+            document.getElementById('his-print-gen-date').innerText = new Date().toLocaleString();
+            canvasEl.querySelector('#preview-table-wrapper').innerHTML = `
+                <table class="history-pdf-table">
+                    <colgroup>
+                        <col style="width:6%">
+                        <col style="width:13%">
+                        <col style="width:15%">
+                        <col style="width:48%">
+                        <col style="width:18%">
+                    </colgroup>
+                    <thead>
+                        <tr>
+                            <th style="text-align:center;">#</th>
+                            <th>Date</th>
+                            <th>Voucher / Receipt</th>
+                            <th>Member</th>
+                            <th style="text-align:right;">Amount (Rs)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${tbodyRowsHtml}
+                        ${summaryRowsHtml}
+                    </tbody>
+                </table>
+            `;
+
+            Swal.fire({
+                title: 'Generating PDF...',
+                text: 'ගනුදෙනු වාර්තාව PDF ගොනුවක් ලෙස සකසමින් පවතී...',
+                allowOutsideClick: false,
+                didOpen: () => Swal.showLoading(),
+            });
+
+            try {
+                canvasEl.classList.remove('hidden');
+                const res = await downloadReportPdf({
+                    element: canvasEl,
+                    orientation: 'portrait',
+                    mainTitle: 'ධම්මික කොස්තා පදනම',
+                    subTitle: fullSubTitle,
+                });
+                canvasEl.classList.add('hidden');
+                Swal.fire({
+                    toast: true,
+                    position: 'top-end',
+                    icon: 'success',
+                    title: 'PDF Downloaded',
+                    text: `${res.filename} (${res.pageCount} page${res.pageCount > 1 ? 's' : ''})`,
+                    timer: 3500,
+                    showConfirmButton: false,
+                });
+            } catch (err) {
+                canvasEl.classList.add('hidden');
+                console.error('History PDF Error:', err);
+                Swal.fire('Error', 'PDF සකස් කිරීමේදී දෝෂයක් ඇතිවිය. කරුණාකර නැවත උත්සාහ කරන්න.', 'error');
+            }
+        };
+        
+        window.cancelTx = async function(id) {
+            const tx = window.appState.transactions.find(x => String(x.id) === String(id));
+            if (!tx || tx.status === 'Cancelled') return;
+
+            const m = window.appState.members.find(x => String(x.mNo) === String(tx.mNo));
+            const memLabel = m ? `${tx.mNo} - ${m.name}` : (tx.mNo || '-');
+
+            const result = await Swal.fire({
+                title: 'Cancel Transaction?',
+                html: `
+                    <div class="text-left text-xs bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1.5 mt-2">
+                        <div><span class="font-semibold text-slate-500">Receipt / Voucher:</span> <span class="font-bold text-slate-800">${tx.receiptNo}</span></div>
+                        <div><span class="font-semibold text-slate-500">Member:</span> <span class="font-semibold text-slate-700">${memLabel}</span></div>
+                        <div><span class="font-semibold text-slate-500">Category:</span> <span class="font-semibold text-slate-700">${tx.category}</span></div>
+                        <div><span class="font-semibold text-slate-500">Amount:</span> <span class="font-bold text-red-600">Rs. ${(parseFloat(tx.amount) || 0).toFixed(2)}</span></div>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-3">If you cancel this transaction, it will be excluded from all reports.</p>
+                `,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, Cancel Transaction',
+                cancelButtonText: 'No, Keep It',
+                confirmButtonColor: '#ef4444',
+                cancelButtonColor: '#64748b',
+                focusCancel: true,
+                reverseButtons: true,
+                allowOutsideClick: false
+            });
+
+            if (result.isConfirmed) {
+                tx.status = 'Cancelled';
+                window.renderHistory(false);
+                try {
+                    await client.execute({ sql: "UPDATE transactions SET status='Cancelled' WHERE id=?", args: [id] });
+                    Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'Transaction cancelled successfully', timer: 2000, showConfirmButton: false });
+                } catch (err) {
+                    console.error(err);
+                    Swal.fire('Error', 'Database update failed.', 'error');
+                }
+            }
+        }
+
+        window.editTx = function(id) {
+            const t = window.appState.transactions.find(x => String(x.id) === String(id));
+            if(!t || t.status === 'Cancelled') return Swal.fire('Error', 'Cannot edit cancelled transaction.', 'error');
+            document.getElementById('edit-tx-id').value = id;
+            document.getElementById('edit-tx-receipt').value = t.receiptNo;
+            document.getElementById('edit-tx-date').value = t.date;
+            document.getElementById('edit-tx-amount').value = t.amount;
+            document.getElementById('edit-tx-desc').value = t.details || '';
+            document.getElementById('modal-edit-tx').classList.remove('hidden');
+            document.getElementById('modal-edit-tx').classList.add('flex');
+        }
+
+        window.submitEditTx = async function(e) {
+            e.preventDefault();
+            const id = document.getElementById('edit-tx-id').value;
+            const t = window.appState.transactions.find(x => String(x.id) === String(id));
+            if(t) {
+                const newReceipt = document.getElementById('edit-tx-receipt').value.trim().toUpperCase();
+                if (!/^[A-Za-z]{2}\d{5,}$/.test(newReceipt)) return Swal.fire('Error', 'Receipt No must have 2 Letters & at least 5 numbers (e.g., RE12345)', 'error');
+                
+                const dup = window.appState.transactions.find(x => String(x.id) !== String(id) && String(x.receiptNo).toUpperCase() === newReceipt && x.status !== 'Cancelled');
+                if(dup) return Swal.fire('Error', 'Receipt No already exists.', 'error');
+                
+                t.receiptNo = newReceipt;
+                t.date = document.getElementById('edit-tx-date').value; 
+                t.amount = parseFloat(document.getElementById('edit-tx-amount').value);
+                t.details = document.getElementById('edit-tx-desc').value;
+                
+                window.closeModal('modal-edit-tx'); window.renderHistory(false);
+                try { 
+                    await client.execute({sql:"UPDATE transactions SET receiptNo=?, date=?, amount=?, details=? WHERE id=?", args:[t.receiptNo, t.date, t.amount, t.details, id]}); 
+                    Swal.fire({toast:true, position:'top-end', icon:'success', title:'Transaction Updated', timer:1500, showConfirmButton:false}); 
+                } catch(err) { console.error(err); }
+            }
+        }
+        
+        // --- Global Idle Auto-Logout Logic (10 Min Timeout & 1 Min Warning) ---
+        let idleSeconds = 600;
+        let warningShown = false;
+
+        window.resetIdleTimer = function() {
+            idleSeconds = 600;
+            warningShown = false;
+        };
+
+        window.startIdleTimer = function() {
+            setInterval(() => {
+                idleSeconds--;
+                const mins = Math.ceil(idleSeconds / 60);
+                const displayEl = document.getElementById('idle-timer-display');
+                if (displayEl) {
+                    displayEl.innerHTML = `<i class="fas fa-clock mr-1"></i> ${mins}m`;
+                    if (mins <= 2) {
+                        displayEl.classList.remove('text-slate-400');
+                        displayEl.classList.add('text-red-500', 'font-bold', 'animate-pulse');
+                    } else {
+                        displayEl.classList.add('text-slate-400');
+                        displayEl.classList.remove('text-red-500', 'font-bold', 'animate-pulse');
+                    }
+                }
+
+                if (idleSeconds <= 60 && !warningShown) {
+                    warningShown = true;
+                    Swal.fire({
+                        toast: true,
+                        position: 'top-end',
+                        icon: 'warning',
+                        title: 'Session Expiring Soon!',
+                        text: 'තවත් විනාඩි 1කින් පද්ධතිය ස්වයංක්‍රීයව Logout වේ.',
+                        timer: 5000,
+                        showConfirmButton: false
+                    });
+                }
+
+                if (idleSeconds <= 0) {
+                    Swal.fire({
+                        title: 'Session Expired!',
+                        text: 'ඔබේ Session කාලය අවසන් වූ බැවින් ස්වයංක්‍රීයව Logout විය.',
+                        icon: 'info',
+                        timer: 2500,
+                        showConfirmButton: false
+                    }).then(() => {
+                        window.handleLogout();
+                    });
+                }
+            }, 1000);
+        };
+
+        ['mousemove', 'mousedown', 'keypress', 'touchmove', 'scroll'].forEach(evt => {
+            document.addEventListener(evt, window.resetIdleTimer, true);
+        });
+
+        if (localStorage.getItem('dcf_session')) {
+            window.startIdleTimer();
+        }
+    </script>
+</body>
+</html>

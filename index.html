@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Login - Dhammika Costa Foundation</title>
+    <link rel="icon" type="image/png" href="/assets/logo/favicon.png">
+    <link rel="apple-touch-icon" href="/assets/logo/favicon.png">
+    <meta name="description" content="Management System for Dhammika Costa Foundation (DCF)." />
+    <meta property="og:title" content="Dhammika Costa Foundation" />
+    <meta property="og:description" content="Management System for Dhammika Costa Foundation (DCF)." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Sinhala:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+        body { font-family: 'Plus Jakarta Sans', 'Noto Sans Sinhala', sans-serif; background-color: #03143c; margin: 0; overflow: hidden; -webkit-font-smoothing: antialiased; }
+        
+        /* Advanced Professional Animations */
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes zoomIn {
+            from { opacity: 0; transform: scale(0.9); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        @keyframes floatGlow {
+            0%, 100% { filter: drop-shadow(0 0 10px rgba(24, 119, 242, 0.6)); }
+            50% { filter: drop-shadow(0 0 25px rgba(24, 119, 242, 1)); }
+        }
+
+        .animate-fade-in-up { opacity: 0; animation: fadeInUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        .animate-zoom-in { opacity: 0; animation: zoomIn 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        .delay-100 { animation-delay: 0.1s; }
+        .delay-200 { animation-delay: 0.2s; }
+        .delay-300 { animation-delay: 0.3s; }
+        .delay-400 { animation-delay: 0.4s; }
+
+        .bg-deep-blue { background: radial-gradient(circle at 30% 50%, #0a3d91 0%, #03143c 80%); }
+        
+        /* Dynamic Glowing loader circle */
+        .glow-circle-animated { animation: floatGlow 2s ease-in-out infinite; }
+        
+        /* Dark Glow to make Logo pop out without a white box */
+        .logo-dark-glow { 
+            filter: drop-shadow(0 0 20px rgba(0, 0, 0, 0.95)) drop-shadow(0 4px 8px rgba(0, 0, 0, 0.8)); 
+        }
+        
+        /* Form inputs custom styling */
+        .custom-input { background-color: #f8fafc; border: 1px solid #e2e8f0; transition: all 0.3s ease; }
+        .custom-input:focus { border-color: #3b82f6; box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.15); background-color: #ffffff; }
+        
+        /* Login button gradient */
+        .btn-gradient { background: linear-gradient(90deg, #0052D4 0%, #4364F7 100%); background-size: 200% auto; transition: 0.5s; }
+        .btn-gradient:hover { background-position: right center; box-shadow: 0 8px 25px rgba(0, 82, 212, 0.4); }
+    </style>
+</head>
+<body class="flex h-screen w-screen overflow-hidden relative bg-deep-blue">
+
+    <!-- Universal Background Abstract Image Overlay - Persists across both screens -->
+    <div class="absolute inset-0 bg-[url('https://i.ibb.co/p6C1rb0S/Abstract-Blue-Waves-with-Golden-Accents.png')] bg-cover bg-center opacity-30 mix-blend-screen pointer-events-none z-0"></div>
+
+    <!-- FULL SCREEN SPLASH / LOADER -->
+    <!-- Removed solid backgrounds here so the body's waves show through flawlessly -->
+    <div id="splash-screen" class="fixed inset-0 w-full h-full z-[200] flex flex-col items-center justify-center text-white transition-all duration-1000 ease-in-out">
+        
+        <!-- Top Right Text -->
+        <div class="absolute top-6 right-8 text-xs text-blue-100/80 font-medium tracking-wide hidden md:flex space-x-2 animate-fade-in-up">
+            <span>Empowering Members</span> <span class="mx-2">•</span> <span>Building a Better Tomorrow</span>
+        </div>
+
+        <div class="relative z-10 flex flex-col items-center text-center px-4 w-full max-w-xl -mt-20">
+            
+            <!-- Logo with zoom-in animation -->
+            <img src="/assets/logo/logo.png" alt="DCF Logo" class="w-full max-w-[240px] md:max-w-[280px] h-auto mb-2 object-contain logo-dark-glow animate-zoom-in">
+            
+            <!-- Typography with staggered fade-in animations -->
+            <h1 class="text-2xl md:text-4xl font-bold tracking-tight text-white mb-1 animate-fade-in-up delay-100">Member Management<br>System</h1>
+            <p class="text-xs md:text-sm text-blue-200 tracking-wide mb-6 font-light animate-fade-in-up delay-200">Empowering Members &nbsp;•&nbsp; Building a Better Tomorrow</p>
+            
+            <!-- Glowing Loader -->
+            <div class="relative w-24 h-24 flex items-center justify-center mb-3 animate-fade-in-up delay-300">
+                <svg class="w-full h-full transform -rotate-90 drop-shadow-lg">
+                    <circle cx="48" cy="48" r="40" stroke="rgba(255,255,255,0.08)" stroke-width="7" fill="transparent"/>
+                    <circle id="loader-circle" cx="48" cy="48" r="40" stroke="#1877f2" stroke-width="7" fill="transparent" stroke-dasharray="251.32" stroke-dashoffset="251.32" stroke-linecap="round" class="transition-all duration-700 ease-out glow-circle-animated"/>
+                </svg>
+                <div class="absolute text-xl font-bold text-white" id="loader-pct">0%</div>
+            </div>
+
+            <p class="text-sm font-medium text-white mb-1 mt-1 animate-fade-in-up delay-300">Loading system core...</p>
+            <p class="text-xs text-blue-200/80 animate-fade-in-up delay-300">Please wait a moment.</p>
+        </div>
+
+        <div class="absolute bottom-6 text-[10px] text-blue-200/50 tracking-wider text-center w-full px-4 animate-fade-in-up delay-400">
+            System Design & Development by Website For You Solution
+        </div>
+    </div>
+
+    <!-- LOGIN SCREEN -->
+    <div id="login-view" class="fixed inset-0 w-full h-full z-[100] hidden overflow-y-auto">
+        <div class="min-h-screen flex items-center justify-center px-4 py-8 md:p-10 relative z-10">
+            
+            <div class="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-center">
+                
+                <!-- Left Side: Branding -->
+                <div class="flex flex-col items-center lg:items-start text-center lg:text-left text-white mt-8 lg:mt-0 animate-fade-in-up delay-100">
+                    <img src="/assets/logo/logo.png" alt="Logo" class="w-full max-w-[240px] lg:max-w-[300px] h-auto object-contain mb-3 logo-dark-glow">
+                    <h2 class="text-2xl lg:text-4xl font-extrabold mb-3 tracking-tight leading-tight drop-shadow-md">Member Management<br>System</h2>
+                    <p class="text-sm lg:text-base text-blue-100 font-light tracking-wide flex items-center justify-center lg:justify-start drop-shadow-md">
+                        Empowering Members <span class="mx-3 text-white/40">•</span> Building a Better Tomorrow
+                    </p>
+                    <div class="mt-auto hidden lg:block pt-16 text-[10px] text-blue-200/60 tracking-wider">
+                        System Design & Development by Website For You Solution
+                    </div>
+                </div>
+
+                <!-- Right Side: Login Card -->
+                <div class="w-full max-w-[26rem] mx-auto lg:ml-auto bg-white/95 backdrop-blur-md rounded-[1.75rem] shadow-[0_20px_60px_rgba(0,0,0,0.4)] border border-white/20 p-6 md:p-8 relative overflow-hidden animate-fade-in-up delay-200">
+                    <div class="mb-6 text-center md:text-left">
+                        <h2 class="text-xl md:text-2xl font-bold text-slate-900 tracking-tight">Welcome Back</h2>
+                        <p class="text-xs text-slate-500 mt-1">Sign in to your account to continue</p>
+                        <div id="db-init-status" class="mt-3 text-xs font-bold text-red-600 bg-red-50 p-2.5 rounded-lg border border-red-100 hidden flex items-center">
+                            <i class="fas fa-exclamation-triangle mr-2 text-sm"></i> Data Load Failed
+                        </div>
+                    </div>
+
+                    <form id="form-login" onsubmit="window.handleLogin(event)" class="space-y-4">
+                        
+                        <!-- Branch Select -->
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">Select Branch <span class="text-red-500">*</span></label>
+                            <div class="relative">
+                                <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                                    <i class="fas fa-building text-slate-400 text-sm"></i>
+                                </div>
+                                <select id="login-branch" required class="w-full custom-input text-slate-800 rounded-lg py-3 pl-10 pr-8 outline-none appearance-none cursor-pointer text-sm font-medium">
+                                    <option value="">-- Select Branch --</option>
+                                </select>
+                                <div class="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none">
+                                    <i class="fas fa-chevron-down text-slate-400 text-xs"></i>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Username -->
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">Username <span class="text-red-500">*</span></label>
+                            <div class="relative">
+                                <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                                    <i class="fas fa-user text-slate-400 text-sm"></i>
+                                </div>
+                                <input type="text" id="login-user" required placeholder="Enter your username" class="w-full custom-input text-slate-800 rounded-lg py-3 pl-10 pr-4 outline-none text-sm font-medium placeholder-slate-400">
+                            </div>
+                        </div>
+                        
+                        <!-- Password with Eye Icon -->
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">Password <span class="text-red-500">*</span></label>
+                            <div class="relative">
+                                <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                                    <i class="fas fa-lock text-slate-400 text-sm"></i>
+                                </div>
+                                <input type="password" id="login-pass" required placeholder="Enter your password" class="w-full custom-input text-slate-800 rounded-lg py-3 pl-10 pr-10 outline-none text-sm font-medium placeholder-slate-400">
+                                <button type="button" onclick="togglePassword()" class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-blue-600 transition-colors focus:outline-none">
+                                    <i class="fas fa-eye text-sm" id="eye-icon"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Submit Button -->
+                        <button type="submit" class="w-full btn-gradient text-white font-bold py-3 rounded-lg shadow-[0_8px_20px_rgba(0,82,212,0.25)] mt-3 flex justify-center items-center text-sm tracking-wide group">
+                            <i class="fas fa-shield-alt mr-2 group-hover:scale-110 transition-transform"></i> Secure Login <i class="fas fa-arrow-right ml-2 text-xs group-hover:translate-x-1 transition-transform"></i>
+                        </button>
+                        
+                        <div class="text-center pt-3">
+                            <a href="#" onclick="Swal.fire('Info', 'Please contact system administrator to reset your password.', 'info')" class="text-[11px] text-blue-600 hover:text-blue-800 font-semibold hover:underline transition-colors">Forgot Password?</a>
+                        </div>
+                    </form>
+                </div>
+                
+                <!-- Mobile Footer -->
+                <div class="block lg:hidden text-center pb-4 text-[9px] text-blue-200/60 tracking-wider w-full mt-2 animate-fade-in-up delay-300">
+                    System Design & Development by Website For You Solution
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { fetchPublicBranches, verifySession, loginWithCredentials } from "/src/db-client.ts";
+
+        // Handle show/hide password
+        window.togglePassword = function() {
+            const passInput = document.getElementById('login-pass');
+            const eyeIcon = document.getElementById('eye-icon');
+            if (passInput.type === 'password') {
+                passInput.type = 'text';
+                eyeIcon.classList.remove('fa-eye');
+                eyeIcon.classList.add('fa-eye-slash');
+            } else {
+                passInput.type = 'password';
+                eyeIcon.classList.remove('fa-eye-slash');
+                eyeIcon.classList.add('fa-eye');
+            }
+        };
+
+        let branches = [];
+
+        const navMapFiles = {
+            'dashboard': 'dashboard.html',
+            'incomes': 'income.html',
+            'payments': 'payment.html',
+            'registration': 'memberreg.html',
+            'database': 'members.html',
+            'history': 'transaction.html',
+            'reports': 'reports.html',
+            'admin': 'usercontrol.html'
+        };
+        const orderedNavs = ['dashboard', 'incomes', 'payments', 'registration', 'database', 'history', 'reports', 'admin'];
+
+        async function initDB() {
+            try {
+                // Set loading status to 50%
+                document.getElementById('loader-circle').style.strokeDashoffset = '125.66'; // 50% of 251.32
+                document.getElementById('loader-pct').innerText = '50%';
+
+                const bRes = await fetchPublicBranches();
+                branches = bRes.branches || [];
+
+                // Animate loader to 100%
+                document.getElementById('loader-circle').style.strokeDashoffset = '0';
+                document.getElementById('loader-pct').innerText = '100%';
+
+                const branchSel = document.getElementById('login-branch');
+                branchSel.innerHTML = `<option value="">-- Select Branch --</option><option value="ALL">Main Branch (All Access)</option>` + 
+                                      branches.filter(b=>b.status==='Active').map(b => `<option value="${b.id}">${b.name}</option>`).join('');
+
+                const savedSession = localStorage.getItem('dcf_session');
+                if (savedSession) {
+                    const verified = await verifySession();
+                    if (verified && verified.authenticated && verified.user) {
+                        localStorage.setItem('dcf_session', JSON.stringify(verified.user));
+                        const sessAccess = verified.user.access || [];
+                        const firstAccess = orderedNavs.find(a => sessAccess.includes(a));
+                        if (firstAccess) {
+                            // Delay slightly so the 100% animation is visible before redirecting
+                            setTimeout(() => {
+                                window.location.href = navMapFiles[firstAccess];
+                            }, 500);
+                            return;
+                        }
+                    }
+                    localStorage.removeItem('dcf_session');
+                }
+                
+                // Smooth transition from Splash to Login
+                setTimeout(() => {
+                    const splash = document.getElementById('splash-screen');
+                    splash.style.opacity = '0';
+                    splash.style.transform = 'scale(1.05)'; // Slight zoom out effect on fade
+                    
+                    setTimeout(() => {
+                        splash.classList.add('hidden');
+                        document.getElementById('login-view').classList.remove('hidden');
+                    }, 800); // Matches the CSS transition duration
+                }, 1000);
+
+            } catch (error) {
+                console.error("DB Init Error:", error);
+                document.getElementById('splash-screen').classList.add('hidden');
+                document.getElementById('login-view').classList.remove('hidden');
+                const errBox = document.getElementById('db-init-status');
+                errBox.classList.remove('hidden');
+            }
+        }
+
+        window.handleLogin = async function(e) {
+            e.preventDefault();
+            const bId = document.getElementById('login-branch').value;
+            const u = document.getElementById('login-user').value.trim();
+            const p = document.getElementById('login-pass').value;
+
+            try {
+                const { user: sessionData } = await loginWithCredentials(u, p, bId);
+                const access = sessionData.access || [];
+                const firstAccess = orderedNavs.find(a => access.includes(a));
+                
+                if (firstAccess) {
+                    localStorage.setItem('dcf_session', JSON.stringify(sessionData));
+                    
+                    // Add a smooth fade-out effect to the body before redirect
+                    document.body.style.transition = 'opacity 0.3s ease';
+                    document.body.style.opacity = '0';
+                    
+                    setTimeout(() => {
+                        window.location.href = navMapFiles[firstAccess];
+                    }, 300);
+                } else {
+                    Swal.fire('Access Denied', 'Your account has no module access. Please contact administrator.', 'error');
+                    localStorage.removeItem('dcf_session');
+                }
+            } catch (err) {
+                const errBox = document.getElementById('db-init-status');
+                errBox.innerHTML = `<i class="fas fa-exclamation-triangle mr-2 text-sm"></i> ${err.message || 'Invalid credentials or branch access.'}`;
+                errBox.classList.remove('hidden');
+                // Shake animation for error
+                errBox.animate([ { transform: 'translateX(0)' }, { transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'translateX(0)' } ], { duration: 300 });
+            }
+        }
+
+        initDB();
+    </script>
+</body>
+</html>

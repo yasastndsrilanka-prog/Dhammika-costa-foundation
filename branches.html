@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Manage Branches - DCF</title>
+    <link rel="icon" type="image/png" href="/assets/logo/favicon.png">
+    <link rel="apple-touch-icon" href="/assets/logo/favicon.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; }
+        .nav-active { background-color: #2563eb; color: white; border-radius: 0.5rem; box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.3); }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        .db-tab-active { border-bottom: 2px solid #2563eb; color: #2563eb; font-weight: 600; background-color: white; }
+        
+        /* Modal Tabs */
+        .modal-tab-btn { border-bottom: 2px solid transparent; transition: all 0.3s; }
+        .modal-tab-active { border-bottom: 2px solid #2563eb; color: #2563eb; font-weight: 700; background-color: #eff6ff; }
+        
+        .modal-enter { animation: fadeIn 0.3s ease-out forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+    </style>
+</head>
+<body class="flex h-screen overflow-hidden bg-slate-100 hidden" id="app-body">
+
+    <!-- Mobile Sidebar Overlay -->
+    <div id="sidebar-overlay" class="fixed inset-0 bg-slate-900 bg-opacity-50 z-40 hidden md:hidden backdrop-blur-sm" onclick="window.toggleSidebar()"></div>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="fixed inset-y-0 left-0 w-64 bg-[#070e1c] text-slate-300 flex flex-col transition-transform duration-300 z-50 transform -translate-x-full md:relative md:translate-x-0 shrink-0 shadow-2xl border-r border-slate-800">
+        <div class="p-5 text-center border-b border-slate-800/80 flex justify-between items-center md:block bg-[#050912]">
+            <div class="w-full flex flex-col items-center justify-center">
+                <img src="/assets/logo/logo.png" alt="DCF Logo" class="w-full max-w-[160px] h-auto object-contain px-2">
+            </div>
+            <button class="md:hidden text-slate-400 hover:text-white absolute right-4 top-4" onclick="window.toggleSidebar()"><i class="fas fa-times text-xl"></i></button>
+        </div>
+        
+        <div class="p-4 border-b border-slate-800/80 flex items-center space-x-3 bg-slate-900/30">
+            <div class="w-10 h-10 bg-blue-600 text-white rounded-full flex items-center justify-center font-bold shadow-inner text-sm shrink-0" id="user-avatar">U</div>
+            <div class="flex-1 overflow-hidden">
+                <p class="text-sm font-bold truncate text-slate-100" id="user-name-display">User</p>
+                <p class="text-[10px] text-blue-400 truncate font-medium flex items-center"><i class="fas fa-circle text-[6px] mr-1 text-emerald-400"></i> <span id="logged-branch-display">Branch</span></p>
+            </div>
+            <button onclick="window.handleLogout()" class="text-slate-500 hover:text-red-400 transition p-2 rounded-lg shrink-0" title="Logout"><i class="fas fa-power-off"></i></button>
+        </div>
+
+        <nav class="flex-1 p-4 space-y-1.5 overflow-y-auto" id="nav-menu"></nav>
+        
+        <div class="p-4 bg-[#050912] text-[10px] text-center flex flex-col space-y-2 border-t border-slate-800/80 shrink-0">
+            <div class="flex justify-between items-center text-slate-400 px-2">
+                <span class="flex items-center"><i class="fas fa-wifi text-[8px] mr-1 text-emerald-400"></i> Connected</span>
+                <span id="idle-timer-display" class="flex items-center"><i class="fas fa-clock mr-1"></i> 10m</span>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 flex flex-col h-screen overflow-hidden relative bg-[#f4f7fb]">
+        <header class="bg-white shadow-sm p-4 md:px-6 flex justify-between items-center z-10 shrink-0 border-b border-slate-200">
+            <div class="flex items-center">
+                <button class="md:hidden text-slate-500 hover:text-blue-600 mr-4 transition" onclick="window.toggleSidebar()"><i class="fas fa-bars text-xl"></i></button>
+                <h2 class="text-xl font-bold text-slate-800 tracking-tight">Database Management</h2>
+            </div>
+            <div class="flex items-center space-x-3">
+                <span class="text-xs md:text-sm font-medium text-blue-700 bg-blue-50 py-1.5 px-4 rounded-full border border-blue-100 shadow-sm" id="current-date"></span>
+            </div>
+        </header>
+
+        <div class="flex-1 overflow-y-auto p-4 md:p-6 relative scroll-smooth">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden mb-10 max-w-6xl mx-auto">
+                
+                <!-- Database Tabs -->
+                <div class="flex border-b border-slate-200 bg-slate-50 flex-wrap">
+                    <a href="members.html" class="flex-1 py-3.5 text-center text-sm font-semibold transition text-slate-600 hover:bg-slate-100 whitespace-nowrap px-4 outline-none border-r border-slate-200">Manage Members</a>
+                    <a href="branches.html" class="db-tab-active flex-1 py-3.5 text-center text-sm font-semibold transition text-blue-600 whitespace-nowrap px-4 outline-none border-r border-slate-200 shadow-sm">Manage Branches</a>
+                    <a href="groups.html" class="flex-1 py-3.5 text-center text-sm font-semibold transition text-slate-600 hover:bg-slate-100 whitespace-nowrap px-4 outline-none">Manage Groups</a>
+                </div>
+
+                <div class="p-4 md:p-6 bg-white">
+                    <!-- Manage Branches View -->
+                    <div class="space-y-6">
+                        <form onsubmit="window.saveBranch(event)" class="flex flex-col sm:flex-row gap-3 max-w-2xl bg-slate-50 p-4 rounded-2xl border border-slate-200 shadow-sm items-end">
+                            <div class="flex-1 w-full">
+                                <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wide mb-1.5">New Branch Name <span class="text-red-500">*</span></label>
+                                <input type="text" id="db-new-branch" placeholder="Enter branch name..." required class="w-full border border-slate-300 rounded-xl p-2.5 focus:ring-1 focus:ring-blue-500 outline-none text-sm bg-white">
+                            </div>
+                            <div class="w-full sm:w-48">
+                                <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wide mb-1.5" title="Financial Year Start Month">Annual FY Start Mth <span class="text-red-500">*</span></label>
+                                <select id="db-new-branch-fy" required class="w-full border border-slate-300 rounded-xl p-2.5 focus:ring-1 focus:ring-blue-500 outline-none text-sm bg-white font-medium text-slate-700">
+                                    <option value="1">January (1)</option><option value="2">February (2)</option>
+                                    <option value="3">March (3)</option><option value="4">April (4)</option>
+                                    <option value="5">May (5)</option><option value="6">June (6)</option>
+                                    <option value="7">July (7)</option><option value="8">August (8)</option>
+                                    <option value="9">September (9)</option><option value="10">October (10)</option>
+                                    <option value="11">November (11)</option><option value="12">December (12)</option>
+                                </select>
+                            </div>
+                            <button type="submit" class="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 py-2.5 rounded-xl transition shadow-md shadow-blue-500/30 flex items-center justify-center h-[42px]">
+                                <i class="fas fa-plus mr-2"></i> Add
+                            </button>
+                        </form>
+                        
+                        <div class="overflow-x-auto border border-slate-200 rounded-2xl max-w-4xl shadow-sm">
+                            <table class="w-full text-sm text-left text-slate-600">
+                                <thead class="bg-slate-100 border-b border-slate-200 text-slate-500 uppercase text-xs">
+                                    <tr>
+                                        <th class="px-4 py-3 font-semibold w-24">ID</th>
+                                        <th class="px-4 py-3 font-semibold">Branch Name</th>
+                                        <th class="px-4 py-3 font-semibold">Annual FY Period</th>
+                                        <th class="px-4 py-3 text-center font-semibold w-28">Status</th>
+                                        <th class="px-4 py-3 text-center font-semibold w-32">Settings</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="db-table-branches" class="divide-y divide-slate-100">
+                                    <tr><td colspan="5" class="text-center py-4">Loading branches...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="h-10 w-full"></div>
+        </div>
+    </main>
+
+    <!-- Enhanced Branch Settings Modal with Tabs -->
+    <div id="modal-branch-settings" class="fixed inset-0 bg-slate-900 bg-opacity-75 backdrop-blur-sm z-[110] hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl modal-enter overflow-hidden flex flex-col max-h-[95vh]">
+            
+            <div class="p-4 border-b border-slate-200 flex justify-between items-center bg-slate-50 shrink-0">
+                <h3 class="font-bold text-slate-800 flex items-center"><i class="fas fa-cogs text-blue-600 mr-2 bg-blue-100 p-1.5 rounded-lg"></i> Branch Settings: <span id="settings-branch-name" class="ml-1 text-blue-700"></span></h3>
+                <button onclick="window.closeModal('modal-branch-settings')" class="text-slate-400 hover:text-red-500 hover:bg-red-50 p-2 rounded transition"><i class="fas fa-times text-xl"></i></button>
+            </div>
+            
+            <!-- 4 Tabs now -->
+            <div class="flex border-b border-slate-200 bg-slate-50 shrink-0 overflow-x-auto">
+                <button onclick="window.switchSettingsTab('basic')" id="tab-basic" class="modal-tab-active modal-tab-btn flex-1 py-3 px-2 text-[10px] sm:text-xs uppercase tracking-wide transition text-slate-600 outline-none whitespace-nowrap">Basic Info</button>
+                <button onclick="window.switchSettingsTab('rates')" id="tab-rates" class="modal-tab-btn flex-1 py-3 px-2 text-[10px] sm:text-xs uppercase tracking-wide transition text-slate-600 outline-none hover:bg-slate-100 whitespace-nowrap">Loan Rates</button>
+                <button onclick="window.switchSettingsTab('fees')" id="tab-fees" class="modal-tab-btn flex-1 py-3 px-2 text-[10px] sm:text-xs uppercase tracking-wide transition text-slate-600 outline-none hover:bg-slate-100 whitespace-nowrap">Member Fees</button>
+                <button onclick="window.switchSettingsTab('expenses')" id="tab-expenses" class="modal-tab-btn flex-1 py-3 px-2 text-[10px] sm:text-xs uppercase tracking-wide transition text-slate-600 outline-none hover:bg-slate-100 whitespace-nowrap">Expense Accs.</button>
+            </div>
+
+            <div class="p-6 bg-white overflow-y-auto flex-1 custom-scroll">
+                
+                <!-- Tab 1: Basic Info -->
+                <form id="form-basic-settings" onsubmit="window.submitBasicSettings(event)" class="space-y-4">
+                    <input type="hidden" id="edit-branch-id">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Branch Name</label>
+                        <input type="text" id="edit-branch-name" required class="w-full border border-slate-300 rounded-xl p-2.5 text-sm focus:ring-1 focus:ring-blue-500 outline-none font-medium text-slate-800">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1" title="Financial Year Start Month">Annual FY Start Month</label>
+                        <select id="edit-branch-fy" class="w-full border border-slate-300 rounded-xl p-2.5 text-sm focus:ring-1 focus:ring-blue-500 outline-none font-medium text-slate-700">
+                            <option value="1">January (1)</option><option value="2">February (2)</option><option value="3">March (3)</option><option value="4">April (4)</option><option value="5">May (5)</option><option value="6">June (6)</option><option value="7">July (7)</option><option value="8">August (8)</option><option value="9">September (9)</option><option value="10">October (10)</option><option value="11">November (11)</option><option value="12">December (12)</option>
+                        </select>
+                    </div>
+                    <div class="flex justify-end pt-4 mt-2 border-t border-slate-100">
+                        <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 px-6 rounded-xl shadow-md shadow-blue-500/30 transition">Update Basic Info</button>
+                    </div>
+                </form>
+
+                <!-- Tab 2: Loan Interest Rates -->
+                <div id="form-rates-settings" class="hidden space-y-4">
+                    <div class="bg-indigo-50 border border-indigo-100 p-3 rounded-lg text-[11px] text-indigo-700 font-medium mb-2">
+                        <i class="fas fa-info-circle mr-1"></i> Add the Loan Interest Rate (%) assigned for this branch based on the specific Financial Year.
+                    </div>
+                    <form onsubmit="window.addInterestRate(event)" class="flex gap-2">
+                        <input type="number" id="add-rate-year" required placeholder="Year (e.g. 2026)" min="2020" max="2050" class="w-1/2 border border-slate-300 rounded-lg p-2 text-sm focus:ring-1 focus:ring-indigo-500 outline-none">
+                        <input type="number" id="add-rate-val" required placeholder="Rate % (e.g. 15)" min="0" step="0.01" class="w-1/2 border border-slate-300 rounded-lg p-2 text-sm focus:ring-1 focus:ring-indigo-500 outline-none">
+                        <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-bold shadow-sm transition"><i class="fas fa-plus"></i></button>
+                    </form>
+                    <div class="overflow-hidden border border-slate-200 rounded-lg mt-3">
+                        <table class="w-full text-sm text-left">
+                            <thead class="bg-slate-100 text-xs uppercase text-slate-500 border-b border-slate-200">
+                                <tr><th class="px-3 py-2">Year</th><th class="px-3 py-2">Interest Rate (%)</th><th class="px-3 py-2 text-center w-16">Action</th></tr>
+                            </thead>
+                            <tbody id="table-rates-body" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Tab 3: Member Fees & Welfare -->
+                <div id="form-fees-settings" class="hidden space-y-4">
+                    <div class="bg-emerald-50 border border-emerald-100 p-3 rounded-lg text-[11px] text-emerald-700 font-medium mb-2">
+                        <i class="fas fa-info-circle mr-1"></i> Configure standard monthly Membership Fee and max Welfare Fund payout per year.
+                    </div>
+                    <form onsubmit="window.addFeeSetting(event)" class="flex flex-col gap-2">
+                        <div class="flex gap-2">
+                            <input type="number" id="add-fee-year" required placeholder="Year (2026)" min="2020" max="2050" class="w-1/3 border border-slate-300 rounded-lg p-2 text-sm focus:ring-1 focus:ring-emerald-500 outline-none">
+                            <input type="number" id="add-fee-val" required placeholder="Monthly Fee (Rs.)" min="0" step="0.01" class="w-1/3 border border-slate-300 rounded-lg p-2 text-sm focus:ring-1 focus:ring-emerald-500 outline-none">
+                            <input type="number" id="add-welfare-val" required placeholder="Welfare Fund (Rs.)" min="0" step="0.01" class="w-1/3 border border-slate-300 rounded-lg p-2 text-sm focus:ring-1 focus:ring-emerald-500 outline-none">
+                        </div>
+                        <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-bold shadow-sm transition mt-1"><i class="fas fa-plus mr-1"></i> Add Fee Settings</button>
+                    </form>
+                    <div class="overflow-hidden border border-slate-200 rounded-lg mt-3">
+                        <table class="w-full text-sm text-left">
+                            <thead class="bg-slate-100 text-xs uppercase text-slate-500 border-b border-slate-200">
+                                <tr><th class="px-3 py-2">Year</th><th class="px-3 py-2">Mthly Fee (Rs)</th><th class="px-3 py-2">Welfare (Rs)</th><th class="px-3 py-2 text-center w-16">Action</th></tr>
+                            </thead>
+                            <tbody id="table-fees-body" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Tab 4: Expense Accounts -->
+                <div id="form-expenses-settings" class="hidden space-y-4">
+                    <div class="bg-orange-50 border border-orange-100 p-3 rounded-lg text-[11px] text-orange-700 font-medium mb-2">
+                        <i class="fas fa-info-circle mr-1"></i> Add Expense Accounts (e.g., Code: EXP-001, Name: Stationery) for non-member related payments. These will appear in the Payments interface.
+                    </div>
+                    <form onsubmit="window.addExpenseAccount(event)" class="flex gap-2">
+                        <input type="text" id="add-exp-code" required placeholder="Code (e.g. EXP-01)" class="w-1/3 border border-slate-300 rounded-lg p-2 text-sm focus:ring-1 focus:ring-orange-500 outline-none uppercase">
+                        <input type="text" id="add-exp-name" required placeholder="Expense Name (e.g. Printing)" class="w-2/3 border border-slate-300 rounded-lg p-2 text-sm focus:ring-1 focus:ring-orange-500 outline-none">
+                        <button type="submit" class="bg-orange-600 hover:bg-orange-700 text-white px-4 py-2 rounded-lg text-sm font-bold shadow-sm transition"><i class="fas fa-plus"></i></button>
+                    </form>
+                    <div class="overflow-hidden border border-slate-200 rounded-lg mt-3">
+                        <table class="w-full text-sm text-left">
+                            <thead class="bg-slate-100 text-xs uppercase text-slate-500 border-b border-slate-200">
+                                <tr><th class="px-3 py-2">Expense Code</th><th class="px-3 py-2">Expense Name</th><th class="px-3 py-2 text-center w-16">Action</th></tr>
+                            </thead>
+                            <tbody id="table-expenses-body" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { createDbClient, logoutSession } from "/src/db-client.ts";
+
+        const navMap = [
+            { id: 'dashboard', icon: 'fa-home', label: 'Dashboard', file: 'dashboard.html', color: 'text-blue-400' },
+            { id: 'incomes', icon: 'fa-hand-holding-dollar', label: 'Income Receipts', file: 'income.html', color: 'text-emerald-400' },
+            { id: 'payments', icon: 'fa-file-invoice-dollar', label: 'Payments Vouchers', file: 'payment.html', color: 'text-orange-400' },
+            { id: 'registration', icon: 'fa-user-plus', label: 'Member Registration', file: 'memberreg.html', color: 'text-blue-400' },
+            { id: 'database', icon: 'fa-database', label: 'Database Management', file: 'members.html', color: 'text-indigo-400' },
+            { id: 'history', icon: 'fa-history', label: 'Transaction History', file: 'transaction.html', color: 'text-teal-400' },
+            { id: 'reports', icon: 'fa-chart-pie', label: 'Advanced Reports', file: 'reports.html', color: 'text-pink-400' },
+            { id: 'admin', icon: 'fa-user-shield', label: 'User Control / Admin', file: 'usercontrol.html', color: 'text-slate-300', isBottom: true }
+        ];
+
+        let client;
+        window.appState = { currentUser: null, branches: [] };
+        
+        // Temporary holding objects for the currently edited branch settings
+        window.currentEditBranchId = null;
+        window.currentEditRates = {};
+        window.currentEditFees = {};
+        window.currentEditExpenses = {};
+
+        const session = localStorage.getItem('dcf_session');
+        if (!session) { window.location.href = 'index.html'; }
+        else {
+            const user = JSON.parse(session);
+            if (!user.access.includes('database')) window.location.href = 'dashboard.html';
+            
+            window.appState.currentUser = user;
+            document.getElementById('user-name-display').innerText = user.username;
+            document.getElementById('user-avatar').innerText = user.username.charAt(0).toUpperCase();
+            document.getElementById('logged-branch-display').innerText = user.branchName;
+            document.getElementById('current-date').textContent = new Date().toDateString();
+
+            const navMenu = document.getElementById('nav-menu');
+            navMap.forEach(item => {
+                if (user.access.includes(item.id)) {
+                    const isActive = item.id === 'database' ? 'nav-active text-white' : 'text-slate-400 hover:bg-slate-800/50 hover:text-white';
+                    const mt = item.isBottom ? 'border-t border-slate-800 mt-2 pt-3' : '';
+                    navMenu.innerHTML += `<a href="${item.file}" class="nav-item flex items-center p-3 text-sm font-medium rounded-lg transition-all ${isActive} ${mt}">
+                        <i class="fas ${item.icon} w-6 text-center ${item.id==='database'?'':item.color}"></i> ${item.label}
+                    </a>`;
+                }
+            });
+            document.getElementById('app-body').classList.remove('hidden');
+
+            client = createDbClient();
+
+            // Initialize new JSON columns
+            initBranchColumns().then(() => fetchBranches());
+        }
+
+        async function initBranchColumns() {
+            try { await client.execute("ALTER TABLE branches ADD COLUMN interestRates TEXT DEFAULT '{}'"); } catch(e){}
+            try { await client.execute("ALTER TABLE branches ADD COLUMN feeSettings TEXT DEFAULT '{}'"); } catch(e){}
+            try { await client.execute("ALTER TABLE branches ADD COLUMN expenseSettings TEXT DEFAULT '{}'"); } catch(e){}
+        }
+
+        function fetchBranches() {
+            client.execute("SELECT * FROM branches").then(bRes => {
+                window.appState.branches = bRes.rows.map(b => {
+                    let ir = {}, fs = {}, ex = {};
+                    try { ir = b.interestRates ? JSON.parse(b.interestRates) : {}; } catch(e){}
+                    try { fs = b.feeSettings ? JSON.parse(b.feeSettings) : {}; } catch(e){}
+                    try { ex = b.expenseSettings ? JSON.parse(b.expenseSettings) : {}; } catch(e){}
+                    return { ...b, fyStartMonth: parseInt(b.fyStartMonth || 1), interestRates: ir, feeSettings: fs, expenseSettings: ex };
+                });
+                window.renderBranches();
+            }).catch(console.error);
+        }
+
+        window.toggleSidebar = function() {
+            document.getElementById('sidebar').classList.toggle('-translate-x-full');
+            document.getElementById('sidebar-overlay').classList.toggle('hidden');
+        }
+        window.handleLogout = function() { logoutSession(); }
+
+        window.renderBranches = function() {
+            document.getElementById('db-table-branches').innerHTML = window.appState.branches.map(b => {
+                const monthNamesFull = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+                const startMth = monthNamesFull[(b.fyStartMonth||1)-1];
+                let endMthIdx = (b.fyStartMonth||1) - 2; if(endMthIdx < 0) endMthIdx = 11;
+                const endMth = monthNamesFull[endMthIdx];
+                
+                return `
+                <tr class="border-b border-slate-100 hover:bg-slate-50 transition">
+                    <td class="px-4 py-3 text-xs font-semibold">${b.id}</td>
+                    <td class="px-4 py-3 font-medium text-slate-700">${b.name}</td>
+                    <td class="px-4 py-3 text-xs text-blue-700 font-semibold">${startMth} 1st - ${endMth} End</td>
+                    <td class="px-4 py-3 text-center">
+                        <button onclick="window.toggleStatus('branches', '${b.id}', 'id')" class="px-2 py-0.5 text-[10px] rounded font-bold ${b.status==='Active'?'bg-emerald-100 text-emerald-700':'bg-red-100 text-red-700'} shadow-sm">${b.status}</button>
+                    </td>
+                    <td class="px-4 py-3 text-center space-x-2">
+                        <button onclick="window.openBranchSettings('${b.id}')" class="text-slate-600 bg-slate-100 hover:bg-slate-200 hover:text-slate-900 px-3 py-1.5 rounded-lg transition font-medium text-[11px] shadow-sm"><i class="fas fa-cog mr-1"></i> Edit Settings</button>
+                    </td>
+                </tr>`;
+            }).join('');
+        }
+
+        window.toggleStatus = async function(arrName, id, idField) {
+            const item = window.appState[arrName].find(x => String(x[idField]) === String(id));
+            if(item) { 
+                item.status = item.status === 'Active' ? 'Inactive' : 'Active'; 
+                window.renderBranches(); 
+                try { await client.execute({ sql: `UPDATE ${arrName} SET status = ? WHERE ${idField} = ?`, args: [item.status, id] }); } catch(err) { console.error(err); } 
+            }
+        }
+
+        window.saveBranch = async function(e) { 
+            e.preventDefault(); 
+            const obj = { 
+                id: 'B'+Date.now(), 
+                name: document.getElementById('db-new-branch').value, 
+                status: 'Active', 
+                fyStartMonth: parseInt(document.getElementById('db-new-branch-fy').value),
+                interestRates: {},
+                feeSettings: {},
+                expenseSettings: {}
+            }; 
+            window.appState.branches.push(obj); 
+            e.target.reset(); 
+            window.renderBranches(); 
+            Swal.fire({toast:true, position:'top-end', icon:'success', title:'Branch Added', timer:1500, showConfirmButton:false});
+            try { 
+                await client.execute({ sql: "INSERT INTO branches (id, name, status, fyStartMonth, interestRates, feeSettings, expenseSettings) VALUES (?,?,?,?,?,?,?)", args: [obj.id, obj.name, obj.status, obj.fyStartMonth, '{}', '{}', '{}'] }); 
+            } catch(err) {} 
+        }
+
+        // --- NEW: Branch Settings Modal Logic ---
+
+        window.openBranchSettings = function(id) {
+            const branch = window.appState.branches.find(x => String(x.id) === String(id)); 
+            if(!branch) return;
+            
+            window.currentEditBranchId = id;
+            window.currentEditRates = { ...branch.interestRates }; 
+            window.currentEditFees = { ...branch.feeSettings };
+            window.currentEditExpenses = { ...branch.expenseSettings };
+            
+            document.getElementById('settings-branch-name').innerText = branch.name;
+            document.getElementById('edit-branch-id').value = id; 
+            document.getElementById('edit-branch-name').value = branch.name; 
+            document.getElementById('edit-branch-fy').value = branch.fyStartMonth || 1;
+            
+            window.switchSettingsTab('basic');
+            window.renderRatesTable();
+            window.renderFeesTable();
+            window.renderExpensesTable();
+            
+            document.getElementById('modal-branch-settings').classList.remove('hidden'); 
+            document.getElementById('modal-branch-settings').classList.add('flex');
+        }
+
+        window.switchSettingsTab = function(tabId) {
+            ['basic', 'rates', 'fees', 'expenses'].forEach(id => {
+                document.getElementById('tab-' + id).classList.remove('modal-tab-active', 'bg-eff6ff');
+                document.getElementById('tab-' + id).classList.add('hover:bg-slate-100');
+                document.getElementById('form-' + id + '-settings').classList.add('hidden');
+            });
+            
+            document.getElementById('tab-' + tabId).classList.add('modal-tab-active');
+            document.getElementById('tab-' + tabId).classList.remove('hover:bg-slate-100');
+            document.getElementById('form-' + tabId + '-settings').classList.remove('hidden');
+        }
+        
+        window.submitBasicSettings = async function(e) {
+            e.preventDefault(); 
+            const id = document.getElementById('edit-branch-id').value; 
+            const branch = window.appState.branches.find(x => String(x.id) === String(id));
+            if(branch) {
+                branch.name = document.getElementById('edit-branch-name').value; 
+                branch.fyStartMonth = parseInt(document.getElementById('edit-branch-fy').value);
+                
+                window.renderBranches();
+                Swal.fire({toast:true, position:'top-end', icon:'success', title:'Basic Info Updated', timer:1500, showConfirmButton:false});
+                try { 
+                    await client.execute({sql:"UPDATE branches SET name=?, fyStartMonth=? WHERE id=?", args:[branch.name, branch.fyStartMonth, id]}); 
+                } catch(err){} 
+            }
+        }
+
+        // 1. Interest Rates
+        window.renderRatesTable = function() {
+            const tbody = document.getElementById('table-rates-body');
+            const years = Object.keys(window.currentEditRates).sort((a,b) => b - a);
+            if(years.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="3" class="text-center py-4 text-slate-400 text-xs">No rates added yet.</td></tr>';
+            } else {
+                tbody.innerHTML = years.map(y => `
+                    <tr class="hover:bg-slate-50 border-b border-slate-100">
+                        <td class="px-3 py-2 font-semibold text-slate-700">${y}</td>
+                        <td class="px-3 py-2 font-bold text-indigo-700">${window.currentEditRates[y]}%</td>
+                        <td class="px-3 py-2 text-center"><button onclick="window.removeRate('${y}')" type="button" class="text-red-500 hover:text-red-700 p-1"><i class="fas fa-trash-alt"></i></button></td>
+                    </tr>
+                `).join('');
+            }
+        }
+
+        window.addInterestRate = async function(e) {
+            e.preventDefault();
+            const year = document.getElementById('add-rate-year').value;
+            const rate = parseFloat(document.getElementById('add-rate-val').value).toFixed(2);
+            window.currentEditRates[year] = rate;
+            
+            const branch = window.appState.branches.find(x => x.id === window.currentEditBranchId);
+            branch.interestRates = { ...window.currentEditRates };
+            try { await client.execute({sql:"UPDATE branches SET interestRates=? WHERE id=?", args:[JSON.stringify(branch.interestRates), branch.id]}); } catch(err){} 
+            
+            e.target.reset();
+            window.renderRatesTable();
+        }
+
+        window.removeRate = async function(year) {
+            delete window.currentEditRates[year];
+            const branch = window.appState.branches.find(x => x.id === window.currentEditBranchId);
+            branch.interestRates = { ...window.currentEditRates };
+            try { await client.execute({sql:"UPDATE branches SET interestRates=? WHERE id=?", args:[JSON.stringify(branch.interestRates), branch.id]}); } catch(err){} 
+            window.renderRatesTable();
+        }
+
+        // 2. Member Fees & Welfare
+        window.renderFeesTable = function() {
+            const tbody = document.getElementById('table-fees-body');
+            const years = Object.keys(window.currentEditFees).sort((a,b) => b - a);
+            if(years.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" class="text-center py-4 text-slate-400 text-xs">No fees configured yet.</td></tr>';
+            } else {
+                tbody.innerHTML = years.map(y => `
+                    <tr class="hover:bg-slate-50 border-b border-slate-100">
+                        <td class="px-3 py-2 font-semibold text-slate-700">${y}</td>
+                        <td class="px-3 py-2 font-bold text-emerald-700">Rs. ${parseFloat(window.currentEditFees[y].monthlyFee).toFixed(2)}</td>
+                        <td class="px-3 py-2 font-bold text-blue-600">Rs. ${parseFloat(window.currentEditFees[y].welfareFund).toFixed(2)}</td>
+                        <td class="px-3 py-2 text-center"><button onclick="window.removeFee('${y}')" type="button" class="text-red-500 hover:text-red-700 p-1"><i class="fas fa-trash-alt"></i></button></td>
+                    </tr>
+                `).join('');
+            }
+        }
+
+        window.addFeeSetting = async function(e) {
+            e.preventDefault();
+            const year = document.getElementById('add-fee-year').value;
+            const mFee = document.getElementById('add-fee-val').value;
+            const wFund = document.getElementById('add-welfare-val').value;
+            window.currentEditFees[year] = { monthlyFee: mFee, welfareFund: wFund };
+            
+            const branch = window.appState.branches.find(x => x.id === window.currentEditBranchId);
+            branch.feeSettings = { ...window.currentEditFees };
+            try { await client.execute({sql:"UPDATE branches SET feeSettings=? WHERE id=?", args:[JSON.stringify(branch.feeSettings), branch.id]}); } catch(err){} 
+            
+            e.target.reset();
+            window.renderFeesTable();
+        }
+
+        window.removeFee = async function(year) {
+            delete window.currentEditFees[year];
+            const branch = window.appState.branches.find(x => x.id === window.currentEditBranchId);
+            branch.feeSettings = { ...window.currentEditFees };
+            try { await client.execute({sql:"UPDATE branches SET feeSettings=? WHERE id=?", args:[JSON.stringify(branch.feeSettings), branch.id]}); } catch(err){} 
+            window.renderFeesTable();
+        }
+
+        // 3. Expense Accounts
+        window.renderExpensesTable = function() {
+            const tbody = document.getElementById('table-expenses-body');
+            const codes = Object.keys(window.currentEditExpenses).sort();
+            if(codes.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="3" class="text-center py-4 text-slate-400 text-xs">No expense accounts added yet.</td></tr>';
+            } else {
+                tbody.innerHTML = codes.map(code => `
+                    <tr class="hover:bg-slate-50 border-b border-slate-100">
+                        <td class="px-3 py-2 font-bold text-orange-700">${code}</td>
+                        <td class="px-3 py-2 font-semibold text-slate-700">${window.currentEditExpenses[code]}</td>
+                        <td class="px-3 py-2 text-center"><button onclick="window.removeExpense('${code}')" type="button" class="text-red-500 hover:text-red-700 p-1"><i class="fas fa-trash-alt"></i></button></td>
+                    </tr>
+                `).join('');
+            }
+        }
+
+        window.addExpenseAccount = async function(e) {
+            e.preventDefault();
+            const code = document.getElementById('add-exp-code').value.toUpperCase().trim();
+            const name = document.getElementById('add-exp-name').value.trim();
+            
+            if(!code || !name) return;
+            
+            window.currentEditExpenses[code] = name;
+            
+            const branch = window.appState.branches.find(x => x.id === window.currentEditBranchId);
+            branch.expenseSettings = { ...window.currentEditExpenses };
+            try { await client.execute({sql:"UPDATE branches SET expenseSettings=? WHERE id=?", args:[JSON.stringify(branch.expenseSettings), branch.id]}); } catch(err){} 
+            
+            e.target.reset();
+            window.renderExpensesTable();
+        }
+
+        window.removeExpense = async function(code) {
+            delete window.currentEditExpenses[code];
+            const branch = window.appState.branches.find(x => x.id === window.currentEditBranchId);
+            branch.expenseSettings = { ...window.currentEditExpenses };
+            try { await client.execute({sql:"UPDATE branches SET expenseSettings=? WHERE id=?", args:[JSON.stringify(branch.expenseSettings), branch.id]}); } catch(err){} 
+            window.renderExpensesTable();
+        }
+
+
+        window.closeModal = function(id) { 
+            const el = document.getElementById(id);
+            if(el) {
+                el.classList.add('hidden'); 
+                el.classList.remove('flex', 'block'); 
+            }
+        }
+        
+        let idleSeconds = 600;
+        let warningShown = false;
+        window.resetIdleTimer = function() { idleSeconds = 600; warningShown = false; };
+        window.startIdleTimer = function() {
+            setInterval(() => {
+                idleSeconds--;
+                const mins = Math.ceil(idleSeconds / 60);
+                const displayEl = document.getElementById('idle-timer-display');
+                if (displayEl) {
+                    displayEl.innerHTML = `<i class="fas fa-clock mr-1"></i> ${mins}m`;
+                    if (mins <= 2) {
+                        displayEl.classList.remove('text-slate-400');
+                        displayEl.classList.add('text-red-500', 'font-bold', 'animate-pulse');
+                    } else {
+                        displayEl.classList.add('text-slate-400');
+                        displayEl.classList.remove('text-red-500', 'font-bold', 'animate-pulse');
+                    }
+                }
+                if (idleSeconds <= 60 && !warningShown) {
+                    warningShown = true;
+                    Swal.fire({toast: true, position: 'top-end', icon: 'warning', title: 'Session Expiring Soon!', text: 'තවත් විනාඩි 1කින් පද්ධතිය ස්වයංක්‍රීයව Logout වේ.', timer: 5000, showConfirmButton: false});
+                }
+                if (idleSeconds <= 0) {
+                    Swal.fire({title: 'Session Expired!', text: 'ඔබේ Session කාලය අවසන් වූ බැවින් ස්වයංක්‍රීයව Logout විය.', icon: 'info', timer: 2500, showConfirmButton: false}).then(() => { window.handleLogout(); });
+                }
+            }, 1000);
+        };
+        ['mousemove', 'mousedown', 'keypress', 'touchmove', 'scroll'].forEach(evt => {
+            document.addEventListener(evt, window.resetIdleTimer, true);
+        });
+        if (localStorage.getItem('dcf_session')) {
+            window.startIdleTimer();
+        }
+    </script>
+</body>
+</html>
