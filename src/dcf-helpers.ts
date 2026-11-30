@@ -20,6 +20,8 @@ export interface HistoryTransactionLike {
   status?: string | null;
 }
 
+export type HistorySortOption = 'date_desc' | 'date_asc' | 'receipt_asc' | 'receipt_desc';
+
 export interface HistoryFilterCriteria {
   sessionBranchId: string;
   branchId: string;
@@ -30,6 +32,7 @@ export interface HistoryFilterCriteria {
   dateFrom: string;
   dateTo: string;
   searchQuery: string;
+  sortBy?: HistorySortOption;
 }
 
 export interface HistoryFilterResolvers {
@@ -160,7 +163,33 @@ export function filterHistoryTransactions<T extends HistoryTransactionLike>(
 
       return true;
     })
-    .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+    .sort((a, b) => {
+      const sortBy = criteria.sortBy || 'date_desc';
+      const dateA = String(a.date || '');
+      const dateB = String(b.date || '');
+      const recA = String(a.receiptNo || '').trim();
+      const recB = String(b.receiptNo || '').trim();
+
+      if (sortBy === 'date_asc') {
+        const dc = dateA.localeCompare(dateB);
+        if (dc !== 0) return dc;
+        return recA.localeCompare(recB, undefined, { numeric: true, sensitivity: 'base' });
+      }
+      if (sortBy === 'receipt_asc') {
+        const rc = recA.localeCompare(recB, undefined, { numeric: true, sensitivity: 'base' });
+        if (rc !== 0) return rc;
+        return dateA.localeCompare(dateB);
+      }
+      if (sortBy === 'receipt_desc') {
+        const rc = recB.localeCompare(recA, undefined, { numeric: true, sensitivity: 'base' });
+        if (rc !== 0) return rc;
+        return dateB.localeCompare(dateA);
+      }
+      // Default: 'date_desc'
+      const dc = dateB.localeCompare(dateA);
+      if (dc !== 0) return dc;
+      return recB.localeCompare(recA, undefined, { numeric: true, sensitivity: 'base' });
+    });
 }
 
 /**

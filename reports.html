@@ -33,6 +33,16 @@
         .matrix-table tr.unpaid-member-row td { background-color: #fee2e2 !important; color: #991b1b; }
         .matrix-table tr.unpaid-member-row td.row-span-cell { background-color: #fee2e2 !important; }
 
+        /* Income & Expenditure Budget Ledger Table (Photo 4 Layout) */
+        .budget-ledger-table { width: 100%; border-collapse: collapse; border: 2px solid #111827; table-layout: fixed; background-color: #ffffff; }
+        .budget-ledger-table td, .budget-ledger-table th { border: 1px solid #111827; padding: 6px 10px; font-size: 13px; color: #111827; }
+        .budget-ledger-table td.num-cell { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+        .budget-ledger-table td.subtotal-cell { border-bottom: 3px double #111827 !important; font-weight: 700; }
+        .budget-ledger-table td.grand-cell { border-top: 1px solid #111827 !important; border-bottom: 3px double #111827 !important; font-weight: 800; }
+        .budget-ledger-table tr.spacer-row td { height: 22px; padding: 0; }
+        #print-canvas .ie-screen-heading { display: none !important; }
+        .loan-matrix-table th.loan-month-th { font-size: 9.5px; padding: 5px 2px; line-height: 1.15; }
+
         .month-checkbox-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
         .month-checkbox-label { display: flex; align-items: center; justify-content: center; background-color: white; border: 1px solid #cbd5e1; padding: 4px 8px; border-radius: 0.5rem; cursor: pointer; transition: all 0.2s; font-size: 11px; font-weight: 600; color: #475569; }
         .month-checkbox-label:hover { border-color: #94a3b8; background-color: #f8fafc; }
@@ -219,7 +229,7 @@
                         <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2.5">
                             <i class="fas fa-layer-group text-blue-600 mr-1.5"></i> Report Mode
                         </label>
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
                             <label class="cursor-pointer">
                                 <input type="radio" name="rpt_mode" value="DETAILED" checked class="sr-only peer" onchange="window.handleReportModeChange()">
                                 <div class="p-3 rounded-xl border border-slate-300 bg-white peer-checked:bg-blue-600 peer-checked:text-white peer-checked:border-blue-600 transition text-center shadow-sm flex items-center justify-center">
@@ -236,6 +246,12 @@
                                 <input type="radio" name="rpt_mode" value="SUMMARY_GROUP" class="sr-only peer" onchange="window.handleReportModeChange()">
                                 <div class="p-3 rounded-xl border border-slate-300 bg-white peer-checked:bg-blue-600 peer-checked:text-white peer-checked:border-blue-600 transition text-center shadow-sm flex items-center justify-center">
                                     <div class="text-xs font-bold"><i class="fas fa-sitemap mr-1.5"></i> Group Summary Report</div>
+                                </div>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="rpt_mode" value="INCOME_EXPENDITURE" class="sr-only peer" onchange="window.handleReportModeChange()">
+                                <div class="p-3 rounded-xl border border-slate-300 bg-white peer-checked:bg-blue-600 peer-checked:text-white peer-checked:border-blue-600 transition text-center shadow-sm flex items-center justify-center">
+                                    <div class="text-xs font-bold"><i class="fas fa-scale-balanced mr-1.5"></i> Income & Expenditure</div>
                                 </div>
                             </label>
                         </div>
@@ -257,7 +273,7 @@
                             <p id="rpt-fy-hint" class="text-[10px] text-emerald-600 font-medium mt-1"><i class="fas fa-info-circle"></i> Annual report date range is auto-calculated based on Branch Settings.</p>
                         </div>
                         
-                        <div>
+                        <div id="div-rpt-type">
                             <label class="block text-xs font-semibold text-slate-700 mb-1">Transaction Category</label>
                             <select id="rpt-type" class="w-full border border-slate-300 rounded-xl p-3 text-sm focus:ring-1 focus:ring-blue-500 outline-none bg-white shadow-sm" onchange="window.updateReportSubTypes()">
                                 <option value="IN">Incomes Only (මුදල් ලැබීම්)</option>
@@ -265,7 +281,7 @@
                                 <option value="ALL">All Transactions (In/Out)</option>
                             </select>
                         </div>
-                        <div>
+                        <div id="div-rpt-subtype">
                             <label class="block text-xs font-semibold text-slate-700 mb-1">Specific Type</label>
                             <select id="rpt-sub-type" class="w-full border border-slate-300 rounded-xl p-3 text-sm focus:ring-1 focus:ring-blue-500 outline-none bg-white shadow-sm" onchange="window.handleSpecificTypeChange()">
                             </select>
@@ -336,7 +352,7 @@
                 </div>
                 
                 <div class="bg-slate-50 font-bold text-slate-800 border-t-2 border-slate-200 p-5 flex justify-between items-center mt-2 rounded-b-xl">
-                    <span class="uppercase text-xs tracking-wider text-slate-500">Net Total:</span>
+                    <span id="rpt-total-label" class="uppercase text-xs tracking-wider text-slate-500">Net Total:</span>
                     <span class="text-xl text-blue-700" id="rpt-total-amount">Rs. 0.00</span>
                 </div>
             </div>
@@ -395,6 +411,11 @@
             isUnpaidMatrixMember
         } from "/src/dcf-helpers.ts";
         import {
+            buildLoanReportColumns,
+            buildLoanRepaymentMatrixData,
+            buildIncomeExpenditureReport
+        } from "/src/financial-reports.ts";
+        import {
             downloadReportPdf,
             prepareReportPdfFile,
             tryNativeSharePdfFile,
@@ -404,14 +425,14 @@
         } from "/src/report-export.ts";
 
         const navMap = [
-            { id: 'dashboard', icon: 'fa-home', label: 'Dashboard', file: 'dashboard.html', color: 'text-blue-400' },
-            { id: 'incomes', icon: 'fa-hand-holding-dollar', label: 'Income Receipts', file: 'income.html', color: 'text-emerald-400' },
-            { id: 'payments', icon: 'fa-file-invoice-dollar', label: 'Payments Vouchers', file: 'payment.html', color: 'text-orange-400' },
-            { id: 'registration', icon: 'fa-user-plus', label: 'Member Registration', file: 'memberreg.html', color: 'text-blue-400' },
-            { id: 'database', icon: 'fa-database', label: 'Database Management', file: 'members.html', color: 'text-indigo-400' },
-            { id: 'history', icon: 'fa-history', label: 'Transaction History', file: 'transaction.html', color: 'text-teal-400' },
-            { id: 'reports', icon: 'fa-chart-pie', label: 'Advanced Reports', file: 'reports.html', color: 'text-pink-400' },
-            { id: 'admin', icon: 'fa-user-shield', label: 'User Control / Admin', file: 'usercontrol.html', color: 'text-slate-300', isBottom: true }
+            { id: 'dashboard', icon: 'fa-home', label: 'Dashboard', file: '/dashboard', color: 'text-blue-400' },
+            { id: 'incomes', icon: 'fa-hand-holding-dollar', label: 'Income Receipts', file: '/income', color: 'text-emerald-400' },
+            { id: 'payments', icon: 'fa-file-invoice-dollar', label: 'Payments Vouchers', file: '/payment', color: 'text-orange-400' },
+            { id: 'registration', icon: 'fa-user-plus', label: 'Member Registration', file: '/memberreg', color: 'text-blue-400' },
+            { id: 'database', icon: 'fa-database', label: 'Database Management', file: '/members', color: 'text-indigo-400' },
+            { id: 'history', icon: 'fa-history', label: 'Transaction History', file: '/transaction', color: 'text-teal-400' },
+            { id: 'reports', icon: 'fa-chart-pie', label: 'Advanced Reports', file: '/reports', color: 'text-pink-400' },
+            { id: 'admin', icon: 'fa-user-shield', label: 'User Control / Admin', file: '/usercontrol', color: 'text-slate-300', isBottom: true }
         ];
 
         const monthNames = [ { id: '01', label: 'ජනවාරි' }, { id: '02', label: 'පෙබරවාරි' }, { id: '03', label: 'මාර්තු' }, { id: '04', label: 'අප්‍රේල්' }, { id: '05', label: 'මැයි' }, { id: '06', label: 'ජූනි' }, { id: '07', label: 'ජූලි' }, { id: '08', label: 'අගෝස්තු' }, { id: '09', label: 'සැප්තැම්බර්' }, { id: '10', label: 'ඔක්තෝම්බර්' }, { id: '11', label: 'නොවැම්බර්' }, { id: '12', label: 'දෙසැම්බර්' } ];
@@ -424,15 +445,17 @@
         window.currentReportData = []; 
         window.currentMatrixData = null; 
         window.currentSummaryData = null;
+        window.currentLoanMatrixData = null;
+        window.currentIncomeExpenditureData = null;
         window.reportSubTitleRaw = "";
 
         // --- EQUAL COLUMN WIDTHS & UNIFORM AUTO-ADAPTING NUMBER FONT SIZING ---
         window.buildMatrixColGroup = function(periodCount, hasYearCol = false) {
             if (hasYearCol) {
                 const hashW = 3;
-                const nameW = 17.5;
-                const yearW = 7.5;
-                const totalW = 7.2;
+                const nameW = 16.5;
+                const yearW = 8.5;
+                const totalW = 7.5;
                 const colW = ((100 - hashW - nameW - yearW - totalW) / periodCount).toFixed(4);
                 let html = `<colgroup><col style="width:${hashW}%"><col style="width:${nameW}%"><col style="width:${yearW}%">`;
                 for (let i = 0; i < periodCount; i++) html += `<col style="width:${colW}%">`;
@@ -520,10 +543,10 @@
         });
 
         const session = localStorage.getItem('dcf_session');
-        if (!session) { window.location.href = 'index.html'; }
+        if (!session) { window.location.href = '/'; }
         else {
             const user = JSON.parse(session);
-            if (!user.access.includes('reports')) window.location.href = 'dashboard.html';
+            if (!user.access.includes('reports')) window.location.href = '/dashboard';
             
             window.appState.currentUser = user;
             document.getElementById('user-name-display').innerText = user.username;
@@ -616,10 +639,15 @@
 
         window.handleReportModeChange = function() {
             const mode = window.getSelectedReportMode();
+            const isIe = (mode === 'INCOME_EXPENDITURE');
             const groupDiv = document.getElementById('div-group-filter');
+            const typeDiv = document.getElementById('div-rpt-type');
+            const subTypeDiv = document.getElementById('div-rpt-subtype');
             if (groupDiv) {
-                groupDiv.classList.toggle('hidden', mode === 'SUMMARY_BRANCH');
+                groupDiv.classList.toggle('hidden', mode === 'SUMMARY_BRANCH' || isIe);
             }
+            if (typeDiv) typeDiv.classList.toggle('hidden', isIe);
+            if (subTypeDiv) subTypeDiv.classList.toggle('hidden', isIe);
             window.handleSpecificTypeChange();
         };
 
@@ -779,6 +807,13 @@
             const sub = document.getElementById('rpt-sub-type').value;
             const memDiv = document.getElementById('div-member-filter');
             const expDiv = document.getElementById('div-expense-filter');
+
+            if (mode === 'INCOME_EXPENDITURE') {
+                memDiv.classList.add('hidden');
+                expDiv.classList.add('hidden');
+                return;
+            }
+
             const isExpType = (cat === 'OUT' && (sub === 'Office Expenses' || sub === 'Other'));
             
             if (isExpType) {
@@ -1253,8 +1288,209 @@
                 window.currentReportData = filtered; 
                 window.currentMatrixData = null;
                 window.currentSummaryData = null;
+                window.currentLoanMatrixData = null;
+                window.currentIncomeExpenditureData = null;
                 let finalHtml = '';
                 let totalAmount = 0;
+
+                // =========================================================
+                // COMPLETE INCOME & EXPENDITURE STATEMENT (අයවැය ලේඛනය - Photo 4)
+                // =========================================================
+                if (mode === 'INCOME_EXPENDITURE') {
+                    let pStart = '';
+                    let pEnd = '';
+                    let titleYearLabel = '';
+                    if (dateType === 'YEAR') {
+                        const yFrom = parseInt(document.getElementById('rpt-year-from').value);
+                        const yTo = parseInt(document.getElementById('rpt-year-to').value);
+                        pStart = fyStart;
+                        pEnd = fyEnd;
+                        if (yFrom === yTo) {
+                            titleYearLabel = fyStartMonth === 1 ? `${yFrom}` : `${yFrom}-${yFrom + 1}`;
+                        } else {
+                            titleYearLabel = fyStartMonth === 1 ? `${yFrom}-${yTo}` : `${yFrom}-${yTo + 1}`;
+                        }
+                    } else if (dateType === 'MONTH') {
+                        const sortedM = [...rM].sort((a, b) => Number(a) - Number(b));
+                        const firstM = sortedM[0] || '01';
+                        const lastM = sortedM[sortedM.length - 1] || '12';
+                        const lastDay = new Date(parseInt(rY, 10), parseInt(lastM, 10), 0).getDate();
+                        pStart = `${rY}-${firstM}-01`;
+                        pEnd = `${rY}-${lastM}-${String(lastDay).padStart(2, '0')}`;
+                        titleYearLabel = `${rY}`;
+                    } else if (dateType === 'CUSTOM') {
+                        pStart = rF || '';
+                        pEnd = rT || '';
+                        titleYearLabel = rF && rT ? `${rF} සිට ${rT}` : (rT ? `${rT} දක්වා` : '');
+                    } else {
+                        titleYearLabel = 'සියලුම කාලයන්';
+                    }
+
+                    const branchLabel = branch === 'ALL'
+                        ? (window.appState.currentUser?.currentSessionBranchId === 'ALL'
+                            ? 'All Branches'
+                            : window.getBranchName(window.appState.currentUser.currentSessionBranchId))
+                        : window.getBranchName(branch);
+
+                    const ieData = buildIncomeExpenditureReport({
+                        transactions: window.appState.transactions,
+                        members: window.appState.members,
+                        selectedBranchId: branch,
+                        sessionBranchId: window.appState.currentUser?.currentSessionBranchId || 'ALL',
+                        branchLabel,
+                        periodStart: pStart,
+                        periodEnd: pEnd,
+                        titleYearLabel,
+                        resolveBranchId: window.getBranchId
+                    });
+
+                    window.currentIncomeExpenditureData = ieData;
+                    document.getElementById('pdf-orientation').value = 'portrait';
+                    window.updatePrintOrientation();
+
+                    const fmtIe = (v) => Number(v || 0).toFixed(2);
+                    const otherInRow = ieData.otherIn > 0
+                        ? `<tr><td>වෙනත් ලැබීම්</td><td class="num-cell">${fmtIe(ieData.otherIn)}</td><td></td><td></td></tr>`
+                        : '';
+
+                    finalHtml = `
+                        <div class="max-w-3xl mx-auto py-2">
+                            <div class="ie-screen-heading text-center mb-3">
+                                <div class="text-base sm:text-lg font-bold text-gray-900">අයවැය ලේඛනය ${ieData.titleYearLabel}</div>
+                                <div class="text-xs font-semibold text-slate-600 mt-0.5">Branch: ${ieData.branchLabel}${ieData.periodStart && ieData.periodEnd ? ` | ${ieData.periodStart} - ${ieData.periodEnd}` : ''}</div>
+                            </div>
+                            <table class="budget-ledger-table">
+                                <colgroup>
+                                    <col style="width:46%">
+                                    <col style="width:18%">
+                                    <col style="width:18%">
+                                    <col style="width:18%">
+                                </colgroup>
+                                <tbody>
+                                    <tr>
+                                        <td>පසුගිය වර්ශයට වත්කම</td>
+                                        <td></td>
+                                        <td></td>
+                                        <td class="num-cell">${fmtIe(ieData.prevYearAsset)}</td>
+                                    </tr>
+                                    <tr>
+                                        <td>සාමාජික මුදල් ලැබීම්</td>
+                                        <td class="num-cell">${fmtIe(ieData.memberFees)}</td>
+                                        <td></td>
+                                        <td></td>
+                                    </tr>
+                                    <tr>
+                                        <td>පොලිය ලැබීම්</td>
+                                        <td class="num-cell">${fmtIe(ieData.interestIncome)}</td>
+                                        <td></td>
+                                        <td></td>
+                                    </tr>
+                                    <tr>
+                                        <td>දඩ මුදල් ලැබීම්</td>
+                                        <td class="num-cell">${fmtIe(ieData.finesIncome)}</td>
+                                        <td></td>
+                                        <td></td>
+                                    </tr>
+                                    ${otherInRow}
+                                    <tr>
+                                        <td class="font-semibold">ලැබීම් එකතුව</td>
+                                        <td class="num-cell subtotal-cell">${fmtIe(ieData.totalReceipts)}</td>
+                                        <td></td>
+                                        <td class="num-cell font-semibold">${fmtIe(ieData.totalReceipts)}</td>
+                                    </tr>
+                                    <tr class="spacer-row"><td></td><td></td><td></td><td></td></tr>
+                                    <tr>
+                                        <td>සුභසාධක ගෙවීම්</td>
+                                        <td class="num-cell">${fmtIe(ieData.welfarePayments)}</td>
+                                        <td></td>
+                                        <td></td>
+                                    </tr>
+                                    <tr>
+                                        <td>කාර්යාල වියදම්</td>
+                                        <td class="num-cell">${fmtIe(ieData.officeExpenses)}</td>
+                                        <td></td>
+                                        <td></td>
+                                    </tr>
+                                    <tr>
+                                        <td>වැටුප් ගෙවීම්</td>
+                                        <td class="num-cell">${fmtIe(ieData.salaryPayments)}</td>
+                                        <td></td>
+                                        <td></td>
+                                    </tr>
+                                    <tr>
+                                        <td class="font-semibold">ගෙවීම් එකතුව</td>
+                                        <td class="num-cell subtotal-cell">${fmtIe(ieData.totalPayments)}</td>
+                                        <td class="num-cell font-semibold">${fmtIe(ieData.totalPayments)}</td>
+                                        <td></td>
+                                    </tr>
+                                    <tr class="spacer-row"><td></td><td></td><td></td><td></td></tr>
+                                    <tr>
+                                        <td>පසුගිය වසරේ ලැබීමට තිබූ ණය</td>
+                                        <td class="num-cell">${fmtIe(ieData.prevLoansReceivable)}</td>
+                                        <td></td>
+                                        <td></td>
+                                    </tr>
+                                    <tr>
+                                        <td>${ieData.titleYearLabel} ණයට දුන් මුදල්</td>
+                                        <td class="num-cell">${fmtIe(ieData.fyLoansIssued)}</td>
+                                        <td></td>
+                                        <td></td>
+                                    </tr>
+                                    <tr>
+                                        <td></td>
+                                        <td class="num-cell">${fmtIe(ieData.loansSubtotal)}</td>
+                                        <td></td>
+                                        <td></td>
+                                    </tr>
+                                    <tr>
+                                        <td>${ieData.titleYearLabel} ණය ලැබීම්</td>
+                                        <td class="num-cell">${fmtIe(ieData.fyLoanPrincipalRepaid)}</td>
+                                        <td></td>
+                                        <td></td>
+                                    </tr>
+                                    <tr>
+                                        <td>ලැබීමට ඇති ණය</td>
+                                        <td class="num-cell">${fmtIe(ieData.closingLoansReceivable)}</td>
+                                        <td></td>
+                                        <td></td>
+                                    </tr>
+                                    <tr>
+                                        <td></td>
+                                        <td class="num-cell subtotal-cell">${fmtIe(ieData.closingLoansReceivable)}</td>
+                                        <td class="num-cell font-semibold">${fmtIe(ieData.closingNetAsset)}</td>
+                                        <td></td>
+                                    </tr>
+                                    <tr class="spacer-row"><td></td><td></td><td></td><td></td></tr>
+                                    <tr>
+                                        <td class="font-bold">මෙම වර්ශයට වත්කම</td>
+                                        <td></td>
+                                        <td class="num-cell grand-cell">${fmtIe(ieData.grandAssetTotal)}</td>
+                                        <td class="num-cell grand-cell">${fmtIe(ieData.grandAssetTotal)}</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    `;
+
+                    const viewArea = document.getElementById('report-view-area');
+                    const containerEl = document.getElementById('table-custom-report');
+                    containerEl.innerHTML = finalHtml;
+                    const totalLabelEl = document.getElementById('rpt-total-label');
+                    if (totalLabelEl) totalLabelEl.innerText = 'Closing Net Asset (මෙම වර්ශයට වත්කම):';
+                    document.getElementById('rpt-total-amount').innerText = `Rs. ${ieData.closingNetAsset.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+                    viewArea.classList.remove('hidden');
+                    viewArea.classList.add('flex');
+                    window.scrollToReportPreview();
+                    document.getElementById('rpt-summary-text').innerText = `අයවැය ලේඛනය ${ieData.titleYearLabel} | Branch: ${ieData.branchLabel} | Closing Net Asset: Rs. ${fmtIe(ieData.closingNetAsset)}`;
+                    window.cachedReportPdf = null;
+                    preloadPdfEngines();
+                    requestAnimationFrame(() => window.fitTableNumbers(containerEl));
+                    Swal.close();
+                    return;
+                }
+
+                const defaultTotalLabelEl = document.getElementById('rpt-total-label');
+                if (defaultTotalLabelEl) defaultTotalLabelEl.innerText = 'Net Total:';
 
                 // =========================================================
                 // BRANCH SUMMARY & GROUP SUMMARY REPORTS
@@ -1380,9 +1616,152 @@
                 }
 
                 // =========================================================
-                // DETAILED MEMBER / EXPENSE REPORT
+                // DETAILED LOAN REPAYMENT REPORT (Photo 3 Format: ණය ලැබීම & පොලිය)
                 // =========================================================
-                if (!isExpense) {
+                if (!isExpense && sub === 'Loan Repayment') {
+                    const yFromVal = dateType === 'YEAR' ? parseInt(document.getElementById('rpt-year-from')?.value || new Date().getFullYear(), 10) : undefined;
+                    const yToVal = dateType === 'YEAR' ? parseInt(document.getElementById('rpt-year-to')?.value || yFromVal || new Date().getFullYear(), 10) : undefined;
+                    const loanCols = buildLoanReportColumns({
+                        dateType,
+                        fyStartMonth,
+                        yFrom: yFromVal,
+                        yTo: yToVal,
+                        rY,
+                        rM,
+                        rF,
+                        rT,
+                        txDates: filtered.map(x => x.date)
+                    });
+
+                    const scopedLoanMembers = memType === 'SPECIFIC'
+                        ? window.appState.members.filter(m => String(m.mNo) === String(mNo))
+                        : window.appState.members;
+
+                    const loanData = buildLoanRepaymentMatrixData({
+                        transactions: filtered,
+                        members: scopedLoanMembers,
+                        cols: loanCols,
+                        fyStartMonth,
+                        includeAllActiveMembers: memType !== 'PAID_ONLY',
+                        sessionBranchId: window.appState.currentUser?.currentSessionBranchId || 'ALL',
+                        selectedBranchId: branch,
+                        selectedGroupId: grp,
+                        resolveBranchId: window.getBranchId,
+                        resolveGroupId: window.getGroupId,
+                        resolveBranchName: window.getBranchName,
+                        resolveGroupName: window.getGroupName
+                    });
+
+                    window.currentLoanMatrixData = loanData;
+                    window.currentMatrixStats = { totalMembers: loanData.totalMembers, unpaidMembers: loanData.unpaidMembers };
+                    totalAmount = loanData.grandCombinedTotal;
+
+                    if (loanData.cols.length > 6) document.getElementById('pdf-orientation').value = 'landscape';
+                    else document.getElementById('pdf-orientation').value = 'portrait';
+                    window.updatePrintOrientation();
+
+                    if (loanData.groups.length === 0) {
+                        finalHtml = `<div class="text-center py-8 text-slate-500 font-medium">No records found.</div>`;
+                    } else {
+                        finalHtml = '';
+                        const hashW = 2.8;
+                        const nameW = 14.5;
+                        const dealW = 7.7;
+                        const totalW = 7.0;
+                        const periodW = loanData.cols.length > 0 ? ((100 - hashW - nameW - dealW - totalW) / loanData.cols.length).toFixed(4) : '10';
+                        let loanColGroup = `<colgroup><col style="width:${hashW}%"><col style="width:${nameW}%"><col style="width:${dealW}%">`;
+                        loanData.cols.forEach(() => { loanColGroup += `<col style="width:${periodW}%">`; });
+                        loanColGroup += `<col style="width:${totalW}%"></colgroup>`;
+
+                        loanData.groups.forEach(group => {
+                            const yearThHtml = loanData.yearGroups.map(yg => `<th colspan="${yg.cols.length}" class="text-center font-bold bg-gray-100">${yg.yearLabel}</th>`).join('');
+                            const monthThHtml = loanData.cols.map(c => `<th class="loan-month-th text-center font-bold bg-gray-50">${c.monthLabel}</th>`).join('');
+
+                            finalHtml += `<div class="mb-6">`;
+                            finalHtml += `<div class="text-center font-bold text-slate-900 text-xs sm:text-sm mb-1.5">Branch: ${group.branch} | Group: ${group.name}</div>`;
+                            finalHtml += `<table class="matrix-table loan-matrix-table" style="margin-bottom:0;">${loanColGroup}
+                                <thead>
+                                    <tr>
+                                        <th rowspan="2" class="text-center align-middle">#</th>
+                                        <th rowspan="2" class="text-center align-middle">සාමාජික නම</th>
+                                        <th rowspan="2" class="text-center align-middle">ගණුදෙනුව</th>
+                                        ${yearThHtml}
+                                        <th rowspan="2" class="text-center align-middle text-blue-900">එකතුව</th>
+                                    </tr>
+                                    <tr>${monthThHtml}</tr>
+                                </thead>
+                                <tbody>`;
+
+                            let mIndex = 1;
+                            Object.keys(group.members).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).forEach(mKey => {
+                                const mem = group.members[mKey];
+                                const isUnpaid = mem.txCount === 0 && mem.principalRowTotal <= 0 && mem.interestRowTotal <= 0;
+                                const rowCls = isUnpaid ? ' class="unpaid-member-row" style="background-color:#fee2e2;"' : '';
+
+                                // Row 1: ණය ලැබීම (Principal)
+                                finalHtml += `<tr${rowCls}>`;
+                                finalHtml += `<td rowspan="2" class="text-center font-bold row-span-cell align-middle ${isUnpaid ? 'text-red-800' : 'text-slate-600'}">${mIndex}</td>`;
+                                finalHtml += `<td rowspan="2" class="text-left font-semibold row-span-cell align-middle ${isUnpaid ? 'text-red-900' : 'text-slate-800'}">${mem.mNo} - ${mem.name}</td>`;
+                                finalHtml += `<td class="text-left font-semibold whitespace-nowrap ${isUnpaid ? 'text-red-900' : 'text-slate-700'}">ණය ලැබීම</td>`;
+                                loanData.cols.forEach(c => {
+                                    const pv = mem.principalTotals[c.id] || 0;
+                                    finalHtml += window.renderNumTd(pv, 2, `font-medium ${pv > 0 ? 'text-slate-900' : (isUnpaid ? 'text-red-400' : 'text-slate-300')}`);
+                                });
+                                finalHtml += window.renderNumTd(mem.principalRowTotal, 2, isUnpaid ? 'font-bold text-red-700' : 'font-bold text-blue-800 bg-blue-50/40');
+                                finalHtml += `</tr>`;
+
+                                // Row 2: පොලිය (Interest)
+                                finalHtml += `<tr${rowCls}>`;
+                                finalHtml += `<td class="text-left font-semibold whitespace-nowrap ${isUnpaid ? 'text-red-900' : 'text-slate-700'}">පොලිය</td>`;
+                                loanData.cols.forEach(c => {
+                                    const iv = mem.interestTotals[c.id] || 0;
+                                    finalHtml += window.renderNumTd(iv, 2, `font-medium ${iv > 0 ? 'text-emerald-800' : (isUnpaid ? 'text-red-400' : 'text-slate-300')}`);
+                                });
+                                finalHtml += window.renderNumTd(mem.interestRowTotal, 2, isUnpaid ? 'font-bold text-red-700' : 'font-bold text-emerald-800 bg-emerald-50/40');
+                                finalHtml += `</tr>`;
+
+                                mIndex++;
+                            });
+
+                            // Group Totals Footer (Principal & Interest)
+                            finalHtml += `<tr class="col-total bg-slate-100">`;
+                            finalHtml += `<td rowspan="2" colspan="2" class="text-left font-bold uppercase text-xs px-4 py-2 align-middle text-black">එකතුව</td>`;
+                            finalHtml += `<td class="text-left font-bold text-blue-900 whitespace-nowrap">ණය ලැබීම</td>`;
+                            loanData.cols.forEach(c => {
+                                finalHtml += window.renderNumTd(group.principalColTotals[c.id] || 0, 2, 'text-blue-800 font-bold');
+                            });
+                            finalHtml += window.renderNumTd(group.principalGroupTotal, 2, 'text-blue-900 font-black');
+                            finalHtml += `</tr>`;
+
+                            finalHtml += `<tr class="col-total bg-slate-100">`;
+                            finalHtml += `<td class="text-left font-bold text-emerald-800 whitespace-nowrap">පොලිය</td>`;
+                            loanData.cols.forEach(c => {
+                                finalHtml += window.renderNumTd(group.interestColTotals[c.id] || 0, 2, 'text-emerald-800 font-bold');
+                            });
+                            finalHtml += window.renderNumTd(group.interestGroupTotal, 2, 'text-emerald-900 font-black');
+                            finalHtml += `</tr></tbody></table></div>`;
+                        });
+
+                        finalHtml += `
+                            <table class="matrix-table grand-total-box" style="margin-top: 12px; margin-bottom: 0; border: 2px solid #111827; page-break-inside: avoid; break-inside: avoid;">
+                                <colgroup><col style="width:74%"><col style="width:26%"></colgroup>
+                                <tbody>
+                                    <tr class="bg-slate-50">
+                                        <td class="text-left font-bold px-4 py-2 text-slate-800" style="font-size: 12px; border: 1px solid #111827;">මුළු ණය ලැබීම (Total Principal Repaid)</td>
+                                        <td class="num-cell text-right font-bold text-blue-900 px-4 py-2" data-base-font="12" style="font-size: 12px; border: 1px solid #111827;">Rs. ${loanData.grandPrincipalTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                                    </tr>
+                                    <tr class="bg-slate-50">
+                                        <td class="text-left font-bold px-4 py-2 text-slate-800" style="font-size: 12px; border: 1px solid #111827;">මුළු පොලී ලැබීම (Total Interest Received)</td>
+                                        <td class="num-cell text-right font-bold text-emerald-800 px-4 py-2" data-base-font="12" style="font-size: 12px; border: 1px solid #111827;">Rs. ${loanData.grandInterestTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                                    </tr>
+                                    <tr class="bg-blue-50">
+                                        <td class="text-left font-bold px-4 py-2.5 text-blue-950 bg-blue-50" style="font-size: 12px; border: 1px solid #111827;">මුළු එකතුව (Principal + Interest)</td>
+                                        <td class="num-cell text-right font-black text-blue-950 bg-blue-50 px-4 py-2.5" data-base-font="13" style="font-size: 13px; border: 1px solid #111827;">Rs. ${loanData.grandCombinedTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                                    </tr>
+                                </tbody>
+                            </table>`;
+                    }
+                } else if (!isExpense) {
                     let matrix = {}; 
                     let isCustomMultiRowMode = (dateType === 'CUSTOM' || dateType === 'ALL');
 
@@ -1777,23 +2156,32 @@
 
             const mode = window.getSelectedReportMode();
             const sub = document.getElementById('rpt-sub-type').value;
-            let sinhalaSubTitle = "";
-            if (sub !== 'ALL') {
-                const trMap = { 'Membership Fee':'සාමාජික මුදල් වාර්තාව', 'Entrance Fee':'ප්‍රවේශ ගාස්තු වාර්තාව', 'Loan Repayment':'ණය ආපසු ගෙවීම් වාර්තාව', 'Fines':'දඩ මුදල් වාර්තාව', 'Welfare Fund':'සුබසාධක අරමුදල් වාර්තාව', 'Loan Issue':'ණය නිකුත් කිරීම් වාර්තාව', 'Office Expenses':'කාර්යාලීය වියදම් වාර්තාව', 'Other':'වෙනත් ගනුදෙනු වාර්තාව' };
-                sinhalaSubTitle = trMap[sub] || sub;
+            let fullSubTitle = "";
+
+            if (mode === 'INCOME_EXPENDITURE' && window.currentIncomeExpenditureData) {
+                const ie = window.currentIncomeExpenditureData;
+                const periodRange = (ie.periodStart && ie.periodEnd) ? ` | ${ie.periodStart} - ${ie.periodEnd}` : '';
+                fullSubTitle = `අයවැය ලේඛනය ${ie.titleYearLabel} (${ie.branchLabel}${periodRange})`.trim();
             } else {
-                const cat = document.getElementById('rpt-type').value;
-                if (cat === 'IN') sinhalaSubTitle = 'මුදල් ලැබීම් වාර්තාව';
-                else if (cat === 'OUT') sinhalaSubTitle = 'මුදල් ගෙවීම් වාර්තාව';
-                else sinhalaSubTitle = 'පූර්ණ ගනුදෙනු වාර්තාව';
+                let sinhalaSubTitle = "";
+                if (sub !== 'ALL') {
+                    const trMap = { 'Membership Fee':'සාමාජික මුදල් වාර්තාව', 'Entrance Fee':'ප්‍රවේශ ගාස්තු වාර්තාව', 'Loan Repayment':'ණය ආපසු ගෙවීම් වාර්තාව', 'Fines':'දඩ මුදල් වාර්තාව', 'Welfare Fund':'සුබසාධක අරමුදල් වාර්තාව', 'Loan Issue':'ණය නිකුත් කිරීම් වාර්තාව', 'Office Expenses':'කාර්යාලීය වියදම් වාර්තාව', 'Other':'වෙනත් ගනුදෙනු වාර්තාව' };
+                    sinhalaSubTitle = trMap[sub] || sub;
+                } else {
+                    const cat = document.getElementById('rpt-type').value;
+                    if (cat === 'IN') sinhalaSubTitle = 'මුදල් ලැබීම් වාර්තාව';
+                    else if (cat === 'OUT') sinhalaSubTitle = 'මුදල් ගෙවීම් වාර්තාව';
+                    else sinhalaSubTitle = 'පූර්ණ ගනුදෙනු වාර්තාව';
+                }
+
+                let prefix = '';
+                if (mode === 'SUMMARY_BRANCH') prefix = 'ශාඛා සාරාංශ වාර්තාව - ';
+                else if (mode === 'SUMMARY_GROUP') prefix = 'කණ්ඩායම් සාරාංශ වාර්තාව - ';
+
+                fullSubTitle = `${prefix}${sinhalaSubTitle} ${window.reportSubTitleRaw}`.trim();
             }
 
-            let prefix = '';
-            if (mode === 'SUMMARY_BRANCH') prefix = 'ශාඛා සාරාංශ වාර්තාව - ';
-            else if (mode === 'SUMMARY_GROUP') prefix = 'කණ්ඩායම් සාරාංශ වාර්තාව - ';
-
             const mainTitle = "ධම්මික කොස්තා පදනම";
-            const fullSubTitle = `${prefix}${sinhalaSubTitle} ${window.reportSubTitleRaw}`.trim();
 
             document.getElementById('print-main-title').innerText = mainTitle;
             document.getElementById('print-sub-title').innerText = fullSubTitle;
@@ -1810,6 +2198,8 @@
         }
 
         window.hasRenderableReportData = function() {
+            if (window.currentIncomeExpenditureData) return true;
+            if (window.currentLoanMatrixData && window.currentLoanMatrixData.groups && window.currentLoanMatrixData.groups.length > 0) return true;
             if (window.currentReportData && window.currentReportData.length > 0) return true;
             if (window.currentMatrixData && window.currentMatrixData.matrix && Object.keys(window.currentMatrixData.matrix).length > 0) return true;
             if (window.currentSummaryData && window.currentSummaryData.sections && window.currentSummaryData.sections.length > 0) return true;
@@ -2040,7 +2430,50 @@
             
             let csvContent = "\uFEFF"; 
 
-            if (window.currentSummaryData) {
+            if (window.currentIncomeExpenditureData) {
+                const ie = window.currentIncomeExpenditureData;
+                csvContent += `"අයවැය ලේඛනය ${ie.titleYearLabel} - ${ie.branchLabel}"\n`;
+                csvContent += `"විස්තරය","Col 1","Col 2","Col 3"\n`;
+                csvContent += `"පසුගිය වර්ශයට වත්කම","","","${ie.prevYearAsset.toFixed(2)}"\n`;
+                csvContent += `"සාමාජික මුදල් ලැබීම්","${ie.memberFees.toFixed(2)}","",""\n`;
+                csvContent += `"පොලිය ලැබීම්","${ie.interestIncome.toFixed(2)}","",""\n`;
+                csvContent += `"දඩ මුදල් ලැබීම්","${ie.finesIncome.toFixed(2)}","",""\n`;
+                if (ie.otherIn > 0) csvContent += `"වෙනත් ලැබීම්","${ie.otherIn.toFixed(2)}","",""\n`;
+                csvContent += `"ලැබීම් එකතුව","${ie.totalReceipts.toFixed(2)}","","${ie.totalReceipts.toFixed(2)}"\n`;
+                csvContent += `,,,\n`;
+                csvContent += `"සුභසාධක ගෙවීම්","${ie.welfarePayments.toFixed(2)}","",""\n`;
+                csvContent += `"කාර්යාල වියදම්","${ie.officeExpenses.toFixed(2)}","",""\n`;
+                csvContent += `"වැටුප් ගෙවීම්","${ie.salaryPayments.toFixed(2)}","",""\n`;
+                csvContent += `"ගෙවීම් එකතුව","${ie.totalPayments.toFixed(2)}","${ie.totalPayments.toFixed(2)}",""\n`;
+                csvContent += `,,,\n`;
+                csvContent += `"පසුගිය වසරේ ලැබීමට තිබූ ණය","${ie.prevLoansReceivable.toFixed(2)}","",""\n`;
+                csvContent += `"${ie.titleYearLabel} ණයට දුන් මුදල්","${ie.fyLoansIssued.toFixed(2)}","",""\n`;
+                csvContent += `"","${ie.loansSubtotal.toFixed(2)}","",""\n`;
+                csvContent += `"${ie.titleYearLabel} ණය ලැබීම්","${ie.fyLoanPrincipalRepaid.toFixed(2)}","",""\n`;
+                csvContent += `"ලැබීමට ඇති ණය","${ie.closingLoansReceivable.toFixed(2)}","",""\n`;
+                csvContent += `"","${ie.closingLoansReceivable.toFixed(2)}","${ie.closingNetAsset.toFixed(2)}",""\n`;
+                csvContent += `,,,\n`;
+                csvContent += `"මෙම වර්ශයට වත්කම","","${ie.grandAssetTotal.toFixed(2)}","${ie.grandAssetTotal.toFixed(2)}"\n`;
+            } else if (window.currentLoanMatrixData) {
+                const lData = window.currentLoanMatrixData;
+                const colHeaders = lData.cols.map(c => `${c.yearLabel} ${c.monthLabel}`.trim()).join(',');
+                csvContent += `Branch,Group,Member No,Name,ගණුදෙනුව,${colHeaders},එකතුව\n`;
+                lData.groups.forEach(group => {
+                    Object.keys(group.members).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).forEach(mKey => {
+                        const mem = group.members[mKey];
+                        let pRow = `"${group.branch}","${group.name}","${mem.mNo}","${mem.name}","ණය ලැබීම",`;
+                        lData.cols.forEach(c => { pRow += `"${(mem.principalTotals[c.id] || 0).toFixed(2)}",`; });
+                        pRow += `"${mem.principalRowTotal.toFixed(2)}"\n`;
+                        let iRow = `"${group.branch}","${group.name}","${mem.mNo}","${mem.name}","පොලිය",`;
+                        lData.cols.forEach(c => { iRow += `"${(mem.interestTotals[c.id] || 0).toFixed(2)}",`; });
+                        iRow += `"${mem.interestRowTotal.toFixed(2)}"\n`;
+                        csvContent += pRow + iRow;
+                    });
+                });
+                csvContent += `\n"මුළු ණය ලැබීම","","","","",${lData.cols.map(()=>'""').join(',')},"${lData.grandPrincipalTotal.toFixed(2)}"\n`;
+                csvContent += `"මුළු පොලී ලැබීම","","","","",${lData.cols.map(()=>'""').join(',')},"${lData.grandInterestTotal.toFixed(2)}"\n`;
+                csvContent += `"මුළු එකතුව","","","","",${lData.cols.map(()=>'""').join(',')},"${lData.grandCombinedTotal.toFixed(2)}"\n`;
+            } else if (window.currentSummaryData) {
                 const sData = window.currentSummaryData;
                 const isCustom = (sData.dateType === 'CUSTOM' || sData.dateType === 'ALL');
                 const isBranch = (sData.mode === 'SUMMARY_BRANCH');

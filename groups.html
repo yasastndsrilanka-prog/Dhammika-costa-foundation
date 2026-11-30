@@ -71,10 +71,9 @@
                 
                 <!-- Database Tabs -->
                 <div class="flex border-b border-slate-200 bg-slate-50 flex-wrap">
-                    <!-- Note: members.html is used for members list to match system nav mapping -->
-                    <a href="members.html" class="flex-1 py-3.5 text-center text-sm font-semibold transition text-slate-600 hover:bg-slate-100 whitespace-nowrap px-4 outline-none border-r border-slate-200">Manage Members</a>
-                    <a href="branches.html" class="flex-1 py-3.5 text-center text-sm font-semibold transition text-slate-600 hover:bg-slate-100 whitespace-nowrap px-4 outline-none border-r border-slate-200">Manage Branches</a>
-                    <a href="groups.html" class="db-tab-active flex-1 py-3.5 text-center text-sm font-semibold transition text-blue-600 whitespace-nowrap px-4 outline-none shadow-sm">Manage Groups</a>
+                    <a href="/members" class="flex-1 py-3.5 text-center text-sm font-semibold transition text-slate-600 hover:bg-slate-100 whitespace-nowrap px-4 outline-none border-r border-slate-200">Manage Members</a>
+                    <a href="/branches" class="flex-1 py-3.5 text-center text-sm font-semibold transition text-slate-600 hover:bg-slate-100 whitespace-nowrap px-4 outline-none border-r border-slate-200">Manage Branches</a>
+                    <a href="/groups" class="db-tab-active flex-1 py-3.5 text-center text-sm font-semibold transition text-blue-600 whitespace-nowrap px-4 outline-none shadow-sm">Manage Groups</a>
                 </div>
 
                 <div class="p-4 md:p-6 bg-white">
@@ -165,24 +164,24 @@
         import { createDbClient, logoutSession } from "/src/db-client.ts";
 
         const navMap = [
-            { id: 'dashboard', icon: 'fa-home', label: 'Dashboard', file: 'dashboard.html', color: 'text-blue-400' },
-            { id: 'incomes', icon: 'fa-hand-holding-dollar', label: 'Income Receipts', file: 'income.html', color: 'text-emerald-400' },
-            { id: 'payments', icon: 'fa-file-invoice-dollar', label: 'Payments Vouchers', file: 'payment.html', color: 'text-orange-400' },
-            { id: 'registration', icon: 'fa-user-plus', label: 'Member Registration', file: 'memberreg.html', color: 'text-blue-400' },
-            { id: 'database', icon: 'fa-database', label: 'Database Management', file: 'members.html', color: 'text-indigo-400' },
-            { id: 'history', icon: 'fa-history', label: 'Transaction History', file: 'transaction.html', color: 'text-teal-400' },
-            { id: 'reports', icon: 'fa-chart-pie', label: 'Advanced Reports', file: 'reports.html', color: 'text-pink-400' },
-            { id: 'admin', icon: 'fa-user-shield', label: 'User Control / Admin', file: 'usercontrol.html', color: 'text-slate-300', isBottom: true }
+            { id: 'dashboard', icon: 'fa-home', label: 'Dashboard', file: '/dashboard', color: 'text-blue-400' },
+            { id: 'incomes', icon: 'fa-hand-holding-dollar', label: 'Income Receipts', file: '/income', color: 'text-emerald-400' },
+            { id: 'payments', icon: 'fa-file-invoice-dollar', label: 'Payments Vouchers', file: '/payment', color: 'text-orange-400' },
+            { id: 'registration', icon: 'fa-user-plus', label: 'Member Registration', file: '/memberreg', color: 'text-blue-400' },
+            { id: 'database', icon: 'fa-database', label: 'Database Management', file: '/members', color: 'text-indigo-400' },
+            { id: 'history', icon: 'fa-history', label: 'Transaction History', file: '/transaction', color: 'text-teal-400' },
+            { id: 'reports', icon: 'fa-chart-pie', label: 'Advanced Reports', file: '/reports', color: 'text-pink-400' },
+            { id: 'admin', icon: 'fa-user-shield', label: 'User Control / Admin', file: '/usercontrol', color: 'text-slate-300', isBottom: true }
         ];
 
         let client;
         window.appState = { currentUser: null, branches: [], groups: [] };
 
         const session = localStorage.getItem('dcf_session');
-        if (!session) { window.location.href = 'index.html'; }
+        if (!session) { window.location.href = '/'; }
         else {
             const user = JSON.parse(session);
-            if (!user.access.includes('database')) window.location.href = 'dashboard.html';
+            if (!user.access.includes('database')) window.location.href = '/dashboard';
             
             window.appState.currentUser = user;
             document.getElementById('user-name-display').innerText = user.username;

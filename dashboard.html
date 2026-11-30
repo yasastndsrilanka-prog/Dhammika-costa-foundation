@@ -920,14 +920,14 @@
         import { createDbClient, logoutSession } from "/src/db-client.ts";
         
         const navMap = [
-            { id: 'dashboard', icon: 'fa-home', label: 'Dashboard', file: 'dashboard.html', color: 'text-blue-400' },
-            { id: 'incomes', icon: 'fa-hand-holding-dollar', label: 'Income Receipts', file: 'income.html', color: 'text-emerald-400' },
-            { id: 'payments', icon: 'fa-file-invoice-dollar', label: 'Payments Vouchers', file: 'payment.html', color: 'text-orange-400' },
-            { id: 'registration', icon: 'fa-user-plus', label: 'Member Registration', file: 'memberreg.html', color: 'text-blue-400' },
-            { id: 'database', icon: 'fa-database', label: 'Database Management', file: 'members.html', color: 'text-indigo-400' },
-            { id: 'history', icon: 'fa-history', label: 'Transaction History', file: 'transaction.html', color: 'text-teal-400' },
-            { id: 'reports', icon: 'fa-chart-pie', label: 'Advanced Reports', file: 'reports.html', color: 'text-pink-400' },
-            { id: 'admin', icon: 'fa-user-shield', label: 'User Control / Admin', file: 'usercontrol.html', color: 'text-slate-300', isBottom: true }
+            { id: 'dashboard', icon: 'fa-home', label: 'Dashboard', file: '/dashboard', color: 'text-blue-400' },
+            { id: 'incomes', icon: 'fa-hand-holding-dollar', label: 'Income Receipts', file: '/income', color: 'text-emerald-400' },
+            { id: 'payments', icon: 'fa-file-invoice-dollar', label: 'Payments Vouchers', file: '/payment', color: 'text-orange-400' },
+            { id: 'registration', icon: 'fa-user-plus', label: 'Member Registration', file: '/memberreg', color: 'text-blue-400' },
+            { id: 'database', icon: 'fa-database', label: 'Database Management', file: '/members', color: 'text-indigo-400' },
+            { id: 'history', icon: 'fa-history', label: 'Transaction History', file: '/transaction', color: 'text-teal-400' },
+            { id: 'reports', icon: 'fa-chart-pie', label: 'Advanced Reports', file: '/reports', color: 'text-pink-400' },
+            { id: 'admin', icon: 'fa-user-shield', label: 'User Control / Admin', file: '/usercontrol', color: 'text-slate-300', isBottom: true }
         ];
 
         let idleSeconds = 600; 
@@ -1086,10 +1086,10 @@
         };
 
         const session = localStorage.getItem('dcf_session');
-        if (!session) { window.location.href = 'index.html'; }
+        if (!session) { window.location.href = '/'; }
         else {
             const user = JSON.parse(session);
-            if (!user.access.includes('dashboard')) window.location.href = 'index.html'; 
+            if (!user.access.includes('dashboard')) window.location.href = '/'; 
             
             window.appState.currentUser = user;
             window.startIdleTimer(); 

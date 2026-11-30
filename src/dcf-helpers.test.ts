@@ -141,3 +141,45 @@ test('isUnpaidMatrixMember detects zero-transaction unpaid members while respect
   assert.equal(isUnpaidMatrixMember({ rowTotal: 0, mRowTotal: 0 }), true);
   assert.equal(isUnpaidMatrixMember({ rowTotal: 500, mRowTotal: 0 }), false);
 });
+
+test('filterHistoryTransactions sorts by date and natural numeric voucher/receipt number', () => {
+  const txs = [
+    { id: '1', direction: 'IN', receiptNo: 'RE00010', mNo: 'E001', date: '2026-03-05', branchId: 'B1' },
+    { id: '2', direction: 'IN', receiptNo: 'RE00002', mNo: 'E001', date: '2026-03-20', branchId: 'B1' },
+    { id: '3', direction: 'OUT', receiptNo: 'PV00001', mNo: 'E001', date: '2026-03-10', branchId: 'B1' },
+  ];
+  const baseCriteria = {
+    sessionBranchId: 'ALL',
+    branchId: 'ALL',
+    groupId: 'ALL',
+    direction: 'ALL',
+    subType: 'ALL',
+    user: 'ALL',
+    dateFrom: '',
+    dateTo: '',
+    searchQuery: '',
+  };
+  const resolvers = {
+    members: [],
+    resolveBranchId: (v: unknown) => String(v || ''),
+    resolveGroupId: (v: unknown) => String(v || ''),
+  };
+
+  assert.deepEqual(
+    filterHistoryTransactions(txs, { ...baseCriteria, sortBy: 'date_desc' }, resolvers).map((t) => t.receiptNo),
+    ['RE00002', 'PV00001', 'RE00010']
+  );
+  assert.deepEqual(
+    filterHistoryTransactions(txs, { ...baseCriteria, sortBy: 'date_asc' }, resolvers).map((t) => t.receiptNo),
+    ['RE00010', 'PV00001', 'RE00002']
+  );
+  assert.deepEqual(
+    filterHistoryTransactions(txs, { ...baseCriteria, sortBy: 'receipt_asc' }, resolvers).map((t) => t.receiptNo),
+    ['PV00001', 'RE00002', 'RE00010']
+  );
+  assert.deepEqual(
+    filterHistoryTransactions(txs, { ...baseCriteria, sortBy: 'receipt_desc' }, resolvers).map((t) => t.receiptNo),
+    ['RE00010', 'RE00002', 'PV00001']
+  );
+});
+

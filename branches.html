@@ -76,9 +76,9 @@
                 
                 <!-- Database Tabs -->
                 <div class="flex border-b border-slate-200 bg-slate-50 flex-wrap">
-                    <a href="members.html" class="flex-1 py-3.5 text-center text-sm font-semibold transition text-slate-600 hover:bg-slate-100 whitespace-nowrap px-4 outline-none border-r border-slate-200">Manage Members</a>
-                    <a href="branches.html" class="db-tab-active flex-1 py-3.5 text-center text-sm font-semibold transition text-blue-600 whitespace-nowrap px-4 outline-none border-r border-slate-200 shadow-sm">Manage Branches</a>
-                    <a href="groups.html" class="flex-1 py-3.5 text-center text-sm font-semibold transition text-slate-600 hover:bg-slate-100 whitespace-nowrap px-4 outline-none">Manage Groups</a>
+                    <a href="/members" class="flex-1 py-3.5 text-center text-sm font-semibold transition text-slate-600 hover:bg-slate-100 whitespace-nowrap px-4 outline-none border-r border-slate-200">Manage Members</a>
+                    <a href="/branches" class="db-tab-active flex-1 py-3.5 text-center text-sm font-semibold transition text-blue-600 whitespace-nowrap px-4 outline-none border-r border-slate-200 shadow-sm">Manage Branches</a>
+                    <a href="/groups" class="flex-1 py-3.5 text-center text-sm font-semibold transition text-slate-600 hover:bg-slate-100 whitespace-nowrap px-4 outline-none">Manage Groups</a>
                 </div>
 
                 <div class="p-4 md:p-6 bg-white">
@@ -168,17 +168,17 @@
                 <!-- Tab 2: Loan Interest Rates -->
                 <div id="form-rates-settings" class="hidden space-y-4">
                     <div class="bg-indigo-50 border border-indigo-100 p-3 rounded-lg text-[11px] text-indigo-700 font-medium mb-2">
-                        <i class="fas fa-info-circle mr-1"></i> Add the Loan Interest Rate (%) assigned for this branch based on the specific Financial Year.
+                        <i class="fas fa-info-circle mr-1"></i> Add the <strong>Monthly Loan Interest Rate (%)</strong> (applied every 30 days on reducing balance) assigned for this branch based on the specific Financial Year.
                     </div>
                     <form onsubmit="window.addInterestRate(event)" class="flex gap-2">
                         <input type="number" id="add-rate-year" required placeholder="Year (e.g. 2026)" min="2020" max="2050" class="w-1/2 border border-slate-300 rounded-lg p-2 text-sm focus:ring-1 focus:ring-indigo-500 outline-none">
-                        <input type="number" id="add-rate-val" required placeholder="Rate % (e.g. 15)" min="0" step="0.01" class="w-1/2 border border-slate-300 rounded-lg p-2 text-sm focus:ring-1 focus:ring-indigo-500 outline-none">
+                        <input type="number" id="add-rate-val" required placeholder="Monthly Rate % (e.g. 2.5)" min="0" step="0.01" class="w-1/2 border border-slate-300 rounded-lg p-2 text-sm focus:ring-1 focus:ring-indigo-500 outline-none">
                         <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-bold shadow-sm transition"><i class="fas fa-plus"></i></button>
                     </form>
                     <div class="overflow-hidden border border-slate-200 rounded-lg mt-3">
                         <table class="w-full text-sm text-left">
                             <thead class="bg-slate-100 text-xs uppercase text-slate-500 border-b border-slate-200">
-                                <tr><th class="px-3 py-2">Year</th><th class="px-3 py-2">Interest Rate (%)</th><th class="px-3 py-2 text-center w-16">Action</th></tr>
+                                <tr><th class="px-3 py-2">Year</th><th class="px-3 py-2">Monthly Interest Rate (%)</th><th class="px-3 py-2 text-center w-16">Action</th></tr>
                             </thead>
                             <tbody id="table-rates-body" class="divide-y divide-slate-100"></tbody>
                         </table>
@@ -236,14 +236,14 @@
         import { createDbClient, logoutSession } from "/src/db-client.ts";
 
         const navMap = [
-            { id: 'dashboard', icon: 'fa-home', label: 'Dashboard', file: 'dashboard.html', color: 'text-blue-400' },
-            { id: 'incomes', icon: 'fa-hand-holding-dollar', label: 'Income Receipts', file: 'income.html', color: 'text-emerald-400' },
-            { id: 'payments', icon: 'fa-file-invoice-dollar', label: 'Payments Vouchers', file: 'payment.html', color: 'text-orange-400' },
-            { id: 'registration', icon: 'fa-user-plus', label: 'Member Registration', file: 'memberreg.html', color: 'text-blue-400' },
-            { id: 'database', icon: 'fa-database', label: 'Database Management', file: 'members.html', color: 'text-indigo-400' },
-            { id: 'history', icon: 'fa-history', label: 'Transaction History', file: 'transaction.html', color: 'text-teal-400' },
-            { id: 'reports', icon: 'fa-chart-pie', label: 'Advanced Reports', file: 'reports.html', color: 'text-pink-400' },
-            { id: 'admin', icon: 'fa-user-shield', label: 'User Control / Admin', file: 'usercontrol.html', color: 'text-slate-300', isBottom: true }
+            { id: 'dashboard', icon: 'fa-home', label: 'Dashboard', file: '/dashboard', color: 'text-blue-400' },
+            { id: 'incomes', icon: 'fa-hand-holding-dollar', label: 'Income Receipts', file: '/income', color: 'text-emerald-400' },
+            { id: 'payments', icon: 'fa-file-invoice-dollar', label: 'Payments Vouchers', file: '/payment', color: 'text-orange-400' },
+            { id: 'registration', icon: 'fa-user-plus', label: 'Member Registration', file: '/memberreg', color: 'text-blue-400' },
+            { id: 'database', icon: 'fa-database', label: 'Database Management', file: '/members', color: 'text-indigo-400' },
+            { id: 'history', icon: 'fa-history', label: 'Transaction History', file: '/transaction', color: 'text-teal-400' },
+            { id: 'reports', icon: 'fa-chart-pie', label: 'Advanced Reports', file: '/reports', color: 'text-pink-400' },
+            { id: 'admin', icon: 'fa-user-shield', label: 'User Control / Admin', file: '/usercontrol', color: 'text-slate-300', isBottom: true }
         ];
 
         let client;
@@ -256,10 +256,10 @@
         window.currentEditExpenses = {};
 
         const session = localStorage.getItem('dcf_session');
-        if (!session) { window.location.href = 'index.html'; }
+        if (!session) { window.location.href = '/'; }
         else {
             const user = JSON.parse(session);
-            if (!user.access.includes('database')) window.location.href = 'dashboard.html';
+            if (!user.access.includes('database')) window.location.href = '/dashboard';
             
             window.appState.currentUser = user;
             document.getElementById('user-name-display').innerText = user.username;

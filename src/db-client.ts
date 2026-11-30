@@ -73,7 +73,7 @@ export async function logoutSession(): Promise<void> {
     // Ignore network error during logout cleanup
   }
   localStorage.removeItem('dcf_session');
-  window.location.href = 'index.html';
+  window.location.href = '/';
 }
 
 export function createDbClient() {
@@ -93,7 +93,7 @@ export function createDbClient() {
 
       if (res.status === 401) {
         localStorage.removeItem('dcf_session');
-        window.location.href = 'index.html';
+        window.location.href = '/';
         throw new Error('Session expired');
       }
 

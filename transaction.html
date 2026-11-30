@@ -81,7 +81,7 @@
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-200 mb-5 shadow-sm">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-200 mb-5 shadow-sm">
                     <div>
                         <label for="filter-his-search" class="block text-[10px] font-bold text-slate-500 uppercase tracking-wide mb-1.5">Search Receipt / Member</label>
                         <input type="text" id="filter-his-search" placeholder="Receipt, Mem No, Name..." oninput="window.renderHistory(true)" class="w-full border border-slate-300 rounded-xl p-2.5 text-sm bg-white outline-none focus:ring-1 focus:ring-blue-500">
@@ -125,6 +125,15 @@
                     <div>
                         <label for="filter-his-date-to" class="block text-[10px] font-bold text-slate-500 uppercase tracking-wide mb-1.5">To Date</label>
                         <input type="date" id="filter-his-date-to" onchange="window.renderHistory(true)" class="w-full border border-slate-300 rounded-xl p-2.5 text-sm bg-white outline-none focus:ring-1 focus:ring-blue-500 text-slate-700">
+                    </div>
+                    <div>
+                        <label for="filter-his-sort" class="block text-[10px] font-bold text-slate-500 uppercase tracking-wide mb-1.5">Sort By (Order)</label>
+                        <select id="filter-his-sort" onchange="window.renderHistory(true)" class="w-full border border-slate-300 rounded-xl p-2.5 text-sm bg-white outline-none focus:ring-1 focus:ring-blue-500 text-slate-700 font-medium">
+                            <option value="date_desc">Date (Newest First)</option>
+                            <option value="date_asc">Date (Oldest First)</option>
+                            <option value="receipt_asc">Voucher / Receipt No (Ascending)</option>
+                            <option value="receipt_desc">Voucher / Receipt No (Descending)</option>
+                        </select>
                     </div>
                 </div>
 
@@ -203,14 +212,14 @@
         import { getTransactionSubTypeOptions, filterHistoryTransactions } from "/src/dcf-helpers.ts";
 
         const navMap = [
-            { id: 'dashboard', icon: 'fa-home', label: 'Dashboard', file: 'dashboard.html', color: 'text-blue-400' },
-            { id: 'incomes', icon: 'fa-hand-holding-dollar', label: 'Income Receipts', file: 'income.html', color: 'text-emerald-400' },
-            { id: 'payments', icon: 'fa-file-invoice-dollar', label: 'Payments Vouchers', file: 'payment.html', color: 'text-orange-400' },
-            { id: 'registration', icon: 'fa-user-plus', label: 'Member Registration', file: 'memberreg.html', color: 'text-blue-400' },
-            { id: 'database', icon: 'fa-database', label: 'Database Management', file: 'members.html', color: 'text-indigo-400' },
-            { id: 'history', icon: 'fa-history', label: 'Transaction History', file: 'transaction.html', color: 'text-teal-400' },
-            { id: 'reports', icon: 'fa-chart-pie', label: 'Advanced Reports', file: 'reports.html', color: 'text-pink-400' },
-            { id: 'admin', icon: 'fa-user-shield', label: 'User Control / Admin', file: 'usercontrol.html', color: 'text-slate-300', isBottom: true }
+            { id: 'dashboard', icon: 'fa-home', label: 'Dashboard', file: '/dashboard', color: 'text-blue-400' },
+            { id: 'incomes', icon: 'fa-hand-holding-dollar', label: 'Income Receipts', file: '/income', color: 'text-emerald-400' },
+            { id: 'payments', icon: 'fa-file-invoice-dollar', label: 'Payments Vouchers', file: '/payment', color: 'text-orange-400' },
+            { id: 'registration', icon: 'fa-user-plus', label: 'Member Registration', file: '/memberreg', color: 'text-blue-400' },
+            { id: 'database', icon: 'fa-database', label: 'Database Management', file: '/members', color: 'text-indigo-400' },
+            { id: 'history', icon: 'fa-history', label: 'Transaction History', file: '/transaction', color: 'text-teal-400' },
+            { id: 'reports', icon: 'fa-chart-pie', label: 'Advanced Reports', file: '/reports', color: 'text-pink-400' },
+            { id: 'admin', icon: 'fa-user-shield', label: 'User Control / Admin', file: '/usercontrol', color: 'text-slate-300', isBottom: true }
         ];
 
         const monthNames = [
@@ -268,46 +277,59 @@
             return parts.join(', ') + countSuffix;
         }
 
-        // Extracts and formats Membership Fee details cleanly for both legacy (t.months) and new (details "Paid Months:") records
+        // Extracts and formats Membership Fee details cleanly for both legacy (t.months) and new (Paid Months / Exempted Months) records
         function getMembershipDisplay(t) {
             const detailsStr = String(t.details || '').trim();
-            const isExempt = /Exempted/i.test(detailsStr);
-            const exemptTag = isExempt ? ' (Free)' : '';
-            let monthIds = [];
+            const paidItems = [];
+            const exemptItems = [];
             let fullTooltip = detailsStr;
 
             // 1. Legacy format: t.months array
             if (Array.isArray(t.months) && t.months.length > 0) {
-                monthIds = t.months.map(m => String(m).padStart(2, '0'));
-                const fullLabels = monthIds.map(id => monthById[id]?.label || id).join(', ');
-                fullTooltip = `${t.year || ''} : ${fullLabels}${exemptTag}`.trim();
+                const isExempt = /Exempted/i.test(detailsStr);
+                const legacyIds = t.months.map(m => String(m).padStart(2, '0'));
+                legacyIds.forEach(id => {
+                    const entry = { id, year: parseInt(t.year || 0, 10) };
+                    if (isExempt) exemptItems.push(entry);
+                    else paidItems.push(entry);
+                });
+                const fullLabels = legacyIds.map(id => monthById[id]?.label || id).join(', ');
+                fullTooltip = `${t.year || ''} : ${fullLabels}${isExempt ? ' (Free)' : ''}`.trim();
             } else {
-                // 2. New format: "Paid Months: September 2026, October 2026..." or "Exempted Months: ..." inside details
-                const tagMatch = detailsStr.match(/(Paid|Exempted)\s+Months:\s*([^|]+)/i);
-                if (tagMatch && tagMatch[2]) {
-                    const parsedItems = [];
+                // 2. New format: supports combined "Paid Months: ... | Exempted Months: ..." tags
+                const matches = Array.from(detailsStr.matchAll(/(Paid|Exempted)\s+Months:\s*([^|]+)/gi));
+                matches.forEach(tagMatch => {
+                    const isTagExempt = tagMatch[1].toLowerCase() === 'exempted';
                     tagMatch[2].split(',').forEach(part => {
                         const mMatch = part.trim().match(/^([A-Za-z]+)(?:\s+(\d{4}))?$/);
                         if (mMatch) {
                             const id = monthIdByName[mMatch[1].toLowerCase()];
                             if (id) {
-                                parsedItems.push({ id, year: parseInt(mMatch[2] || t.year || 0, 10) });
+                                const entry = { id, year: parseInt(mMatch[2] || t.year || 0, 10) };
+                                if (isTagExempt) exemptItems.push(entry);
+                                else paidItems.push(entry);
                             }
                         }
                     });
-                    if (parsedItems.length > 0) {
-                        parsedItems.sort((a, b) => (a.year * 12 + parseInt(a.id, 10)) - (b.year * 12 + parseInt(b.id, 10)));
-                        monthIds = parsedItems.map(x => x.id);
-                    }
-                }
+                });
             }
 
-            if (monthIds.length > 0) {
-                const compactStr = formatCompactMonths(monthIds);
+            if (paidItems.length > 0 || exemptItems.length > 0) {
+                const sortFn = (a, b) => (a.year * 12 + parseInt(a.id, 10)) - (b.year * 12 + parseInt(b.id, 10));
+                paidItems.sort(sortFn);
+                exemptItems.sort(sortFn);
                 const prefix = t.year ? `${t.year}: ` : '';
+                const segments = [];
+                if (paidItems.length > 0) {
+                    segments.push(`${prefix}${formatCompactMonths(paidItems.map(x => x.id))}`);
+                }
+                if (exemptItems.length > 0) {
+                    const exCompact = formatCompactMonths(exemptItems.map(x => x.id));
+                    segments.push(paidItems.length > 0 ? `Free: ${exCompact}` : `${prefix}${exCompact} (Free)`);
+                }
                 return {
-                    shortText: `${prefix}${compactStr}${exemptTag}`,
-                    tooltip: fullTooltip || `${prefix}${monthIds.map(id => monthById[id]?.label || id).join(', ')}${exemptTag}`
+                    shortText: segments.join(' | '),
+                    tooltip: fullTooltip || segments.join(' | ')
                 };
             }
 
@@ -336,10 +358,10 @@
         }
 
         const session = localStorage.getItem('dcf_session');
-        if (!session) { window.location.href = 'index.html'; }
+        if (!session) { window.location.href = '/'; }
         else {
             const user = JSON.parse(session);
-            if (!user.access.includes('history')) window.location.href = 'dashboard.html';
+            if (!user.access.includes('history')) window.location.href = '/dashboard';
             
             window.appState.currentUser = user;
             document.getElementById('user-name-display').innerText = user.username;
@@ -511,6 +533,8 @@
             document.getElementById('filter-his-user').value = 'ALL';
             document.getElementById('filter-his-date-from').value = '';
             document.getElementById('filter-his-date-to').value = window.getTodayLocalIsoDate();
+            const sortEl = document.getElementById('filter-his-sort');
+            if (sortEl) sortEl.value = 'date_desc';
             window.renderHistory(true);
         };
 
@@ -528,8 +552,10 @@
                 dtls = memInfo.shortText;
                 dtlsTooltip = memInfo.tooltip;
             } else if (t.loanId) {
-                dtls = `Loan: ${t.loanId}${t.direction==='IN'?` (P:${t.principal}, I:${t.interest})`:''}`;
-                dtlsTooltip = dtls;
+                const cycleTags = String(t.details || '').match(/(?:Settled|Exempted)\s+Cycles:\s*[0-9,\s]+/gi);
+                const cycleSuffix = cycleTags && cycleTags.length ? ` [${cycleTags.join(' | ')}]` : '';
+                dtls = `Loan: ${t.loanId}${t.direction==='IN'?` (P:${t.principal}, I:${t.interest})`:''}${cycleSuffix}`;
+                dtlsTooltip = t.details ? `${dtls} — ${t.details}` : dtls;
             } else if (t.category === 'Loan Issue') {
                 dtls = `Loan ID: ${t.id}`;
                 dtlsTooltip = dtls;
@@ -556,6 +582,7 @@
             const userF = document.getElementById('filter-his-user')?.value || 'ALL';
             const dateFrom = document.getElementById('filter-his-date-from')?.value || '';
             const dateTo = document.getElementById('filter-his-date-to')?.value || '';
+            const sortBy = document.getElementById('filter-his-sort')?.value || 'date_desc';
 
             const filteredTxs = filterHistoryTransactions(
                 window.appState.transactions,
@@ -569,6 +596,7 @@
                     dateFrom,
                     dateTo,
                     searchQuery: searchQ,
+                    sortBy,
                 },
                 {
                     members: window.appState.members,

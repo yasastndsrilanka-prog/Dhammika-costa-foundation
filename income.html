@@ -22,6 +22,7 @@
         .month-cb-label.paid-locked { opacity: 0.85; cursor: not-allowed; background-color: #ecfdf5 !important; color: #047857 !important; border-color: #6ee7b7 !important; }
         .month-cb-label.selected { background-color: #dbeafe !important; border-color: #3b82f6 !important; color: #1e40af; font-weight: 600; }
         .month-cb-label.exempted { opacity: 0.85; cursor: not-allowed; background-color: #fef2f2 !important; color: #dc2626 !important; border-color: #fca5a5 !important; }
+        .month-cb-label.session-exempted { background-color: #fef2f2 !important; color: #b91c1c !important; border: 1.5px dashed #ef4444 !important; }
 
         /* Hide spin arrows on currency number inputs to prevent accidental changes */
         input.no-spin::-webkit-outer-spin-button,
@@ -156,27 +157,30 @@
                                 <div class="text-[10px] text-emerald-700 font-medium mt-1 mb-1 hidden" id="inc-fee-rate-display">
                                     <i class="fas fa-info-circle"></i> Monthly Fee: Rs. <span id="inc-monthly-rate">0.00</span> &bull; මුළු මුදල ගෙවන දිනයට අදාළව ගිණුම්ගත වේ.
                                 </div>
-                                <div id="inc-month-selector" class="grid grid-cols-3 sm:grid-cols-4 gap-2 mt-1"></div>
-                                <div id="div-inc-exemption" class="hidden mt-2 pt-2 border-t border-slate-200 flex items-center justify-end">
-                                    <label class="flex items-center cursor-pointer text-xs font-bold text-red-600 bg-red-50 px-3 py-1.5 rounded-lg border border-red-200 hover:bg-red-100 transition">
-                                        <input type="checkbox" id="inc-exempt-cb" class="mr-2 rounded text-red-600 focus:ring-red-500" onchange="window.calcIncTotal()"> Exempt selected months (Free)
-                                    </label>
-                                </div>
+                                <div id="inc-month-selector" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 mt-1"></div>
                             </div>
 
-                            <!-- Loan Repayment section updated with Interest Rate Info -->
+                            <!-- Loan Repayment section updated with 30-Day Reducing Balance Schedule & Arrears -->
                             <div id="div-inc-loan" class="hidden flex-col gap-3 p-4 bg-slate-50 rounded-xl border border-slate-200 shadow-sm mt-3">
-                                <div><label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Select Active Loan <span class="text-red-500">*</span></label><select id="inc-loan-id" class="w-full border border-slate-300 rounded-xl p-2.5 text-sm outline-none bg-white focus:ring-1 focus:ring-blue-500"><option value="">-- Select Loan --</option></select></div>
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Select Active Loan <span class="text-red-500">*</span></label>
+                                    <select id="inc-loan-id" class="w-full border border-slate-300 rounded-xl p-2.5 text-sm outline-none bg-white focus:ring-1 focus:ring-blue-500" onchange="window.onLoanSelectionChange()">
+                                        <option value="">-- Select Loan --</option>
+                                    </select>
+                                </div>
                                 
                                 <div id="inc-loan-rate-info" class="text-[11px] text-indigo-700 font-medium bg-indigo-50 border border-indigo-100 p-2 rounded-lg">
-                                    <i class="fas fa-info-circle mr-1"></i> Applicable Interest Rate: <span id="active-interest-rate" class="font-bold">--%</span> <span id="active-interest-type" class="text-slate-500 ml-1"></span>
+                                    <i class="fas fa-info-circle mr-1"></i> Applied Monthly Rate (30-Day Cycle): <span id="active-interest-rate" class="font-bold">--%</span> <span id="active-interest-type" class="text-slate-500 ml-1"></span>
                                 </div>
+
+                                <div id="inc-loan-schedule-box" class="hidden flex-col gap-2 bg-white border border-slate-200 rounded-xl p-3 shadow-inner text-xs"></div>
 
                                 <div class="grid grid-cols-3 gap-3">
                                     <div><label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Principal (Rs)</label><input type="number" id="inc-principal" min="0" step="0.01" class="no-spin w-full border border-slate-300 rounded-xl p-2 text-sm outline-none bg-white focus:ring-1 focus:ring-blue-500" oninput="window.calcIncomeTotal()" placeholder="0.00"></div>
-                                    <div><label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Interest (Rs)</label><input type="number" id="inc-interest" min="0" step="0.01" class="no-spin w-full border border-slate-300 rounded-xl p-2 text-sm outline-none bg-white focus:ring-1 focus:ring-blue-500" oninput="window.calcIncomeTotal()" placeholder="0.00"></div>
+                                    <div><label class="block text-[10px] font-bold text-slate-500 uppercase mb-1 flex items-center justify-between gap-1"><span>Interest (Rs)</span><span id="inc-interest-lock-badge" class="text-[9px] font-semibold text-slate-400"></span></label><input type="number" id="inc-interest" min="0" step="0.01" class="no-spin w-full border border-slate-300 rounded-xl p-2 text-sm outline-none bg-white focus:ring-1 focus:ring-blue-500" oninput="window.calcIncomeTotal(); window.updateLoanAllocationHint()" placeholder="0.00"></div>
                                     <div><label class="block text-[10px] font-bold text-red-500 uppercase mb-1">Penalty (Rs)</label><input type="number" id="inc-penalty" min="0" step="0.01" class="no-spin w-full border border-slate-300 rounded-xl p-2 text-sm outline-none bg-red-50 focus:ring-1 focus:ring-red-500 text-red-700 font-semibold" oninput="window.calcIncomeTotal()" placeholder="0.00"></div>
                                 </div>
+                                <div id="inc-interest-alloc-hint" class="hidden text-[11px] font-medium px-2.5 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800"></div>
                             </div>
 
                             <div><label class="block text-xs font-semibold text-slate-700 mb-1">Total Amount (Rs) <span class="text-red-500">*</span></label><input type="number" id="inc-amount" required min="0" step="0.01" class="no-spin w-full border border-slate-300 rounded-xl p-3 focus:ring-1 focus:ring-emerald-500 text-lg font-bold text-slate-800 bg-emerald-50 border-emerald-200 shadow-sm outline-none"></div>
@@ -236,26 +240,39 @@
     <script type="module">
         import { createDbClient, logoutSession } from "/src/db-client.ts";
         import { computeNextSequentialCode } from "/src/dcf-helpers.ts";
+        import {
+            calculateLoanSchedule,
+            allocateInterestPaymentOldestFirst,
+            formatLoanCycleTags,
+            resolveApplicableMonthlyRate
+        } from "/src/loan-engine.ts";
 
         const navMap = [
-            { id: 'dashboard', icon: 'fa-home', label: 'Dashboard', file: 'dashboard.html', color: 'text-blue-400' },
-            { id: 'incomes', icon: 'fa-hand-holding-dollar', label: 'Income Receipts', file: 'income.html', color: 'text-emerald-400' },
-            { id: 'payments', icon: 'fa-file-invoice-dollar', label: 'Payments Vouchers', file: 'payment.html', color: 'text-orange-400' },
-            { id: 'registration', icon: 'fa-user-plus', label: 'Member Registration', file: 'memberreg.html', color: 'text-blue-400' },
-            { id: 'database', icon: 'fa-database', label: 'Database Management', file: 'members.html', color: 'text-indigo-400' },
-            { id: 'history', icon: 'fa-history', label: 'Transaction History', file: 'transaction.html', color: 'text-teal-400' },
-            { id: 'reports', icon: 'fa-chart-pie', label: 'Advanced Reports', file: 'reports.html', color: 'text-pink-400' },
-            { id: 'admin', icon: 'fa-user-shield', label: 'User Control / Admin', file: 'usercontrol.html', color: 'text-slate-300', isBottom: true }
+            { id: 'dashboard', icon: 'fa-home', label: 'Dashboard', file: '/dashboard', color: 'text-blue-400' },
+            { id: 'incomes', icon: 'fa-hand-holding-dollar', label: 'Income Receipts', file: '/income', color: 'text-emerald-400' },
+            { id: 'payments', icon: 'fa-file-invoice-dollar', label: 'Payments Vouchers', file: '/payment', color: 'text-orange-400' },
+            { id: 'registration', icon: 'fa-user-plus', label: 'Member Registration', file: '/memberreg', color: 'text-blue-400' },
+            { id: 'database', icon: 'fa-database', label: 'Database Management', file: '/members', color: 'text-indigo-400' },
+            { id: 'history', icon: 'fa-history', label: 'Transaction History', file: '/transaction', color: 'text-teal-400' },
+            { id: 'reports', icon: 'fa-chart-pie', label: 'Advanced Reports', file: '/reports', color: 'text-pink-400' },
+            { id: 'admin', icon: 'fa-user-shield', label: 'User Control / Admin', file: '/usercontrol', color: 'text-slate-300', isBottom: true }
         ];
 
         const monthNames = [ { id: '01', label: 'January' }, { id: '02', label: 'February' }, { id: '03', label: 'March' }, { id: '04', label: 'April' }, { id: '05', label: 'May' }, { id: '06', label: 'June' }, { id: '07', label: 'July' }, { id: '08', label: 'August' }, { id: '09', label: 'September' }, { id: '10', label: 'October' }, { id: '11', label: 'November' }, { id: '12', label: 'December' } ];
-        const monthLabelToId = Object.fromEntries(monthNames.map(m => [m.label.toLowerCase(), m.id]));
+        const monthLabelToId = monthNames.reduce((acc, m) => {
+            acc[m.label.toLowerCase()] = m.id;
+            acc[m.label.slice(0, 3).toLowerCase()] = m.id;
+            return acc;
+        }, {});
         const today = new Date().toISOString().split('T')[0];
 
         let client;
         window.appState = { currentUser: null, branches: [], groups: [], members: [], transactions: [] };
         window.currentMonthlyFeeRate = 500; // Default fallback
         window.lastSavedReceiptByBranch = {};
+        window.selectedExemptMonthKeys = new Set();
+        window.currentLoanSchedule = null;
+        window.exemptedLoanCycles = new Set();
 
         // Completely block mouse scroll wheel from modifying any number input value
         document.addEventListener('wheel', function(e) {
@@ -267,10 +284,10 @@
         }, { passive: false, capture: true });
 
         const session = localStorage.getItem('dcf_session');
-        if (!session) { window.location.href = 'index.html'; }
+        if (!session) { window.location.href = '/'; }
         else {
             const user = JSON.parse(session);
-            if (!user.access.includes('incomes')) window.location.href = 'dashboard.html';
+            if (!user.access.includes('incomes')) window.location.href = '/dashboard';
             
             window.appState.currentUser = user;
             document.getElementById('user-name-display').innerText = user.username;
@@ -278,10 +295,6 @@
             document.getElementById('logged-branch-display').innerText = user.branchName;
             document.getElementById('current-date').textContent = new Date().toDateString();
             document.getElementById('inc-date').value = today;
-
-            if (user.role === 'Admin') {
-                document.getElementById('div-inc-exemption').classList.remove('hidden');
-            }
 
             const navMenu = document.getElementById('nav-menu');
             navMap.forEach(item => {
@@ -518,24 +531,37 @@
                     });
                 }
 
-                // 2. New format: "Paid Months: March 2026, April 2026" or "Exempted Months: March 2026"
-                const match = detailsStr.match(/(Paid|Exempted)\s+Months:\s*([^|]+)/i);
-                if (match && match[2]) {
-                    const isTagExempt = match[1].toLowerCase() === 'exempted' || isExemptRecord;
-                    match[2].split(',').forEach(part => {
+                // 2. New & legacy text formats:
+                //    - "Paid Months: March 2026 | Exempted Months: April 2026"
+                //    - "Paid Months: Jan, Feb (2026)"
+                const matches = Array.from(detailsStr.matchAll(/(Paid|Exempted)\s+Months:\s*([^|]+)/gi));
+                matches.forEach(match => {
+                    const isTagExempt = match[1].toLowerCase() === 'exempted';
+                    const rawList = match[2].trim();
+                    const groupYearMatch = rawList.match(/\((\d{4})\)\s*$/);
+                    const defaultGroupYear = (groupYearMatch && groupYearMatch[1]) || (t.year ? String(t.year) : '');
+                    const cleanedList = rawList.replace(/\(\d{4}\)\s*$/, '');
+                    cleanedList.split(',').forEach(part => {
                         const token = part.trim();
-                        const mMatch = token.match(/^([A-Za-z]+)\s+(\d{4})$/);
-                        if (mMatch) {
-                            const mId = monthLabelToId[mMatch[1].toLowerCase()];
-                            const yVal = mMatch[2];
-                            if (mId) {
-                                const key = `${yVal}-${mId}`;
-                                if (isTagExempt) exemptKeys.add(key);
-                                else paidKeys.add(key);
-                            }
+                        if (!token) return;
+                        const mWithYear = token.match(/^([A-Za-z]+)\s+(\d{4})$/);
+                        const mOnly = token.match(/^([A-Za-z]+)$/);
+                        let mId = null;
+                        let yVal = '';
+                        if (mWithYear) {
+                            mId = monthLabelToId[mWithYear[1].toLowerCase()] || null;
+                            yVal = mWithYear[2];
+                        } else if (mOnly && defaultGroupYear) {
+                            mId = monthLabelToId[mOnly[1].toLowerCase()] || null;
+                            yVal = defaultGroupYear;
+                        }
+                        if (mId && yVal) {
+                            const key = `${yVal}-${mId}`;
+                            if (isTagExempt) exemptKeys.add(key);
+                            else paidKeys.add(key);
                         }
                     });
-                }
+                });
             });
 
             return { paidKeys, exemptKeys, legacyPaidIds, legacyExemptIds };
@@ -585,6 +611,10 @@
             document.getElementById('inc-info-branch').innerText = window.getBranchName(m.branchId);
             document.getElementById('inc-info-box').classList.remove('hidden'); 
             
+            window.selectedExemptMonthKeys.clear();
+            window.exemptedLoanCycles.clear();
+            window.currentLoanSchedule = null;
+
             window.renderContextualHistory(m.mNo);
             window.updateLastReceiptDisplay();
             
@@ -598,6 +628,9 @@
             document.getElementById('inc-mno').value = ''; 
             document.getElementById('inc-info-box').classList.add('hidden');
             document.getElementById('inc-search-results').classList.add('hidden');
+            window.selectedExemptMonthKeys.clear();
+            window.exemptedLoanCycles.clear();
+            window.currentLoanSchedule = null;
             window.renderContextualHistory(null);
             window.updateLastReceiptDisplay();
             
@@ -611,6 +644,7 @@
         window.handleDateChange = function() {
             if (document.getElementById('inc-type').value === 'Loan Repayment') {
                 window.calculateApplicableInterestRate();
+                window.onLoanSelectionChange();
             }
         }
 
@@ -622,14 +656,19 @@
             const lDiv = document.getElementById('div-inc-loan'); 
             const lHist = document.getElementById('div-pay-loan-history');
             const amtIn = document.getElementById('inc-amount');
-            const exemptCb = document.getElementById('inc-exempt-cb');
+            const schedBox = document.getElementById('inc-loan-schedule-box');
+            const allocHint = document.getElementById('inc-interest-alloc-hint');
             
             mDiv.classList.add('hidden'); mDiv.classList.remove('flex'); 
             lDiv.classList.add('hidden'); lDiv.classList.remove('flex'); 
             lHist.classList.add('hidden'); lHist.classList.remove('flex');
+            if (schedBox) { schedBox.classList.add('hidden'); schedBox.classList.remove('flex'); schedBox.innerHTML = ''; }
+            if (allocHint) { allocHint.classList.add('hidden'); allocHint.innerHTML = ''; }
             
             amtIn.readOnly = false; amtIn.value = '';
-            if(exemptCb) exemptCb.checked = false;
+            window.selectedExemptMonthKeys.clear();
+            window.exemptedLoanCycles.clear();
+            window.currentLoanSchedule = null;
 
             if (type === 'Membership Fee') {
                 if(!mNo) { Swal.fire('Warning', 'Select member first.', 'warning'); document.getElementById('inc-type').value = ''; return; }
@@ -653,14 +692,35 @@
                 document.getElementById('inc-principal').value=''; 
                 document.getElementById('inc-interest').value='';
                 document.getElementById('inc-penalty').value='';
+
+                // Admin-only Interest Edit Permission
+                const isAdmin = window.appState.currentUser?.role === 'Admin';
+                const intIn = document.getElementById('inc-interest');
+                const intBadge = document.getElementById('inc-interest-lock-badge');
+                if (intIn) {
+                    intIn.readOnly = !isAdmin;
+                    if (!isAdmin) {
+                        intIn.classList.add('bg-slate-100', 'text-slate-600', 'cursor-not-allowed');
+                        intIn.classList.remove('bg-white');
+                        if (intBadge) intBadge.innerHTML = '<i class="fas fa-lock text-amber-500 mr-0.5"></i>Auto';
+                    } else {
+                        intIn.classList.remove('bg-slate-100', 'text-slate-600', 'cursor-not-allowed');
+                        intIn.classList.add('bg-white');
+                        if (intBadge) intBadge.innerHTML = '<i class="fas fa-pen text-indigo-500 mr-0.5"></i>Admin';
+                    }
+                }
                 
                 window.calculateApplicableInterestRate();
                 
                 const activeLoans = window.appState.transactions.filter(t => t.status !== 'Cancelled' && t.direction === 'OUT' && t.category === 'Loan Issue' && String(t.mNo) === String(mNo) && window.getLoanBalance(t.id) > 0);
                 const lSel = document.getElementById('inc-loan-id');
                 if(!activeLoans.length) lSel.innerHTML = '<option value="">-- No Active Loans --</option>';
-                else lSel.innerHTML = '<option value="">-- Select --</option>' + activeLoans.map(l => `<option value="${l.id}">${l.id} (Bal: Rs.${window.getLoanBalance(l.id).toFixed(2)})</option>`).join('');
+                else lSel.innerHTML = '<option value="">-- Select --</option>' + activeLoans.map(l => `<option value="${l.id}">${l.id} (${l.date}, Bal: Rs.${window.getLoanBalance(l.id).toFixed(2)})</option>`).join('');
                 
+                if (activeLoans.length === 1) {
+                    lSel.value = activeLoans[0].id;
+                }
+                window.onLoanSelectionChange();
                 window.renderLoanHistory(mNo);
             }
         }
@@ -677,44 +737,185 @@
             
             if (!branch) return;
 
-            let finalRate = null;
-            let rateType = "(Branch Base Rate)";
-            
-            if (mem.personalSettings && mem.personalSettings.customRate) {
-                const { customRate, rateFrom, rateTo } = mem.personalSettings;
-                if (txDate >= rateFrom && txDate <= rateTo) {
-                    finalRate = customRate;
-                    rateType = "(Personal Custom Rate)";
-                }
-            }
-
-            if (finalRate === null && branch.interestRates) {
-                const txYear = new Date(txDate).getFullYear();
-                
-                if (branch.interestRates[txYear] !== undefined) {
-                    finalRate = branch.interestRates[txYear];
-                } else {
-                    const availableYears = Object.keys(branch.interestRates).sort((a,b)=>b-a);
-                    if(availableYears.length > 0) {
-                        finalRate = branch.interestRates[availableYears[0]];
-                    }
-                }
-            }
-
+            const resolved = resolveApplicableMonthlyRate(mem, branch, txDate);
             const dispEl = document.getElementById('active-interest-rate');
             const typeEl = document.getElementById('active-interest-type');
             
-            if (finalRate !== null) {
-                dispEl.innerText = `${finalRate}%`;
+            if (resolved.rate !== null) {
+                dispEl.innerText = `${resolved.rate}% / month`;
                 dispEl.classList.add('text-indigo-900');
                 dispEl.classList.remove('text-red-500');
-                typeEl.innerText = rateType;
+                typeEl.innerText = `(${resolved.source})`;
             } else {
                 dispEl.innerText = 'Not Configured';
                 dispEl.classList.add('text-red-500');
                 dispEl.classList.remove('text-indigo-900');
                 typeEl.innerText = '';
             }
+        }
+
+        window.onLoanSelectionChange = function() {
+            const loanId = document.getElementById('inc-loan-id')?.value || '';
+            const mNo = document.getElementById('inc-mno')?.value || '';
+            const txDate = document.getElementById('inc-date')?.value || today;
+            const schedBox = document.getElementById('inc-loan-schedule-box');
+            const intIn = document.getElementById('inc-interest');
+
+            if (!loanId || !mNo || !schedBox) {
+                window.currentLoanSchedule = null;
+                if (schedBox) {
+                    schedBox.classList.add('hidden');
+                    schedBox.classList.remove('flex');
+                    schedBox.innerHTML = '';
+                }
+                if (intIn) intIn.value = '';
+                window.calcIncomeTotal();
+                window.updateLoanAllocationHint();
+                return;
+            }
+
+            const loan = window.appState.transactions.find(t => String(t.id) === String(loanId));
+            const mem = window.appState.members.find(m => String(m.mNo) === String(mNo));
+            const branch = mem ? window.appState.branches.find(b => String(b.id) === String(window.getBranchId(mem.branchId))) : null;
+
+            if (!loan) return;
+
+            const schedule = calculateLoanSchedule({
+                loan,
+                repayments: window.appState.transactions,
+                asOfDate: txDate,
+                member: mem,
+                branch,
+                sessionExemptCycles: Array.from(window.exemptedLoanCycles)
+            });
+
+            window.currentLoanSchedule = schedule;
+            const isAdmin = window.appState.currentUser?.role === 'Admin';
+
+            let statusAlertHtml = '';
+            if (schedule.overdueCyclesCount > 0) {
+                statusAlertHtml = `
+                    <div class="bg-red-50 border border-red-200 text-red-700 px-3 py-2 rounded-lg text-[11px] font-bold flex items-center justify-between gap-2">
+                        <span><i class="fas fa-exclamation-triangle mr-1"></i> හිග පොලී මුදල්: මාස ${schedule.overdueCyclesCount} ක් ගෙවීමට ඇත (Overdue)</span>
+                        <span class="whitespace-nowrap">Total Due: Rs. ${schedule.totalDueInterest.toFixed(2)}</span>
+                    </div>`;
+            } else if (schedule.unpaidCycles.length > 0) {
+                statusAlertHtml = `
+                    <div class="bg-amber-50 border border-amber-200 text-amber-800 px-3 py-2 rounded-lg text-[11px] font-bold flex items-center justify-between gap-2">
+                        <span><i class="fas fa-clock mr-1"></i> ගෙවීමට ඇති පොලී වාරික: ${schedule.unpaidCycles.length}</span>
+                        <span class="whitespace-nowrap">Due: Rs. ${schedule.totalDueInterest.toFixed(2)}</span>
+                    </div>`;
+            } else {
+                statusAlertHtml = `
+                    <div class="bg-emerald-50 border border-emerald-200 text-emerald-700 px-3 py-2 rounded-lg text-[11px] font-semibold">
+                        <i class="fas fa-check-circle mr-1"></i> මෙම දිනය (${txDate}) දක්වා හිග පොලී මුදල් නොමැත. (Next 30-day cycle not yet due)
+                    </div>`;
+            }
+
+            let rowsHtml = '';
+            if (schedule.cycles.length === 0) {
+                rowsHtml = `<tr><td colspan="${isAdmin ? 6 : 5}" class="py-3 text-center text-slate-400 text-[11px]">No 30-day cycles matured yet (Issued: ${schedule.issueDate}).</td></tr>`;
+            } else {
+                rowsHtml = schedule.cycles.map(c => {
+                    const isSessionExempt = window.exemptedLoanCycles.has(c.cycle);
+                    let badge = '';
+                    let rowBg = '';
+                    if (c.status === 'paid') {
+                        badge = `<span class="bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded font-bold text-[9px]">PAID</span>`;
+                        rowBg = 'bg-emerald-50/40 text-slate-400';
+                    } else if (c.status === 'exempted') {
+                        badge = `<span class="bg-slate-200 text-slate-700 px-1.5 py-0.5 rounded font-bold text-[9px]">EXEMPT</span>`;
+                        rowBg = 'bg-red-50/40 text-slate-500';
+                    } else if (c.status === 'overdue') {
+                        badge = `<span class="bg-red-100 text-red-700 px-1.5 py-0.5 rounded font-bold text-[9px]">හිග / OVERDUE</span>`;
+                        rowBg = 'bg-red-50/60';
+                    } else {
+                        badge = `<span class="bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded font-bold text-[9px]">DUE</span>`;
+                        rowBg = 'bg-amber-50/40';
+                    }
+
+                    const canAdminExempt = isAdmin && (c.status === 'overdue' || c.status === 'due' || isSessionExempt);
+                    const actionTd = isAdmin
+                        ? `<td class="px-2 py-1.5 text-center">${canAdminExempt
+                            ? `<button type="button" data-cycle-exempt="${c.cycle}" onclick="window.toggleLoanCycleExempt(${c.cycle})" class="px-2 py-0.5 rounded text-[10px] font-bold transition ${isSessionExempt ? 'bg-slate-700 text-white' : 'bg-red-50 text-red-600 border border-red-200 hover:bg-red-100'}">${isSessionExempt ? 'Undo' : 'Exempt'}</button>`
+                            : '-'}</td>`
+                        : '';
+
+                    return `<tr class="border-b border-slate-100 ${rowBg}">
+                        <td class="px-2 py-1.5 text-center font-bold">${c.cycle}</td>
+                        <td class="px-2 py-1.5 whitespace-nowrap font-mono text-[11px]">${c.dueDate}</td>
+                        <td class="px-2 py-1.5 text-right font-mono">${c.principalBase.toFixed(2)}</td>
+                        <td class="px-2 py-1.5 text-right font-bold ${c.remainingInterest > 0 ? 'text-red-700' : 'text-slate-500'}">${c.status === 'exempted' ? '0.00' : c.remainingInterest.toFixed(2)}</td>
+                        <td class="px-2 py-1.5 text-center">${badge}</td>
+                        ${actionTd}
+                    </tr>`;
+                }).join('');
+            }
+
+            schedBox.innerHTML = `
+                <div class="flex flex-wrap justify-between items-center text-[11px] text-slate-600 bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-200 gap-2">
+                    <span><strong>Issued:</strong> ${schedule.issueDate} (Rs. ${schedule.originalAmount.toFixed(2)})</span>
+                    <span class="font-bold text-indigo-800">Remaining Principal: Rs. ${schedule.outstandingPrincipal.toFixed(2)}</span>
+                </div>
+                ${statusAlertHtml}
+                <div class="overflow-x-auto max-h-44 border border-slate-200 rounded-lg">
+                    <table class="w-full text-[11px] text-left">
+                        <thead class="bg-slate-100 text-slate-600 uppercase sticky top-0">
+                            <tr>
+                                <th class="px-2 py-1.5 text-center">Cycle</th>
+                                <th class="px-2 py-1.5">Due Date</th>
+                                <th class="px-2 py-1.5 text-right">Bal (Rs)</th>
+                                <th class="px-2 py-1.5 text-right">Due Int</th>
+                                <th class="px-2 py-1.5 text-center">Status</th>
+                                ${isAdmin ? '<th class="px-2 py-1.5 text-center">Admin</th>' : ''}
+                            </tr>
+                        </thead>
+                        <tbody>${rowsHtml}</tbody>
+                    </table>
+                </div>
+            `;
+            schedBox.classList.remove('hidden');
+            schedBox.classList.add('flex');
+
+            if (intIn) {
+                intIn.value = schedule.totalDueInterest.toFixed(2);
+            }
+            window.calcIncomeTotal();
+            window.updateLoanAllocationHint();
+        }
+
+        window.toggleLoanCycleExempt = function(cycleNum) {
+            if (window.appState.currentUser?.role !== 'Admin') return;
+            if (window.exemptedLoanCycles.has(cycleNum)) {
+                window.exemptedLoanCycles.delete(cycleNum);
+            } else {
+                window.exemptedLoanCycles.add(cycleNum);
+            }
+            window.onLoanSelectionChange();
+        }
+
+        window.updateLoanAllocationHint = function() {
+            const hintEl = document.getElementById('inc-interest-alloc-hint');
+            if (!hintEl) return;
+            const sched = window.currentLoanSchedule;
+            const intVal = parseFloat(document.getElementById('inc-interest')?.value) || 0;
+
+            if (!sched || sched.unpaidCycles.length === 0 || intVal <= 0) {
+                hintEl.classList.add('hidden');
+                hintEl.innerHTML = '';
+                return;
+            }
+
+            const alloc = allocateInterestPaymentOldestFirst(sched.unpaidCycles, intVal);
+            if (alloc.allocations.length === 0) {
+                hintEl.classList.add('hidden');
+                hintEl.innerHTML = '';
+                return;
+            }
+
+            const parts = alloc.allocations.map(a => `Cycle ${a.cycle} (${a.dueDate}): Rs.${a.applied.toFixed(2)}${a.fullySettled ? ' ✓' : ' (Partial)'}`);
+            hintEl.innerHTML = `<i class="fas fa-arrow-right mr-1"></i><strong>Oldest-First Allocation (පැරණි හිග මුලින්ම):</strong> ${parts.join(' | ')}`;
+            hintEl.classList.remove('hidden');
         }
 
         window.getLoanBalance = function(loanId) {
@@ -813,37 +1014,65 @@
             rateDisplay.classList.remove('hidden');
 
             const { paidKeys, exemptKeys, legacyPaidIds, legacyExemptIds } = window.getMemberMarkedMonths(mNo, year);
+            const isAdmin = window.appState.currentUser?.role === 'Admin';
             
             document.getElementById('inc-month-selector').innerHTML = orderedMonths.map((m, index) => {
                 const ymKey = `${m.actualYear}-${m.id}`;
                 const isPaid = paidKeys.has(ymKey) || legacyPaidIds.has(m.id);
                 const isExempt = !isPaid && (exemptKeys.has(ymKey) || legacyExemptIds.has(m.id));
+                const isSessionExempt = !isPaid && !isExempt && window.selectedExemptMonthKeys.has(ymKey);
                 
                 let labelClass = 'cursor-pointer hover:bg-blue-50 border-slate-300 bg-white';
-                let textClass = 'text-slate-700 font-medium';
+                let textClass = 'text-slate-700 font-semibold';
                 let inputAttr = '';
                 let badgeHtml = '';
+                let innerExemptBtn = '';
                 
                 if (isPaid) {
                     labelClass = 'paid-locked';
                     textClass = 'font-bold';
                     inputAttr = 'disabled data-paid="true"';
-                    badgeHtml = `<span class="mt-1 inline-flex items-center gap-0.5 text-[9px] font-bold text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded-full"><i class="fas fa-check-circle text-[8px]"></i> ගෙවා ඇත</span>`;
+                    badgeHtml = `<span class="mt-1 inline-flex items-center gap-0.5 text-[9px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full"><i class="fas fa-check-circle text-[8px]"></i> ගෙවා ඇත</span>`;
                 } else if (isExempt) {
                     labelClass = 'exempted';
                     textClass = 'line-through font-semibold';
                     inputAttr = 'disabled data-exempt="true"';
-                    badgeHtml = `<span class="mt-1 inline-flex items-center gap-0.5 text-[9px] font-bold text-red-600 bg-red-100 px-1.5 py-0.5 rounded-full">නිදහස්</span>`;
+                    badgeHtml = `<span class="mt-1 inline-flex items-center gap-0.5 text-[9px] font-bold text-red-600 bg-red-100 px-2 py-0.5 rounded-full">නිදහස්</span>`;
+                } else if (isSessionExempt) {
+                    labelClass = 'session-exempted';
+                    textClass = 'font-bold text-red-700';
+                    badgeHtml = `<span class="mt-0.5 inline-flex items-center gap-0.5 text-[9px] font-bold text-red-700 bg-red-100 px-2 py-0.5 rounded-full">Exempt (Free)</span>`;
+                }
+
+                if (!isPaid && !isExempt && isAdmin) {
+                    innerExemptBtn = `<button type="button" data-exempt-btn="${ymKey}" onclick="event.preventDefault(); event.stopPropagation(); window.toggleExemptMonth('${ymKey}', '${m.id}')" class="mt-1.5 w-full py-1 px-2 rounded-lg text-[10px] font-bold transition ${isSessionExempt ? 'bg-red-600 text-white shadow-sm' : 'bg-red-50 text-red-600 border border-red-200 hover:bg-red-100'}">${isSessionExempt ? 'Exempted (Undo)' : 'Exempt'}</button>`;
                 }
                 
-                return `<label class="month-cb-label flex flex-col items-center justify-center p-2 border rounded-xl text-xs transition-colors ${labelClass}" id="lbl-m-${m.id}" title="${isPaid ? 'මෙම මාසය සඳහා දැනටමත් ගෙවා ඇත' : (isExempt ? 'නිදහස් කර ඇත' : 'තේරීමට ක්ලික් කරන්න')}">
-                    <input type="checkbox" value="${m.id}" data-index="${index}" data-actual-year="${m.actualYear}" data-label="${m.label}" class="month-cb hidden" ${inputAttr} onchange="window.toggleIncMonth(this)">
-                    <span class="text-[9px] font-semibold opacity-70 leading-none mb-0.5">${m.actualYear}</span>
-                    <span class="${textClass} leading-tight">${m.label}</span>
-                    ${badgeHtml}
+                return `<label class="month-cb-label flex flex-col items-center justify-between p-2.5 min-h-[88px] border rounded-xl text-xs transition-colors ${labelClass}" id="lbl-m-${m.id}" data-ym-key="${ymKey}" title="${isPaid ? 'මෙම මාසය සඳහා දැනටමත් ගෙවා ඇත' : (isExempt ? 'නිදහස් කර ඇත' : 'තේරීමට ක්ලික් කරන්න')}">
+                    <input type="checkbox" value="${m.id}" data-index="${index}" data-actual-year="${m.actualYear}" data-label="${m.label}" data-ym-key="${ymKey}" class="month-cb hidden" ${inputAttr} onchange="window.toggleIncMonth(this)">
+                    <div class="flex flex-col items-center text-center">
+                        <span class="text-[10px] font-semibold opacity-70 leading-none mb-0.5">${m.actualYear}</span>
+                        <span class="${textClass} text-xs sm:text-sm leading-tight">${m.label}</span>
+                        ${badgeHtml}
+                    </div>
+                    ${innerExemptBtn}
                 </label>`;
             }).join(''); 
             
+            window.updateMonthSequence();
+        }
+
+        window.toggleExemptMonth = function(ymKey, monthId) {
+            if (window.appState.currentUser?.role !== 'Admin') return;
+            const cb = document.querySelector(`.month-cb[data-ym-key="${ymKey}"]`);
+            if (cb && (cb.getAttribute('data-paid') === 'true' || cb.getAttribute('data-exempt') === 'true')) return;
+
+            if (window.selectedExemptMonthKeys.has(ymKey)) {
+                window.selectedExemptMonthKeys.delete(ymKey);
+            } else {
+                window.selectedExemptMonthKeys.add(ymKey);
+                if (cb) cb.checked = false;
+            }
             window.updateMonthSequence();
         }
 
@@ -856,29 +1085,41 @@
                     cb.disabled = true;
                     return;
                 }
+                const ymKey = cb.dataset.ymKey || `${cb.dataset.actualYear}-${cb.value}`;
+                const isSessionExempt = window.selectedExemptMonthKeys.has(ymKey);
                 cb.disabled = false;
+                if (isSessionExempt) cb.checked = false;
+
                 const lbl = document.getElementById(`lbl-m-${cb.value}`);
                 if (lbl) {
-                    lbl.classList.remove('opacity-50', 'cursor-not-allowed', 'bg-slate-50', 'border-slate-200');
+                    lbl.classList.remove('opacity-50', 'cursor-not-allowed', 'bg-slate-50', 'border-slate-200', 'selected', 'session-exempted');
                     lbl.classList.add('hover:bg-blue-50', 'cursor-pointer', 'border-slate-300');
-                    lbl.classList.toggle('selected', cb.checked);
+                    if (isSessionExempt) {
+                        lbl.classList.add('session-exempted');
+                    } else if (cb.checked) {
+                        lbl.classList.add('selected');
+                    }
+                    const btn = lbl.querySelector(`[data-exempt-btn="${ymKey}"]`);
+                    if (btn) {
+                        btn.textContent = isSessionExempt ? 'Exempted (Undo)' : 'Exempt';
+                        btn.className = `mt-1.5 w-full py-1 px-2 rounded-lg text-[10px] font-bold transition ${isSessionExempt ? 'bg-red-600 text-white shadow-sm' : 'bg-red-50 text-red-600 border border-red-200 hover:bg-red-100'}`;
+                    }
                 }
             });
             window.calcIncTotal();
         }
 
-        window.toggleIncMonth = function(cb) { window.updateMonthSequence(); }
+        window.toggleIncMonth = function(cb) {
+            const ymKey = cb?.dataset?.ymKey || `${cb?.dataset?.actualYear}-${cb?.value}`;
+            if (ymKey && window.selectedExemptMonthKeys.has(ymKey)) {
+                window.selectedExemptMonthKeys.delete(ymKey);
+            }
+            window.updateMonthSequence();
+        }
         
         window.calcIncTotal = function() { 
-            const cbExempt = document.getElementById('inc-exempt-cb');
-            const isExempt = cbExempt && cbExempt.checked;
-            
-            if (isExempt) {
-                document.getElementById('inc-amount').value = '0.00';
-            } else {
-                const count = document.querySelectorAll('.month-cb:checked:not(:disabled)').length;
-                document.getElementById('inc-amount').value = (count * window.currentMonthlyFeeRate).toFixed(2); 
-            }
+            const count = document.querySelectorAll('.month-cb:checked:not(:disabled)').length;
+            document.getElementById('inc-amount').value = (count * window.currentMonthlyFeeRate).toFixed(2); 
         }
         
         window.calcIncomeTotal = function() { 
@@ -918,8 +1159,9 @@
 
             if (!receiptVal || !dateVal || !type || isNaN(amt)) return Swal.fire('Error', 'Fill all required details.', 'error');
             
-            const cbExempt = document.getElementById('inc-exempt-cb');
-            const isExempt = (type === 'Membership Fee' && cbExempt && cbExempt.checked);
+            const hasSessionExemptMonths = (type === 'Membership Fee' && window.selectedExemptMonthKeys.size > 0);
+            const hasSessionExemptLoanCycles = (type === 'Loan Repayment' && window.appState.currentUser?.role === 'Admin' && window.exemptedLoanCycles.size > 0);
+            const isExempt = hasSessionExemptMonths || hasSessionExemptLoanCycles;
             
             if (amt <= 0 && !isExempt) {
                 return Swal.fire('Error', 'Amount must be greater than 0 unless exempted.', 'error');
@@ -935,33 +1177,55 @@
             
             if (type === 'Membership Fee') {
                 const checkedCbs = Array.from(document.querySelectorAll('.month-cb:checked:not(:disabled)'));
-                if (checkedCbs.length === 0) {
-                    return Swal.fire('Error', 'කරුණාකර ගෙවීමට අදාළ මාස තෝරන්න.', 'error');
+                const exemptCbs = Array.from(document.querySelectorAll('.month-cb:not(:disabled)')).filter(cb => {
+                    const ymKey = cb.dataset.ymKey || `${cb.dataset.actualYear}-${cb.value}`;
+                    return window.selectedExemptMonthKeys.has(ymKey);
+                });
+
+                if (checkedCbs.length === 0 && exemptCbs.length === 0) {
+                    return Swal.fire('Error', 'කරුණාකර ගෙවීමට හෝ නිදහස් කිරීමට අදාළ මාස තෝරන්න.', 'error');
                 }
 
                 // Double-check against already Paid/Exempted months so paid months can never be paid again
                 const fyYearVal = document.getElementById('inc-year').value;
                 const { paidKeys, exemptKeys, legacyPaidIds, legacyExemptIds } = window.getMemberMarkedMonths(mNo, fyYearVal);
-                const alreadyMarked = checkedCbs.find(cb => {
+                const alreadyMarked = [...checkedCbs, ...exemptCbs].find(cb => {
                     const key = `${cb.dataset.actualYear}-${cb.value}`;
                     return paidKeys.has(key) || exemptKeys.has(key) || legacyPaidIds.has(cb.value) || legacyExemptIds.has(cb.value);
                 });
                 if (alreadyMarked) {
-                    return Swal.fire('Error', `${alreadyMarked.dataset.label} ${alreadyMarked.dataset.actualYear} මාසය සඳහා දැනටමත් ගෙවා ඇත.`, 'error');
+                    return Swal.fire('Error', `${alreadyMarked.dataset.label} ${alreadyMarked.dataset.actualYear} මාසය සඳහා දැනටමත් සලකුණු කර ඇත.`, 'error');
                 }
 
-                const markedListStr = checkedCbs.map(cb => `${cb.dataset.label} ${cb.dataset.actualYear}`).join(', ');
-                if (isExempt) {
-                    finalDetails = (finalDetails ? finalDetails + ' | ' : '') + `Exempted Months: ${markedListStr} | Exempted`;
-                } else {
-                    finalDetails = (finalDetails ? finalDetails + ' | ' : '') + `Paid Months: ${markedListStr} | Rate applied: Rs.${window.currentMonthlyFeeRate}/month`;
+                const tags = [];
+                if (checkedCbs.length > 0) {
+                    const paidListStr = checkedCbs.map(cb => `${cb.dataset.label} ${cb.dataset.actualYear}`).join(', ');
+                    tags.push(`Paid Months: ${paidListStr} | Rate applied: Rs.${window.currentMonthlyFeeRate}/month`);
                 }
+                if (exemptCbs.length > 0) {
+                    const exListStr = exemptCbs.map(cb => `${cb.dataset.label} ${cb.dataset.actualYear}`).join(', ');
+                    tags.push(`Exempted Months: ${exListStr}`);
+                }
+                finalDetails = (finalDetails ? finalDetails + ' | ' : '') + tags.join(' | ');
             }
             
             if (type === 'Loan Repayment') {
+                const selectedLoanId = document.getElementById('inc-loan-id').value;
+                if (!selectedLoanId) return Swal.fire('Error', 'Please select an active loan.', 'error');
+
+                const intVal = parseFloat(document.getElementById('inc-interest').value) || 0;
                 const pen = parseFloat(document.getElementById('inc-penalty').value) || 0;
-                if (pen > 0) {
-                    finalDetails = finalDetails ? `${finalDetails} | Penalty: ${pen}` : `Penalty: ${pen}`;
+                const extraParts = [];
+                if (pen > 0) extraParts.push(`Penalty: ${pen}`);
+
+                if (window.currentLoanSchedule) {
+                    const alloc = allocateInterestPaymentOldestFirst(window.currentLoanSchedule.unpaidCycles, intVal);
+                    const cycleTagStr = formatLoanCycleTags(alloc.settledCycles, Array.from(window.exemptedLoanCycles));
+                    if (cycleTagStr) extraParts.push(cycleTagStr);
+                }
+
+                if (extraParts.length > 0) {
+                    finalDetails = finalDetails ? `${finalDetails} | ${extraParts.join(' | ')}` : extraParts.join(' | ');
                 }
             }
 
@@ -971,7 +1235,7 @@
                 : (document.getElementById('inc-branch-filter')?.value !== 'ALL' ? document.getElementById('inc-branch-filter').value : window.appState.currentUser.currentSessionBranchId);
 
             // IMPORTANT: Store months as null so the entire lump-sum amount is accounted strictly on tx.date
-            // Paid months are tracked via finalDetails ("Paid Months: ...") so they remain locked as Paid in income.html
+            // Paid/Exempted months are tracked via finalDetails so they remain locked in income.html
             const tx = {
                 id: 'INC' + Date.now(), direction: 'IN', receiptNo: receiptVal, mNo: mNo || '-', date: dateVal, category: type, amount: amt,
                 details: finalDetails,
@@ -999,7 +1263,9 @@
 
             const bf = document.getElementById('inc-branch-filter').value;
             e.target.reset();
-            if(cbExempt) cbExempt.checked = false;
+            window.selectedExemptMonthKeys.clear();
+            window.exemptedLoanCycles.clear();
+            window.currentLoanSchedule = null;
             document.getElementById('inc-branch-filter').value = bf;
             document.getElementById('inc-date').value = today;
             const receiptInputEl = document.getElementById('inc-receipt');
