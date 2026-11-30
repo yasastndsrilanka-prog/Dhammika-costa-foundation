@@ -217,13 +217,19 @@
                         <!-- Loan History Overview -->
                         <div id="div-pay-loan-history" class="hidden flex-col gap-3 p-4 bg-indigo-50 rounded-xl border border-indigo-200 shadow-sm mt-2">
                             <h4 class="text-xs font-bold text-indigo-800 uppercase tracking-wide flex items-center border-b border-indigo-200 pb-2"><i class="fas fa-history mr-2"></i>Member Loan History Overview</h4>
-                            <div id="pay-loan-stats" class="grid grid-cols-3 gap-2 text-center text-[11px] font-semibold bg-white p-2 rounded-lg border border-indigo-100 shadow-sm">
+                            <div id="pay-loan-stats" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-[11px] font-semibold bg-white p-2 rounded-lg border border-indigo-100 shadow-sm">
                                 <!-- Stats Injected Here -->
                             </div>
-                            <div class="overflow-y-auto max-h-40 border border-indigo-100 rounded-lg bg-white mt-1 shadow-inner custom-scroll">
-                                <table class="w-full text-xs text-left text-slate-600">
-                                    <thead class="bg-indigo-50/70 text-indigo-800 sticky top-0">
-                                        <tr><th class="p-2 font-semibold">Date</th><th class="p-2 font-semibold">Type</th><th class="p-2 text-right font-semibold">Amount (Rs)</th></tr>
+                            <div class="overflow-y-auto overflow-x-auto max-h-56 border border-indigo-100 rounded-lg bg-white mt-1 shadow-inner custom-scroll">
+                                <table class="w-full min-w-[440px] text-xs text-left text-slate-600">
+                                    <thead class="bg-indigo-100 text-indigo-900 sticky top-0 z-10 shadow-sm border-b border-indigo-200">
+                                        <tr>
+                                            <th class="p-2 font-semibold whitespace-nowrap">Date</th>
+                                            <th class="p-2 font-semibold whitespace-nowrap">Type</th>
+                                            <th class="p-2 text-right font-semibold whitespace-nowrap">Principal</th>
+                                            <th class="p-2 text-right font-semibold whitespace-nowrap">Interest</th>
+                                            <th class="p-2 text-right font-semibold whitespace-nowrap">Total (Rs)</th>
+                                        </tr>
                                     </thead>
                                     <tbody id="pay-loan-history-table" class="divide-y divide-indigo-50"></tbody>
                                 </table>
@@ -240,6 +246,7 @@
     <script type="module">
         import { createDbClient, logoutSession } from "/src/db-client.ts";
         import { computeNextSequentialCode } from "/src/dcf-helpers.ts";
+        import { extractLoanRepaymentParts } from "/src/financial-reports.ts";
         import {
             calculateLoanSchedule,
             allocateInterestPaymentOldestFirst,
@@ -264,7 +271,8 @@
             acc[m.label.slice(0, 3).toLowerCase()] = m.id;
             return acc;
         }, {});
-        const today = new Date().toISOString().split('T')[0];
+        const _now = new Date();
+        const today = `${_now.getFullYear()}-${String(_now.getMonth() + 1).padStart(2, '0')}-${String(_now.getDate()).padStart(2, '0')}`;
 
         let client;
         window.appState = { currentUser: null, branches: [], groups: [], members: [], transactions: [] };
@@ -712,7 +720,7 @@
                 
                 window.calculateApplicableInterestRate();
                 
-                const activeLoans = window.appState.transactions.filter(t => t.status !== 'Cancelled' && t.direction === 'OUT' && t.category === 'Loan Issue' && String(t.mNo) === String(mNo) && window.getLoanBalance(t.id) > 0);
+                const activeLoans = window.appState.transactions.filter(t => String(t.status || '').trim().toLowerCase() !== 'cancelled' && t.direction === 'OUT' && t.category === 'Loan Issue' && String(t.mNo) === String(mNo) && window.getLoanBalance(t.id) > 0);
                 const lSel = document.getElementById('inc-loan-id');
                 if(!activeLoans.length) lSel.innerHTML = '<option value="">-- No Active Loans --</option>';
                 else lSel.innerHTML = '<option value="">-- Select --</option>' + activeLoans.map(l => `<option value="${l.id}">${l.id} (${l.date}, Bal: Rs.${window.getLoanBalance(l.id).toFixed(2)})</option>`).join('');
@@ -919,51 +927,73 @@
         }
 
         window.getLoanBalance = function(loanId) {
-            const loan = window.appState.transactions.find(t => t.id === loanId); if(!loan) return 0;
-            const paid = window.appState.transactions.filter(t => t.status !== 'Cancelled' && t.direction === 'IN' && t.category === 'Loan Repayment' && t.loanId === loanId).reduce((s,t) => s + (t.principal || 0), 0);
-            return loan.amount - paid;
+            const loan = window.appState.transactions.find(t => String(t.id) === String(loanId)); if(!loan) return 0;
+            const paid = window.appState.transactions
+                .filter(t => String(t.status || '').trim().toLowerCase() !== 'cancelled' && t.direction === 'IN' && t.category === 'Loan Repayment' && String(t.loanId) === String(loanId))
+                .reduce((s, t) => s + extractLoanRepaymentParts(t).principal, 0);
+            return Math.max(0, (parseFloat(loan.amount) || 0) - paid);
         }
 
         window.renderLoanHistory = function(mNo) {
-            const txs = window.appState.transactions.filter(t => t.status !== 'Cancelled' && String(t.mNo) === String(mNo) && (t.category === 'Loan Issue' || t.category === 'Loan Repayment')).sort((a,b) => new Date(a.date) - new Date(b.date));
+            const txs = window.appState.transactions
+                .filter(t => String(t.status || '').trim().toLowerCase() !== 'cancelled' && String(t.mNo) === String(mNo) && (t.category === 'Loan Issue' || t.category === 'Loan Repayment'))
+                .sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
             let totalIssued = 0;
-            let totalRepaid = 0; 
+            let totalRepaidPrin = 0;
+            let totalInterestPaid = 0;
             
             const tbody = document.getElementById('pay-loan-history-table');
             tbody.innerHTML = '';
             
             if (txs.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="3" class="p-4 text-center text-slate-400">No previous loan records found for this member.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="5" class="p-4 text-center text-slate-400">No previous loan records found for this member.</td></tr>';
             } else {
                 txs.forEach(t => {
                     const isIssue = t.category === 'Loan Issue';
-                    const amt = parseFloat(isIssue ? t.amount : (t.principal || 0));
-                    
-                    if (isIssue) totalIssued += amt;
-                    else totalRepaid += amt;
-                    
-                    let detailsStr = '';
-                    if(!isIssue && (t.interest > 0 || parseFloat(t.details?.match(/Penalty: (\d+(\.\d+)?)/)?.[1]) > 0)) {
-                        let iAmt = t.interest || 0;
-                        let pAmt = parseFloat(t.details?.match(/Penalty: (\d+(\.\d+)?)/)?.[1]) || 0;
-                        detailsStr = `<br><span class="text-[10px] text-slate-400">+ Int: ${iAmt}, Pen: ${pAmt}</span>`;
+                    if (isIssue) {
+                        const issuedAmt = parseFloat(t.amount) || 0;
+                        totalIssued += issuedAmt;
+                        tbody.innerHTML += `
+                            <tr class="border-b border-indigo-50 hover:bg-indigo-50/70 transition">
+                                <td class="p-2 whitespace-nowrap text-slate-600">${t.date}</td>
+                                <td class="p-2 font-semibold text-orange-600 whitespace-nowrap">Loan Issued</td>
+                                <td class="p-2 text-right text-slate-300">-</td>
+                                <td class="p-2 text-right text-slate-300">-</td>
+                                <td class="p-2 text-right font-bold text-orange-600 whitespace-nowrap">Rs. ${issuedAmt.toFixed(2)}</td>
+                            </tr>
+                        `;
+                    } else {
+                        const parts = extractLoanRepaymentParts(t);
+                        const rowTotal = parseFloat(t.amount) || (parts.principal + parts.interest + parts.penalty);
+                        totalRepaidPrin += parts.principal;
+                        totalInterestPaid += parts.interest + parts.penalty;
+
+                        const prinCell = parts.principal > 0
+                            ? `<span class="font-semibold text-emerald-700">${parts.principal.toFixed(2)}</span>`
+                            : `<span class="text-slate-300">-</span>`;
+                        const intCell = (parts.interest > 0 || parts.penalty > 0)
+                            ? `<span class="font-semibold text-indigo-700">${parts.interest.toFixed(2)}</span>${parts.penalty > 0 ? `<div class="text-[9px] text-rose-600 font-semibold">+Pen ${parts.penalty.toFixed(2)}</div>` : ''}`
+                            : `<span class="text-slate-300">-</span>`;
+
+                        tbody.innerHTML += `
+                            <tr class="border-b border-indigo-50 hover:bg-indigo-50/70 transition">
+                                <td class="p-2 whitespace-nowrap text-slate-600">${t.date}</td>
+                                <td class="p-2 font-medium text-emerald-600 whitespace-nowrap">Repayment</td>
+                                <td class="p-2 text-right whitespace-nowrap">${prinCell}</td>
+                                <td class="p-2 text-right whitespace-nowrap">${intCell}</td>
+                                <td class="p-2 text-right font-bold text-slate-800 whitespace-nowrap">Rs. ${rowTotal.toFixed(2)}</td>
+                            </tr>
+                        `;
                     }
-                    
-                    tbody.innerHTML += `
-                        <tr class="border-b border-indigo-50 hover:bg-indigo-100/50 transition">
-                            <td class="p-2.5">${t.date}</td>
-                            <td class="p-2.5 font-medium ${isIssue ? 'text-orange-600' : 'text-emerald-600'}">${isIssue ? 'Loan Issued' : 'Repayment (Prin)'} ${detailsStr}</td>
-                            <td class="p-2.5 text-right font-semibold text-slate-700">Rs. ${amt.toFixed(2)}</td>
-                        </tr>
-                    `;
                 });
             }
             
-            const outstanding = totalIssued - totalRepaid;
+            const outstanding = Math.max(0, totalIssued - totalRepaidPrin);
             document.getElementById('pay-loan-stats').innerHTML = `
-                <div class="text-slate-600 py-1.5 bg-white rounded border border-slate-100">Issued<br><span class="text-orange-600 text-xs">Rs. ${totalIssued.toFixed(2)}</span></div>
-                <div class="text-slate-600 py-1.5 bg-white rounded border border-slate-100">Repaid (Prin)<br><span class="text-emerald-600 text-xs">Rs. ${totalRepaid.toFixed(2)}</span></div>
-                <div class="text-slate-700 py-1.5 bg-indigo-100 rounded border border-indigo-200">Balance<br><span class="text-indigo-700 font-bold text-sm">Rs. ${outstanding.toFixed(2)}</span></div>
+                <div class="text-slate-600 py-1.5 px-1 bg-white rounded border border-slate-100">Issued<br><span class="text-orange-600 font-bold text-xs">Rs. ${totalIssued.toFixed(2)}</span></div>
+                <div class="text-slate-600 py-1.5 px-1 bg-white rounded border border-slate-100">Repaid (Prin)<br><span class="text-emerald-600 font-bold text-xs">Rs. ${totalRepaidPrin.toFixed(2)}</span></div>
+                <div class="text-slate-600 py-1.5 px-1 bg-white rounded border border-slate-100">Interest Paid<br><span class="text-blue-600 font-bold text-xs">Rs. ${totalInterestPaid.toFixed(2)}</span></div>
+                <div class="text-slate-700 py-1.5 px-1 bg-indigo-100 rounded border border-indigo-200">Prin. Balance<br><span class="text-indigo-700 font-bold text-xs">Rs. ${outstanding.toFixed(2)}</span></div>
             `;
         }
 

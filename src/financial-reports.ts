@@ -111,14 +111,16 @@ export function extractLoanRepaymentParts(tx: ReportTransactionLike): {
   interest: number;
   penalty: number;
 } {
-  const amt = Number(tx.amount) || 0;
+  const hasExplicitAmount =
+    tx.amount !== null && tx.amount !== undefined && String(tx.amount).trim() !== '';
   const hasExplicitPrincipal =
     tx.principal !== null && tx.principal !== undefined && String(tx.principal).trim() !== '';
   const hasExplicitInterest =
     tx.interest !== null && tx.interest !== undefined && String(tx.interest).trim() !== '';
 
-  let principal = hasExplicitPrincipal ? Number(tx.principal) || 0 : 0;
-  const interest = hasExplicitInterest ? Number(tx.interest) || 0 : 0;
+  let principal = hasExplicitPrincipal ? round2(Number(tx.principal) || 0) : 0;
+  let interest = hasExplicitInterest ? round2(Number(tx.interest) || 0) : 0;
+  const amt = hasExplicitAmount ? round2(Number(tx.amount) || 0) : round2(principal + interest);
 
   if (!hasExplicitPrincipal && !hasExplicitInterest && amt > 0) {
     principal = amt;
@@ -127,8 +129,25 @@ export function extractLoanRepaymentParts(tx: ReportTransactionLike): {
   let penalty = 0;
   const penMatch = String(tx.details || '').match(/Penalty:\s*(\d+(?:\.\d+)?)/i);
   if (penMatch && penMatch[1]) {
-    penalty = Number(penMatch[1]) || 0;
-  } else if (hasExplicitPrincipal || hasExplicitInterest) {
+    penalty = round2(Number(penMatch[1]) || 0);
+  }
+
+  // Reconcile if transaction `amount` was edited down in History without updating `principal`/`interest`
+  if (hasExplicitAmount && amt >= 0 && round2(principal + interest) > round2(amt + 0.009)) {
+    if (principal <= 0 && interest > 0) {
+      principal = 0;
+      interest = amt;
+      penalty = 0;
+    } else if (interest <= 0 && principal > 0) {
+      interest = 0;
+      principal = amt;
+      penalty = 0;
+    } else {
+      principal = Math.min(principal, amt);
+      interest = round2(Math.min(interest, Math.max(0, amt - principal)));
+      penalty = 0;
+    }
+  } else if (hasExplicitAmount && !penMatch && (hasExplicitPrincipal || hasExplicitInterest)) {
     const remainder = round2(amt - principal - interest);
     if (remainder > 0.009) penalty = remainder;
   }
@@ -354,7 +373,7 @@ export function buildLoanRepaymentMatrixData(params: {
   let grandInterestTotal = 0;
 
   for (const r of params.transactions) {
-    if (r.status === 'Cancelled' || r.direction !== 'IN' || r.category !== 'Loan Repayment') continue;
+    if (String(r.status || '').trim().toLowerCase() === 'cancelled' || r.direction !== 'IN' || r.category !== 'Loan Repayment') continue;
     const txDate = String(r.date || '').trim();
     if (!txDate || txDate.length < 7) continue;
 
@@ -474,7 +493,7 @@ export function buildIncomeExpenditureReport(params: {
     selectedBranchId && selectedBranchId !== 'ALL' ? String(resolveBranchId(selectedBranchId)) : 'ALL';
 
   const scopedTxs = transactions.filter((t) => {
-    if (t.status === 'Cancelled') return false;
+    if (String(t.status || '').trim().toLowerCase() === 'cancelled') return false;
     const mB = t.mNo && memberBranchMap.has(String(t.mNo)) ? memberBranchMap.get(String(t.mNo))! : '';
     const txB = mB || String(resolveBranchId(t.branchId));
     if (sessBranchNorm !== 'ALL' && txB !== sessBranchNorm) return false;

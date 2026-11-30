@@ -81,7 +81,7 @@
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-200 mb-5 shadow-sm">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-200 mb-5 shadow-sm">
                     <div>
                         <label for="filter-his-search" class="block text-[10px] font-bold text-slate-500 uppercase tracking-wide mb-1.5">Search Receipt / Member</label>
                         <input type="text" id="filter-his-search" placeholder="Receipt, Mem No, Name..." oninput="window.renderHistory(true)" class="w-full border border-slate-300 rounded-xl p-2.5 text-sm bg-white outline-none focus:ring-1 focus:ring-blue-500">
@@ -105,7 +105,15 @@
                         </select>
                     </div>
                     <div>
-                        <label for="filter-his-dir" class="block text-[10px] font-bold text-slate-500 uppercase tracking-wide mb-1.5">Transaction Category (In/Out)</label>
+                        <label for="filter-his-status" class="block text-[10px] font-bold text-slate-500 uppercase tracking-wide mb-1.5">Status Filter</label>
+                        <select id="filter-his-status" onchange="window.renderHistory(true)" class="w-full border border-slate-300 rounded-xl p-2.5 text-sm bg-white outline-none focus:ring-1 focus:ring-blue-500 text-slate-700 font-medium">
+                            <option value="ALL">All Statuses</option>
+                            <option value="Active">Active Only</option>
+                            <option value="Cancelled">Cancelled Only</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="filter-his-dir" class="block text-[10px] font-bold text-slate-500 uppercase tracking-wide mb-1.5">Category (In/Out)</label>
                         <select id="filter-his-dir" onchange="window.onHistoryDirectionChange()" class="w-full border border-slate-300 rounded-xl p-2.5 text-sm bg-white outline-none focus:ring-1 focus:ring-blue-500 text-slate-700 font-medium">
                             <option value="ALL">All (In & Out)</option>
                             <option value="IN">Incomes (IN)</option>
@@ -179,12 +187,26 @@
                 <form id="form-edit-tx" onsubmit="window.submitEditTx(event)" class="space-y-4">
                     <input type="hidden" id="edit-tx-id">
                     <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">Receipt No</label>
+                        <label for="edit-tx-receipt" class="block text-xs font-semibold text-slate-600 mb-1">Receipt No</label>
                         <input type="text" id="edit-tx-receipt" required oninput="this.value = this.value.toUpperCase()" pattern="^[A-Za-z]{2}\d{5,}$" title="Requires exactly 2 English letters and at least 5 numbers (e.g. RE12345)" class="w-full border border-slate-300 rounded-xl p-2.5 text-sm focus:ring-1 focus:ring-blue-500 outline-none bg-slate-50">
                     </div>
-                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Date</label><input type="date" id="edit-tx-date" required class="w-full border border-slate-300 rounded-xl p-2.5 text-sm focus:ring-1 focus:ring-blue-500 outline-none"></div>
-                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Amount</label><input type="number" id="edit-tx-amount" required step="0.01" onwheel="this.blur()" class="w-full border border-slate-300 rounded-xl p-2.5 text-sm focus:ring-1 focus:ring-blue-500 outline-none font-bold"></div>
-                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Details</label><input type="text" id="edit-tx-desc" class="w-full border border-slate-300 rounded-xl p-2.5 text-sm focus:ring-1 focus:ring-blue-500 outline-none"></div>
+                    <div><label for="edit-tx-date" class="block text-xs font-semibold text-slate-600 mb-1">Date</label><input type="date" id="edit-tx-date" required class="w-full border border-slate-300 rounded-xl p-2.5 text-sm focus:ring-1 focus:ring-blue-500 outline-none"></div>
+                    <div id="edit-tx-loan-fields" class="hidden grid-cols-3 gap-2.5 bg-indigo-50/70 p-3 rounded-xl border border-indigo-200">
+                        <div>
+                            <label for="edit-tx-principal" class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Principal</label>
+                            <input type="number" id="edit-tx-principal" min="0" step="0.01" onwheel="this.blur()" oninput="window.recalcEditLoanTotal()" class="w-full border border-slate-300 rounded-lg p-2 text-sm bg-white focus:ring-1 focus:ring-indigo-500 outline-none font-semibold">
+                        </div>
+                        <div>
+                            <label for="edit-tx-interest" class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Interest</label>
+                            <input type="number" id="edit-tx-interest" min="0" step="0.01" onwheel="this.blur()" oninput="window.recalcEditLoanTotal()" class="w-full border border-slate-300 rounded-lg p-2 text-sm bg-white focus:ring-1 focus:ring-indigo-500 outline-none font-semibold">
+                        </div>
+                        <div>
+                            <label for="edit-tx-penalty" class="block text-[10px] font-bold text-red-600 uppercase mb-1">Penalty</label>
+                            <input type="number" id="edit-tx-penalty" min="0" step="0.01" onwheel="this.blur()" oninput="window.recalcEditLoanTotal()" class="w-full border border-slate-300 rounded-lg p-2 text-sm bg-red-50 text-red-700 focus:ring-1 focus:ring-red-500 outline-none font-semibold">
+                        </div>
+                    </div>
+                    <div><label for="edit-tx-amount" class="block text-xs font-semibold text-slate-600 mb-1">Amount</label><input type="number" id="edit-tx-amount" required step="0.01" onwheel="this.blur()" class="w-full border border-slate-300 rounded-xl p-2.5 text-sm focus:ring-1 focus:ring-blue-500 outline-none font-bold"></div>
+                    <div><label for="edit-tx-desc" class="block text-xs font-semibold text-slate-600 mb-1">Details</label><input type="text" id="edit-tx-desc" class="w-full border border-slate-300 rounded-xl p-2.5 text-sm focus:ring-1 focus:ring-blue-500 outline-none"></div>
                     <div class="flex justify-end pt-5 mt-2 border-t border-slate-100"><button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 px-6 rounded-xl shadow-md shadow-blue-500/30 transition">Save Changes</button></div>
                 </form>
             </div>
@@ -210,6 +232,7 @@
         import { createDbClient, logoutSession } from "/src/db-client.ts";
         import { downloadReportPdf, preloadPdfEngines } from "/src/report-export.ts";
         import { getTransactionSubTypeOptions, filterHistoryTransactions } from "/src/dcf-helpers.ts";
+        import { extractLoanRepaymentParts } from "/src/financial-reports.ts";
 
         const navMap = [
             { id: 'dashboard', icon: 'fa-home', label: 'Dashboard', file: '/dashboard', color: 'text-blue-400' },
@@ -531,6 +554,8 @@
             window.populateHistorySubTypes();
             document.getElementById('filter-his-subtype').value = 'ALL';
             document.getElementById('filter-his-user').value = 'ALL';
+            const statusEl = document.getElementById('filter-his-status');
+            if (statusEl) statusEl.value = 'ALL';
             document.getElementById('filter-his-date-from').value = '';
             document.getElementById('filter-his-date-to').value = window.getTodayLocalIsoDate();
             const sortEl = document.getElementById('filter-his-sort');
@@ -554,7 +579,13 @@
             } else if (t.loanId) {
                 const cycleTags = String(t.details || '').match(/(?:Settled|Exempted)\s+Cycles:\s*[0-9,\s]+/gi);
                 const cycleSuffix = cycleTags && cycleTags.length ? ` [${cycleTags.join(' | ')}]` : '';
-                dtls = `Loan: ${t.loanId}${t.direction==='IN'?` (P:${t.principal}, I:${t.interest})`:''}${cycleSuffix}`;
+                if (t.direction === 'IN') {
+                    const parts = extractLoanRepaymentParts(t);
+                    const penStr = parts.penalty > 0 ? `, Pen:${parts.penalty}` : '';
+                    dtls = `Loan: ${t.loanId} (P:${parts.principal}, I:${parts.interest}${penStr})${cycleSuffix}`;
+                } else {
+                    dtls = `Loan: ${t.loanId}${cycleSuffix}`;
+                }
                 dtlsTooltip = t.details ? `${dtls} — ${t.details}` : dtls;
             } else if (t.category === 'Loan Issue') {
                 dtls = `Loan ID: ${t.id}`;
@@ -580,6 +611,7 @@
             const dirF = document.getElementById('filter-his-dir')?.value || 'ALL';
             const subTypeF = document.getElementById('filter-his-subtype')?.value || 'ALL';
             const userF = document.getElementById('filter-his-user')?.value || 'ALL';
+            const statusF = document.getElementById('filter-his-status')?.value || 'ALL';
             const dateFrom = document.getElementById('filter-his-date-from')?.value || '';
             const dateTo = document.getElementById('filter-his-date-to')?.value || '';
             const sortBy = document.getElementById('filter-his-sort')?.value || 'date_desc';
@@ -593,6 +625,7 @@
                     direction: dirF,
                     subType: subTypeF,
                     user: userF,
+                    statusFilter: statusF,
                     dateFrom,
                     dateTo,
                     searchQuery: searchQ,
@@ -618,25 +651,26 @@
                 ? `<tr><td colspan="9" class="text-center py-8 text-slate-400">No matching transactions found.</td></tr>`
                 : paginatedTxs.map(t => {
                     const m = window.appState.members.find(x => String(x.mNo) === String(t.mNo));
+                    const isCancelled = String(t.status || 'Active').trim().toLowerCase() === 'cancelled';
                     const badge = t.direction === 'IN' ? '<span class="text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded text-[10px] font-bold border border-emerald-200 shadow-sm">IN</span>' : '<span class="text-orange-600 bg-orange-50 px-2 py-0.5 rounded text-[10px] font-bold border border-orange-200 shadow-sm">OUT</span>';
                     
                     const { dtls, dtlsTooltip } = formatTxDetailsDisplay(t);
                     
                     const userBadge = `<span class="bg-blue-50 text-blue-700 px-2.5 py-1 rounded-full text-[10px] font-semibold"><i class="fas fa-user-check mr-1 opacity-70"></i>${t.createdBy || 'admin'}</span>`;
                     
-                    const actionButtons = t.status === 'Cancelled' 
-                        ? `<span class="text-[10px] text-red-500 font-bold bg-red-50 px-2 py-1 rounded border border-red-100">CANCELLED</span>` 
+                    const actionButtons = isCancelled 
+                        ? `<span class="text-[10px] text-red-600 font-bold bg-red-100 px-2 py-1 rounded border border-red-200">CANCELLED</span>` 
                         : `<button type="button" onclick="window.editTx('${t.id}')" title="Edit Transaction" class="text-blue-500 hover:text-blue-700 hover:bg-blue-50 p-1.5 rounded transition mr-1"><i class="fas fa-edit"></i></button><button type="button" onclick="window.cancelTx('${t.id}')" title="Cancel Transaction" class="text-orange-500 hover:text-orange-700 hover:bg-orange-50 p-1.5 rounded transition"><i class="fas fa-times-circle"></i></button>`;
 
-                    return `<tr class="hover:bg-blue-50/40 border-b border-slate-100 transition">
-                        <td class="px-4 py-3.5 text-xs whitespace-nowrap ${t.status === 'Cancelled' ? 'line-through text-slate-400' : 'text-slate-600'}">${t.date}</td>
-                        <td class="px-4 py-3.5 text-xs font-semibold whitespace-nowrap ${t.status === 'Cancelled' ? 'line-through text-slate-400' : 'text-slate-800'}">${t.receiptNo}</td>
-                        <td class="px-4 py-3.5 text-xs truncate max-w-[150px]" title="${escapeHtml(m?.name || '')}"><span class="font-medium text-blue-900">${t.mNo}</span>${m?.name ? `<br><span class="text-[10px] text-slate-400 font-medium">${escapeHtml(m.name)}</span>` : ''}</td>
+                    return `<tr class="${isCancelled ? 'bg-red-50/40 hover:bg-red-50/70' : 'hover:bg-blue-50/40'} border-b border-slate-100 transition">
+                        <td class="px-4 py-3.5 text-xs whitespace-nowrap ${isCancelled ? 'line-through text-slate-400' : 'text-slate-600'}">${t.date}</td>
+                        <td class="px-4 py-3.5 text-xs font-semibold whitespace-nowrap ${isCancelled ? 'line-through text-slate-400' : 'text-slate-800'}">${t.receiptNo}</td>
+                        <td class="px-4 py-3.5 text-xs truncate max-w-[150px]" title="${escapeHtml(m?.name || '')}"><span class="font-medium ${isCancelled ? 'text-slate-500' : 'text-blue-900'}">${t.mNo}</span>${m?.name ? `<br><span class="text-[10px] text-slate-400 font-medium">${escapeHtml(m.name)}</span>` : ''}</td>
                         <td class="px-4 py-3.5 text-center">${badge}</td>
-                        <td class="px-4 py-3.5 text-xs font-semibold ${t.status === 'Cancelled' ? 'line-through text-slate-400' : 'text-slate-700'}">${t.category}</td>
-                        <td class="px-4 py-3.5 text-xs whitespace-nowrap max-w-[200px] truncate ${t.status === 'Cancelled' ? 'line-through text-slate-400' : 'text-slate-600 font-medium'}" title="${escapeHtml(dtlsTooltip)}">${escapeHtml(dtls)}</td>
+                        <td class="px-4 py-3.5 text-xs font-semibold ${isCancelled ? 'line-through text-slate-400' : 'text-slate-700'}">${t.category}</td>
+                        <td class="px-4 py-3.5 text-xs whitespace-nowrap max-w-[200px] truncate ${isCancelled ? 'line-through text-slate-400' : 'text-slate-600 font-medium'}" title="${escapeHtml(dtlsTooltip)}">${escapeHtml(dtls)}</td>
                         <td class="px-4 py-3.5 whitespace-nowrap">${userBadge}</td>
-                        <td class="px-4 py-3.5 text-right font-bold whitespace-nowrap ${t.status === 'Cancelled' ? 'text-slate-300 line-through' : (t.direction==='IN'?'text-emerald-600':'text-red-500')}">${t.direction==='OUT'?'- ':''}Rs. ${(parseFloat(t.amount) || 0).toFixed(2)}</td>
+                        <td class="px-4 py-3.5 text-right font-bold whitespace-nowrap ${isCancelled ? 'text-slate-400 line-through' : (t.direction==='IN'?'text-emerald-600':'text-red-500')}">${t.direction==='OUT'?'- ':''}Rs. ${(parseFloat(t.amount) || 0).toFixed(2)}</td>
                         <td class="px-4 py-3.5 text-center whitespace-nowrap">${actionButtons}</td>
                     </tr>`;
                 }).join('');
@@ -853,14 +887,53 @@
             }
         }
 
+        window.recalcEditLoanTotal = function() {
+            const p = parseFloat(document.getElementById('edit-tx-principal')?.value) || 0;
+            const i = parseFloat(document.getElementById('edit-tx-interest')?.value) || 0;
+            const pen = parseFloat(document.getElementById('edit-tx-penalty')?.value) || 0;
+            const total = Math.round((p + i + pen + Number.EPSILON) * 100) / 100;
+            const amtEl = document.getElementById('edit-tx-amount');
+            if (amtEl) amtEl.value = total.toFixed(2);
+        };
+
         window.editTx = function(id) {
             const t = window.appState.transactions.find(x => String(x.id) === String(id));
-            if(!t || t.status === 'Cancelled') return Swal.fire('Error', 'Cannot edit cancelled transaction.', 'error');
+            if(!t || String(t.status || '').trim().toLowerCase() === 'cancelled') return Swal.fire('Error', 'Cannot edit cancelled transaction.', 'error');
             document.getElementById('edit-tx-id').value = id;
             document.getElementById('edit-tx-receipt').value = t.receiptNo;
             document.getElementById('edit-tx-date').value = t.date;
-            document.getElementById('edit-tx-amount').value = t.amount;
-            document.getElementById('edit-tx-desc').value = t.details || '';
+
+            const loanFieldsEl = document.getElementById('edit-tx-loan-fields');
+            const amtEl = document.getElementById('edit-tx-amount');
+            const descEl = document.getElementById('edit-tx-desc');
+
+            if (t.category === 'Loan Repayment') {
+                const parts = extractLoanRepaymentParts(t);
+                loanFieldsEl.classList.remove('hidden');
+                loanFieldsEl.classList.add('grid');
+                document.getElementById('edit-tx-principal').value = parts.principal;
+                document.getElementById('edit-tx-interest').value = parts.interest;
+                document.getElementById('edit-tx-penalty').value = parts.penalty;
+                amtEl.readOnly = true;
+                amtEl.classList.add('bg-emerald-50');
+                amtEl.classList.remove('bg-white');
+                window.recalcEditLoanTotal();
+
+                const cleanDescParts = String(t.details || '')
+                    .split('|')
+                    .map(s => s.trim())
+                    .filter(s => s && !/^Penalty:\s*\d+(?:\.\d+)?$/i.test(s));
+                descEl.value = cleanDescParts.join(' | ');
+            } else {
+                loanFieldsEl.classList.add('hidden');
+                loanFieldsEl.classList.remove('grid');
+                amtEl.readOnly = false;
+                amtEl.classList.remove('bg-emerald-50');
+                amtEl.classList.add('bg-white');
+                amtEl.value = t.amount;
+                descEl.value = t.details || '';
+            }
+
             document.getElementById('modal-edit-tx').classList.remove('hidden');
             document.getElementById('modal-edit-tx').classList.add('flex');
         }
@@ -873,19 +946,47 @@
                 const newReceipt = document.getElementById('edit-tx-receipt').value.trim().toUpperCase();
                 if (!/^[A-Za-z]{2}\d{5,}$/.test(newReceipt)) return Swal.fire('Error', 'Receipt No must have 2 Letters & at least 5 numbers (e.g., RE12345)', 'error');
                 
-                const dup = window.appState.transactions.find(x => String(x.id) !== String(id) && String(x.receiptNo).toUpperCase() === newReceipt && x.status !== 'Cancelled');
+                const dup = window.appState.transactions.find(x => String(x.id) !== String(id) && String(x.receiptNo).toUpperCase() === newReceipt && String(x.status || '').trim().toLowerCase() !== 'cancelled');
                 if(dup) return Swal.fire('Error', 'Receipt No already exists.', 'error');
                 
                 t.receiptNo = newReceipt;
-                t.date = document.getElementById('edit-tx-date').value; 
-                t.amount = parseFloat(document.getElementById('edit-tx-amount').value);
-                t.details = document.getElementById('edit-tx-desc').value;
-                
-                window.closeModal('modal-edit-tx'); window.renderHistory(false);
-                try { 
-                    await client.execute({sql:"UPDATE transactions SET receiptNo=?, date=?, amount=?, details=? WHERE id=?", args:[t.receiptNo, t.date, t.amount, t.details, id]}); 
-                    Swal.fire({toast:true, position:'top-end', icon:'success', title:'Transaction Updated', timer:1500, showConfirmButton:false}); 
-                } catch(err) { console.error(err); }
+                t.date = document.getElementById('edit-tx-date').value;
+
+                if (t.category === 'Loan Repayment') {
+                    const pVal = Math.max(0, Math.round(((parseFloat(document.getElementById('edit-tx-principal').value) || 0) + Number.EPSILON) * 100) / 100);
+                    const iVal = Math.max(0, Math.round(((parseFloat(document.getElementById('edit-tx-interest').value) || 0) + Number.EPSILON) * 100) / 100);
+                    const penVal = Math.max(0, Math.round(((parseFloat(document.getElementById('edit-tx-penalty').value) || 0) + Number.EPSILON) * 100) / 100);
+                    const totalAmt = Math.round((pVal + iVal + penVal + Number.EPSILON) * 100) / 100;
+
+                    const descParts = String(document.getElementById('edit-tx-desc').value || '')
+                        .split('|')
+                        .map(s => s.trim())
+                        .filter(s => s && !/^Penalty:\s*\d+(?:\.\d+)?$/i.test(s));
+                    if (penVal > 0) descParts.push(`Penalty: ${penVal}`);
+
+                    t.principal = pVal;
+                    t.interest = iVal;
+                    t.amount = totalAmt;
+                    t.details = descParts.join(' | ');
+
+                    window.closeModal('modal-edit-tx'); window.renderHistory(false);
+                    try {
+                        await client.execute({
+                            sql: "UPDATE transactions SET receiptNo=?, date=?, amount=?, principal=?, interest=?, details=? WHERE id=?",
+                            args: [t.receiptNo, t.date, t.amount, t.principal, t.interest, t.details, id]
+                        });
+                        Swal.fire({toast:true, position:'top-end', icon:'success', title:'Transaction Updated', timer:1500, showConfirmButton:false});
+                    } catch(err) { console.error(err); }
+                } else {
+                    t.amount = parseFloat(document.getElementById('edit-tx-amount').value);
+                    t.details = document.getElementById('edit-tx-desc').value;
+
+                    window.closeModal('modal-edit-tx'); window.renderHistory(false);
+                    try {
+                        await client.execute({sql:"UPDATE transactions SET receiptNo=?, date=?, amount=?, details=? WHERE id=?", args:[t.receiptNo, t.date, t.amount, t.details, id]});
+                        Swal.fire({toast:true, position:'top-end', icon:'success', title:'Transaction Updated', timer:1500, showConfirmButton:false});
+                    } catch(err) { console.error(err); }
+                }
             }
         }
         

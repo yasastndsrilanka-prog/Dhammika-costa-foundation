@@ -148,3 +148,35 @@ test('calculateLoanSchedule respects admin exempted cycles and tag serialization
   assert.equal(schedule.cycles[1].remainingInterest, 250);
   assert.equal(schedule.totalDueInterest, 250);
 });
+
+test('calculateLoanSchedule reconciles edited-down transaction amount when stale interest field is larger', () => {
+  const branch = { id: 'B1', interestRates: { '2026': '3.0' } }; // 3% monthly on 500,000 = 15,000 -> after 200k repaid = 300,000 * 3% = 9,000
+  const loan = {
+    id: 'PAY1795749932044',
+    direction: 'OUT',
+    mNo: 'E500',
+    date: '2026-07-14',
+    category: 'Loan Issue',
+    amount: 500000,
+    status: 'Active',
+  };
+  const repayments = [
+    { id: '1', direction: 'IN', mNo: 'E500', date: '2026-08-14', category: 'Loan Repayment', loanId: 'PAY1795749932044', amount: 15000, principal: 0, interest: 15000, status: 'Active' },
+    { id: '2', direction: 'IN', mNo: 'E500', date: '2026-09-14', category: 'Loan Repayment', loanId: 'PAY1795749932044', amount: 15000, principal: 0, interest: 15000, status: 'Active' },
+    { id: '3', direction: 'IN', mNo: 'E500', date: '2026-09-14', category: 'Loan Repayment', loanId: 'PAY1795749932044', amount: 200000, principal: 200000, interest: 0, status: 'Active' },
+    // Stale pre-fix edited row: amount edited to 9000 while DB interest stayed 900000
+    { id: '4', direction: 'IN', mNo: 'E500', date: '2026-10-14', category: 'Loan Repayment', loanId: 'PAY1795749932044', amount: 9000, principal: 0, interest: 900000, status: 'Active' },
+  ];
+
+  const schedule = calculateLoanSchedule({
+    loan,
+    repayments,
+    asOfDate: '2026-11-14',
+    branch,
+  });
+
+  assert.equal(schedule.outstandingPrincipal, 300000);
+  // Cycle 1: 15000 paid, Cycle 2: 15000 paid, Cycle 3: 9000 paid (NOT 900000!), Cycle 4: 9000 due
+  assert.equal(schedule.totalPaidInterest, 39000);
+  assert.equal(schedule.totalDueInterest, 9000);
+});

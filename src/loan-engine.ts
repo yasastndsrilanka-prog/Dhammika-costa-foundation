@@ -185,10 +185,34 @@ export function calculateLoanSchedule(input: {
   const originalAmount = roundMoney(Number(loan.amount) || 0);
   const effectiveAsOf = String(asOfDate || issueDate).trim();
 
+  const reconcileParts = (r: LoanTransactionLike): { principal: number; interest: number } => {
+    const hasExplicitAmount =
+      r.amount !== null && r.amount !== undefined && String(r.amount).trim() !== '';
+    const hasP = r.principal !== null && r.principal !== undefined && String(r.principal).trim() !== '';
+    const hasI = r.interest !== null && r.interest !== undefined && String(r.interest).trim() !== '';
+    let p = hasP ? roundMoney(Number(r.principal) || 0) : 0;
+    let i = hasI ? roundMoney(Number(r.interest) || 0) : 0;
+    const amt = hasExplicitAmount ? roundMoney(Number(r.amount) || 0) : roundMoney(p + i);
+    if (!hasP && !hasI && amt > 0) p = amt;
+    if (hasExplicitAmount && amt >= 0 && roundMoney(p + i) > roundMoney(amt + 0.009)) {
+      if (p <= 0 && i > 0) {
+        p = 0;
+        i = amt;
+      } else if (i <= 0 && p > 0) {
+        i = 0;
+        p = amt;
+      } else {
+        p = Math.min(p, amt);
+        i = roundMoney(Math.min(i, Math.max(0, amt - p)));
+      }
+    }
+    return { principal: p, interest: i };
+  };
+
   const activeRepayments = (repayments || [])
     .filter(
       (r) =>
-        r.status !== 'Cancelled' &&
+        String(r.status || '').trim().toLowerCase() !== 'cancelled' &&
         r.direction === 'IN' &&
         r.category === 'Loan Repayment' &&
         String(r.loanId || '') === loanId
@@ -201,7 +225,7 @@ export function calculateLoanSchedule(input: {
     });
 
   const totalPrincipalRepaidAll = roundMoney(
-    activeRepayments.reduce((sum, r) => sum + (Number(r.principal) || 0), 0)
+    activeRepayments.reduce((sum, r) => sum + reconcileParts(r).principal, 0)
   );
   const outstandingPrincipal = Math.max(0, roundMoney(originalAmount - totalPrincipalRepaidAll));
 
@@ -219,7 +243,7 @@ export function calculateLoanSchedule(input: {
       const principalPaidBeforeDue = roundMoney(
         activeRepayments
           .filter((r) => String(r.date || '').trim() < dueDate)
-          .reduce((sum, r) => sum + (Number(r.principal) || 0), 0)
+          .reduce((sum, r) => sum + reconcileParts(r).principal, 0)
       );
       const principalBase = Math.max(0, roundMoney(originalAmount - principalPaidBeforeDue));
       if (principalBase <= 0) break;
@@ -266,7 +290,7 @@ export function calculateLoanSchedule(input: {
   // Allocate previously paid interest across non-exempted cycles (respecting explicit Settled Cycles first, else FIFO)
   let unallocatedInterestPool = 0;
   for (const r of activeRepayments) {
-    let intAmt = roundMoney(Number(r.interest) || 0);
+    let intAmt = reconcileParts(r).interest;
     if (intAmt <= 0) continue;
 
     const tags = parseLoanCycleTags(r.details);

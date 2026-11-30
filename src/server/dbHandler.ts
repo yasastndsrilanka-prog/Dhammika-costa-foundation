@@ -269,6 +269,11 @@ const RAW_SQL_RULES: SqlRule[] = [
       'UPDATE transactions SET receiptNo = ?, date = ?, amount = ?, details = ? WHERE id = ?',
     requiredAnyAccess: ['history'],
   },
+  {
+    canonicalSql:
+      'UPDATE transactions SET receiptNo = ?, date = ?, amount = ?, principal = ?, interest = ?, details = ? WHERE id = ?',
+    requiredAnyAccess: ['history'],
+  },
 
   // Users (Admin only)
   { canonicalSql: 'SELECT * FROM users', requiredAnyAccess: ['admin'], kind: 'users-select' },

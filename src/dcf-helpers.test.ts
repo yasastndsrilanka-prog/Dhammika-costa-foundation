@@ -183,3 +183,37 @@ test('filterHistoryTransactions sorts by date and natural numeric voucher/receip
   );
 });
 
+test('filterHistoryTransactions filters by statusFilter (ALL, Active, Cancelled)', () => {
+  const txs = [
+    { id: '1', direction: 'IN', receiptNo: 'EM00728', mNo: 'E500', date: '2026-10-14', status: 'Active', branchId: 'B1' },
+    { id: '2', direction: 'IN', receiptNo: 'EM00729', mNo: 'E500', date: '2026-11-14', status: 'Cancelled', branchId: 'B1' },
+    { id: '3', direction: 'OUT', receiptNo: 'PV00010', mNo: 'E500', date: '2026-11-15', status: 'cancelled', branchId: 'B1' },
+  ];
+  const baseCriteria = {
+    sessionBranchId: 'ALL',
+    branchId: 'ALL',
+    groupId: 'ALL',
+    direction: 'ALL',
+    subType: 'ALL',
+    user: 'ALL',
+    dateFrom: '',
+    dateTo: '',
+    searchQuery: '',
+  };
+  const resolvers = {
+    members: [],
+    resolveBranchId: (v: unknown) => String(v || ''),
+    resolveGroupId: (v: unknown) => String(v || ''),
+  };
+
+  assert.equal(filterHistoryTransactions(txs, { ...baseCriteria, statusFilter: 'ALL' }, resolvers).length, 3);
+  assert.deepEqual(
+    filterHistoryTransactions(txs, { ...baseCriteria, statusFilter: 'Active' }, resolvers).map((t) => t.receiptNo),
+    ['EM00728']
+  );
+  assert.deepEqual(
+    filterHistoryTransactions(txs, { ...baseCriteria, statusFilter: 'Cancelled' }, resolvers).map((t) => t.receiptNo),
+    ['PV00010', 'EM00729']
+  );
+});
+

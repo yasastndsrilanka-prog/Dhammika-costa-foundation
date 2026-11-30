@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  extractLoanRepaymentParts,
   buildLoanReportColumns,
   buildLoanRepaymentMatrixData,
   buildIncomeExpenditureReport,
@@ -141,3 +142,39 @@ test('buildIncomeExpenditureReport produces exact Photo 4 balanced columns for b
   assert.equal(report.grandAssetTotal, 8527405.5);
   assert.equal(report.totalPayments + report.closingNetAsset, report.grandAssetTotal);
 });
+
+test('extractLoanRepaymentParts reconciles stale edited-down amount against inflated principal/interest fields', () => {
+  // Exact scenario reported on E500 / EM00728: edited amount 9000 while stale DB interest remained 900000
+  assert.deepEqual(
+    extractLoanRepaymentParts({
+      amount: 9000,
+      principal: 0,
+      interest: 900000,
+      details: 'Penalty: 0',
+    }),
+    { principal: 0, interest: 9000, penalty: 0 }
+  );
+
+  // Case where principal + interest exceeded edited amount
+  assert.deepEqual(
+    extractLoanRepaymentParts({
+      amount: 109000,
+      principal: 100000,
+      interest: 15000,
+      details: '',
+    }),
+    { principal: 100000, interest: 9000, penalty: 0 }
+  );
+
+  // Normal row with penalty preserved
+  assert.deepEqual(
+    extractLoanRepaymentParts({
+      amount: 11750,
+      principal: 10000,
+      interest: 1250,
+      details: 'Penalty: 500 | Settled Cycles: 1',
+    }),
+    { principal: 10000, interest: 1250, penalty: 500 }
+  );
+});
+

@@ -22,6 +22,8 @@ export interface HistoryTransactionLike {
 
 export type HistorySortOption = 'date_desc' | 'date_asc' | 'receipt_asc' | 'receipt_desc';
 
+export type HistoryStatusFilter = 'ALL' | 'Active' | 'Cancelled';
+
 export interface HistoryFilterCriteria {
   sessionBranchId: string;
   branchId: string;
@@ -32,6 +34,7 @@ export interface HistoryFilterCriteria {
   dateFrom: string;
   dateTo: string;
   searchQuery: string;
+  statusFilter?: HistoryStatusFilter;
   sortBy?: HistorySortOption;
 }
 
@@ -131,6 +134,7 @@ export function filterHistoryTransactions<T extends HistoryTransactionLike>(
   const dirF = criteria.direction || 'ALL';
   const subTypeF = criteria.subType || 'ALL';
   const userF = criteria.user || 'ALL';
+  const statusF = criteria.statusFilter || 'ALL';
   const dateFrom = (criteria.dateFrom || '').trim();
   const dateTo = (criteria.dateTo || '').trim();
   const searchQ = (criteria.searchQuery || '').toLowerCase().trim();
@@ -140,6 +144,10 @@ export function filterHistoryTransactions<T extends HistoryTransactionLike>(
       const m = t.mNo !== undefined && t.mNo !== null ? memberByNo.get(String(t.mNo)) : undefined;
       const txBranchId = String(resolvers.resolveBranchId(m?.branchId || t.branchId));
       const txGroupId = String(resolvers.resolveGroupId(m?.groupId || ''));
+      const isCancelled = String(t.status || 'Active').trim().toLowerCase() === 'cancelled';
+
+      if (statusF === 'Active' && isCancelled) return false;
+      if (statusF === 'Cancelled' && !isCancelled) return false;
 
       if (sessionBId !== 'ALL' && txBranchId !== sessionBId) return false;
       if (branchF !== 'ALL' && txBranchId !== branchF) return false;

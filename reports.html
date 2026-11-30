@@ -438,7 +438,15 @@
         const monthNames = [ { id: '01', label: 'ජනවාරි' }, { id: '02', label: 'පෙබරවාරි' }, { id: '03', label: 'මාර්තු' }, { id: '04', label: 'අප්‍රේල්' }, { id: '05', label: 'මැයි' }, { id: '06', label: 'ජූනි' }, { id: '07', label: 'ජූලි' }, { id: '08', label: 'අගෝස්තු' }, { id: '09', label: 'සැප්තැම්බර්' }, { id: '10', label: 'ඔක්තෝම්බර්' }, { id: '11', label: 'නොවැම්බර්' }, { id: '12', label: 'දෙසැම්බර්' } ];
         const shortMonthNames = { '01':'ජන', '02':'පෙබ', '03':'මාර්', '04':'අප්‍රේ', '05':'මැයි', '06':'ජූනි', '07':'ජූලි', '08':'අගෝ', '09':'සැප්', '10':'ඔක්', '11':'නොවැ', '12':'දෙසැ' };
 
-        const today = new Date().toISOString().split('T')[0];
+        const _nowRpt = new Date();
+        const today = `${_nowRpt.getFullYear()}-${String(_nowRpt.getMonth() + 1).padStart(2, '0')}-${String(_nowRpt.getDate()).padStart(2, '0')}`;
+
+        window.parseIsoDateParts = function(iso) {
+            const m = String(iso || '').trim().match(/^(\d{4})-(\d{2})(?:-(\d{2}))?/);
+            if (m) return { y: parseInt(m[1], 10), m: parseInt(m[2], 10), d: m[3] ? parseInt(m[3], 10) : 1 };
+            const dt = new Date(iso);
+            return Number.isNaN(dt.getTime()) ? null : { y: dt.getFullYear(), m: dt.getMonth() + 1, d: dt.getDate() };
+        };
 
         let client;
         window.appState = { currentUser: null, branches: [], groups: [], members: [], transactions: [] };
@@ -723,7 +731,7 @@
                 hint.classList.remove('hidden');
                 multiYearContainer.classList.remove('hidden');
                 
-                let years = new Set(window.appState.transactions.map(t => new Date(t.date).getFullYear()));
+                let years = new Set(window.appState.transactions.map(t => window.parseIsoDateParts(t.date)?.y).filter(Boolean));
                 if(years.size === 0) years.add(cy);
                 let sortedYears = Array.from(years).sort((a,b) => a - b);
                 let minYear = sortedYears[0] || cy;
@@ -871,9 +879,9 @@
                     sectionGrandTotal += r.amount;
 
                     if (dateType === 'YEAR') {
-                        const txDate = new Date(r.date);
-                        const m = txDate.getMonth() + 1;
-                        let y = txDate.getFullYear();
+                        const dp = window.parseIsoDateParts(r.date);
+                        if (!dp) return;
+                        const { y, m } = dp;
                         let targetFYStartYear = m < fyStartMonth ? y - 1 : y;
                         let periodKey = (fyStartMonth === 1) ? `${targetFYStartYear}` : `${targetFYStartYear}-${targetFYStartYear + 1}`;
                         branchMap[bName].totals[periodKey] = (branchMap[bName].totals[periodKey] || 0) + r.amount;
@@ -884,9 +892,9 @@
                         branchMap[bName].totals[periodKey] = (branchMap[bName].totals[periodKey] || 0) + r.amount;
                         branchMap[bName].rowTotal += r.amount;
                     } else {
-                        const txDate = new Date(r.date);
-                        const m = txDate.getMonth() + 1;
-                        let y = txDate.getFullYear();
+                        const dp = window.parseIsoDateParts(r.date);
+                        if (!dp) return;
+                        const { y, m } = dp;
                         let targetFYStartYear = m < fyStartMonth ? y - 1 : y;
                         let yearKey = `${targetFYStartYear}-${targetFYStartYear + 1}`;
                         if (!branchMap[bName].years[yearKey]) branchMap[bName].years[yearKey] = { totals: {}, rowTotal: 0 };
@@ -1007,9 +1015,9 @@
                     branchGroupMap[bName].branchTotal += r.amount;
 
                     if (dateType === 'YEAR') {
-                        const txDate = new Date(r.date);
-                        const m = txDate.getMonth() + 1;
-                        let y = txDate.getFullYear();
+                        const dp = window.parseIsoDateParts(r.date);
+                        if (!dp) return;
+                        const { y, m } = dp;
                         let targetFYStartYear = m < fyStartMonth ? y - 1 : y;
                         let periodKey = (fyStartMonth === 1) ? `${targetFYStartYear}` : `${targetFYStartYear}-${targetFYStartYear + 1}`;
                         branchGroupMap[bName].groups[gName].totals[periodKey] = (branchGroupMap[bName].groups[gName].totals[periodKey] || 0) + r.amount;
@@ -1020,9 +1028,9 @@
                         branchGroupMap[bName].groups[gName].totals[periodKey] = (branchGroupMap[bName].groups[gName].totals[periodKey] || 0) + r.amount;
                         branchGroupMap[bName].groups[gName].rowTotal += r.amount;
                     } else {
-                        const txDate = new Date(r.date);
-                        const m = txDate.getMonth() + 1;
-                        let y = txDate.getFullYear();
+                        const dp = window.parseIsoDateParts(r.date);
+                        if (!dp) return;
+                        const { y, m } = dp;
                         let targetFYStartYear = m < fyStartMonth ? y - 1 : y;
                         let yearKey = `${targetFYStartYear}-${targetFYStartYear + 1}`;
                         if (!branchGroupMap[bName].groups[gName].years[yearKey]) branchGroupMap[bName].groups[gName].years[yearKey] = { totals: {}, rowTotal: 0 };
@@ -1168,12 +1176,12 @@
                 let dataset = window.appState.transactions;
                 
                 if (window.appState.currentUser.currentSessionBranchId !== 'ALL') {
-                    const validMnos = window.appState.members.filter(m => window.getBranchId(m.branchId) === window.appState.currentUser.currentSessionBranchId).map(m => m.mNo);
-                    dataset = dataset.filter(t => validMnos.includes(t.mNo) || window.getBranchId(t.branchId) === window.appState.currentUser.currentSessionBranchId);
+                    const validMnos = window.appState.members.filter(m => String(window.getBranchId(m.branchId)) === String(window.appState.currentUser.currentSessionBranchId)).map(m => String(m.mNo));
+                    dataset = dataset.filter(t => validMnos.includes(String(t.mNo)) || String(window.getBranchId(t.branchId)) === String(window.appState.currentUser.currentSessionBranchId));
                 }
 
                 dataset = dataset.map(t => {
-                    const mem = window.appState.members.find(m => m.mNo === t.mNo);
+                    const mem = window.appState.members.find(m => String(m.mNo) === String(t.mNo));
                     return { ...t, amount: parseFloat(t.amount) || 0, mName: mem?.name||'-', mGroup: mem?.groupId||'-', mBranch: mem?.branchId||t.branchId };
                 });
 
@@ -1181,8 +1189,9 @@
                 let dateTitleString = ""; 
                 
                 let fyStartMonth = 1; 
-                if (branch !== 'ALL') {
-                    const b = window.appState.branches.find(x => String(x.id) === String(branch));
+                const effFyBranch = branch !== 'ALL' ? branch : (window.appState.currentUser?.currentSessionBranchId || 'ALL');
+                if (effFyBranch !== 'ALL') {
+                    const b = window.appState.branches.find(x => String(x.id) === String(effFyBranch));
                     if (b && b.fyStartMonth) fyStartMonth = parseInt(b.fyStartMonth);
                 }
                 
@@ -1225,7 +1234,7 @@
                     }
                     let lastDay = new Date(endYear, endM, 0).getDate();
                     let endMStr = String(endM).padStart(2, '0');
-                    fyEnd = `${endYear}-${endMStr}-${lastDay}`;
+                    fyEnd = `${endYear}-${endMStr}-${String(lastDay).padStart(2, '0')}`;
                 }
                 if(dateType==='CUSTOM'){
                     rF=document.getElementById('rpt-from-date')?.value; 
@@ -1246,7 +1255,7 @@
                 window.reportSubTitleRaw = dateTitleString;
 
                 let filtered = dataset.filter(i => {
-                    if(i.status === 'Cancelled') return false; 
+                    if(String(i.status || '').trim().toLowerCase() === 'cancelled') return false; 
                     
                     if(dateType === 'MONTH') {
                         const txY = i.date.substring(0,4);
@@ -1262,7 +1271,7 @@
                     if(isExpense) {
                         if (selectedExpAcc !== 'ALL' && i.details && !i.details.includes(`Account: ${selectedExpAcc}`)) return false;
                     } else if (mode === 'DETAILED') {
-                        if(memType==='SPECIFIC' && i.mNo!==mNo) return false;
+                        if(memType==='SPECIFIC' && String(i.mNo)!==String(mNo)) return false;
                     }
                     
                     if(branch!=='ALL' && String(window.getBranchId(i.mBranch))!==String(branch)) return false;
@@ -1277,12 +1286,12 @@
                     if (gA < gB) return -1;
                     if (gA > gB) return 1;
                     
-                    const mA = (a.mNo || '');
-                    const mB = (b.mNo || '');
+                    const mA = String(a.mNo || '');
+                    const mB = String(b.mNo || '');
                     const mComp = mA.localeCompare(mB, undefined, {numeric: true});
                     if (mComp !== 0) return mComp;
 
-                    return new Date(a.date) - new Date(b.date);
+                    return String(a.date || '').localeCompare(String(b.date || ''));
                 });
 
                 window.currentReportData = filtered; 
@@ -1807,9 +1816,9 @@
                         let periodKey = ''; 
                         
                         if (dateType === 'YEAR') {
-                            const txDate = new Date(r.date);
-                            const m = txDate.getMonth() + 1;
-                            let y = txDate.getFullYear();
+                            const dp = window.parseIsoDateParts(r.date);
+                            if (!dp) return;
+                            const { y, m } = dp;
                             
                             let targetFYStartYear = y;
                             if (m < fyStartMonth) targetFYStartYear = y - 1;
@@ -1827,9 +1836,9 @@
                             memberEntry.rowTotal += r.amount;
                         } 
                         else if (isCustomMultiRowMode) {
-                            const txDate = new Date(r.date);
-                            const m = txDate.getMonth() + 1;
-                            let y = txDate.getFullYear();
+                            const dp = window.parseIsoDateParts(r.date);
+                            if (!dp) return;
+                            const { y, m } = dp;
                             
                             let targetFYStartYear = y;
                             if (m < fyStartMonth) targetFYStartYear = y - 1;

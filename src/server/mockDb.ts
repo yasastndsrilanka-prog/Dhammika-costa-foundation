@@ -667,6 +667,18 @@ export function createMockDb(): DbExecutor {
         }
         return { rows: [] };
       }
+      if (sql === normalizeSql('UPDATE transactions SET receiptNo = ?, date = ?, amount = ?, principal = ?, interest = ?, details = ? WHERE id = ?')) {
+        const t = state.transactions.find((row) => String(row.id) === String(args[6]));
+        if (t) {
+          t.receiptNo = String(args[0] ?? t.receiptNo);
+          t.date = String(args[1] ?? t.date);
+          t.amount = Number(args[2] ?? t.amount);
+          t.principal = args[3] === null || args[3] === undefined ? null : Number(args[3]);
+          t.interest = args[4] === null || args[4] === undefined ? null : Number(args[4]);
+          t.details = String(args[5] ?? t.details);
+        }
+        return { rows: [] };
+      }
 
       // --- USERS ---
       if (sql === normalizeSql('SELECT id, username, password, branchId, role, access FROM users WHERE username = ?')) {
