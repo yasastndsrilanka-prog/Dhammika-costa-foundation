@@ -35,11 +35,15 @@
 
         /* Income & Expenditure Budget Ledger Table (Photo 4 Layout) */
         .budget-ledger-table { width: 100%; border-collapse: collapse; border: 2px solid #111827; table-layout: fixed; background-color: #ffffff; }
-        .budget-ledger-table td, .budget-ledger-table th { border: 1px solid #111827; padding: 6px 10px; font-size: 13px; color: #111827; }
+        .budget-ledger-table td, .budget-ledger-table th { border-left: 1px solid #111827; border-right: 1px solid #111827; border-top: none; border-bottom: none; padding: 5px 10px; font-size: 13px; color: #111827; vertical-align: middle; }
         .budget-ledger-table td.num-cell { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-        .budget-ledger-table td.subtotal-cell { border-bottom: 3px double #111827 !important; font-weight: 700; }
-        .budget-ledger-table td.grand-cell { border-top: 1px solid #111827 !important; border-bottom: 3px double #111827 !important; font-weight: 800; }
-        .budget-ledger-table tr.spacer-row td { height: 22px; padding: 0; }
+        .budget-ledger-table td.line-top { border-top: 1px solid #111827 !important; }
+        .budget-ledger-table td.line-bottom { border-bottom: 1px solid #111827 !important; }
+        .budget-ledger-table td.double-bottom { border-bottom: 3px double #111827 !important; }
+        .budget-ledger-table td.subtotal-cell { border-top: 1px solid #111827 !important; border-bottom: 3px double #111827 !important; font-weight: 700; }
+        .budget-ledger-table td.grand-cell { border-top: 1px solid #111827 !important; border-bottom: 1px solid #111827 !important; font-weight: 800; }
+        .budget-ledger-table td.sub-item-cell { padding-left: 22px; }
+        .budget-ledger-table td.section-gap-top { padding-top: 16px; }
         #print-canvas .ie-screen-heading { display: none !important; }
         .loan-matrix-table th.loan-month-th { font-size: 9.5px; padding: 5px 2px; line-height: 1.15; }
 
@@ -229,29 +233,35 @@
                         <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2.5">
                             <i class="fas fa-layer-group text-blue-600 mr-1.5"></i> Report Mode
                         </label>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
                             <label class="cursor-pointer">
                                 <input type="radio" name="rpt_mode" value="DETAILED" checked class="sr-only peer" onchange="window.handleReportModeChange()">
-                                <div class="p-3 rounded-xl border border-slate-300 bg-white peer-checked:bg-blue-600 peer-checked:text-white peer-checked:border-blue-600 transition text-center shadow-sm flex items-center justify-center">
+                                <div class="p-3 rounded-xl border border-slate-300 bg-white peer-checked:bg-blue-600 peer-checked:text-white peer-checked:border-blue-600 transition text-center shadow-sm flex items-center justify-center h-full">
                                     <div class="text-xs font-bold"><i class="fas fa-users mr-1.5"></i> Detailed Member Report</div>
                                 </div>
                             </label>
                             <label class="cursor-pointer">
                                 <input type="radio" name="rpt_mode" value="SUMMARY_BRANCH" class="sr-only peer" onchange="window.handleReportModeChange()">
-                                <div class="p-3 rounded-xl border border-slate-300 bg-white peer-checked:bg-blue-600 peer-checked:text-white peer-checked:border-blue-600 transition text-center shadow-sm flex items-center justify-center">
+                                <div class="p-3 rounded-xl border border-slate-300 bg-white peer-checked:bg-blue-600 peer-checked:text-white peer-checked:border-blue-600 transition text-center shadow-sm flex items-center justify-center h-full">
                                     <div class="text-xs font-bold"><i class="fas fa-building mr-1.5"></i> Branch Summary Report</div>
                                 </div>
                             </label>
                             <label class="cursor-pointer">
                                 <input type="radio" name="rpt_mode" value="SUMMARY_GROUP" class="sr-only peer" onchange="window.handleReportModeChange()">
-                                <div class="p-3 rounded-xl border border-slate-300 bg-white peer-checked:bg-blue-600 peer-checked:text-white peer-checked:border-blue-600 transition text-center shadow-sm flex items-center justify-center">
+                                <div class="p-3 rounded-xl border border-slate-300 bg-white peer-checked:bg-blue-600 peer-checked:text-white peer-checked:border-blue-600 transition text-center shadow-sm flex items-center justify-center h-full">
                                     <div class="text-xs font-bold"><i class="fas fa-sitemap mr-1.5"></i> Group Summary Report</div>
                                 </div>
                             </label>
                             <label class="cursor-pointer">
                                 <input type="radio" name="rpt_mode" value="INCOME_EXPENDITURE" class="sr-only peer" onchange="window.handleReportModeChange()">
-                                <div class="p-3 rounded-xl border border-slate-300 bg-white peer-checked:bg-blue-600 peer-checked:text-white peer-checked:border-blue-600 transition text-center shadow-sm flex items-center justify-center">
+                                <div class="p-3 rounded-xl border border-slate-300 bg-white peer-checked:bg-blue-600 peer-checked:text-white peer-checked:border-blue-600 transition text-center shadow-sm flex items-center justify-center h-full">
                                     <div class="text-xs font-bold"><i class="fas fa-scale-balanced mr-1.5"></i> Income & Expenditure</div>
+                                </div>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="rpt_mode" value="MEMBER_LOAN_HISTORY" class="sr-only peer" onchange="window.handleReportModeChange()">
+                                <div class="p-3 rounded-xl border border-slate-300 bg-white peer-checked:bg-blue-600 peer-checked:text-white peer-checked:border-blue-600 transition text-center shadow-sm flex items-center justify-center h-full">
+                                    <div class="text-xs font-bold"><i class="fas fa-file-contract mr-1.5"></i> Member Loan History</div>
                                 </div>
                             </label>
                         </div>
@@ -413,7 +423,8 @@
         import {
             buildLoanReportColumns,
             buildLoanRepaymentMatrixData,
-            buildIncomeExpenditureReport
+            buildIncomeExpenditureReport,
+            buildMemberLoanHistoryReport
         } from "/src/financial-reports.ts";
         import {
             downloadReportPdf,
@@ -455,6 +466,7 @@
         window.currentSummaryData = null;
         window.currentLoanMatrixData = null;
         window.currentIncomeExpenditureData = null;
+        window.currentMemberLoanHistoryData = null;
         window.reportSubTitleRaw = "";
 
         // --- EQUAL COLUMN WIDTHS & UNIFORM AUTO-ADAPTING NUMBER FONT SIZING ---
@@ -648,14 +660,22 @@
         window.handleReportModeChange = function() {
             const mode = window.getSelectedReportMode();
             const isIe = (mode === 'INCOME_EXPENDITURE');
+            const isMlh = (mode === 'MEMBER_LOAN_HISTORY');
             const groupDiv = document.getElementById('div-group-filter');
             const typeDiv = document.getElementById('div-rpt-type');
             const subTypeDiv = document.getElementById('div-rpt-subtype');
             if (groupDiv) {
                 groupDiv.classList.toggle('hidden', mode === 'SUMMARY_BRANCH' || isIe);
             }
-            if (typeDiv) typeDiv.classList.toggle('hidden', isIe);
-            if (subTypeDiv) subTypeDiv.classList.toggle('hidden', isIe);
+            if (typeDiv) typeDiv.classList.toggle('hidden', isIe || isMlh);
+            if (subTypeDiv) subTypeDiv.classList.toggle('hidden', isIe || isMlh);
+            if (isMlh) {
+                const dtEl = document.getElementById('rpt-date-type');
+                if (dtEl && dtEl.value !== 'CUSTOM') {
+                    dtEl.value = 'CUSTOM';
+                    window.handleReportDateType();
+                }
+            }
             window.handleSpecificTypeChange();
         };
 
@@ -819,6 +839,11 @@
             if (mode === 'INCOME_EXPENDITURE') {
                 memDiv.classList.add('hidden');
                 expDiv.classList.add('hidden');
+                return;
+            }
+            if (mode === 'MEMBER_LOAN_HISTORY') {
+                expDiv.classList.add('hidden');
+                memDiv.classList.remove('hidden');
                 return;
             }
 
@@ -1168,7 +1193,7 @@
                 const isExpense = (cat === 'OUT' && (sub === 'Office Expenses' || sub === 'Other'));
                 const selectedExpAcc = document.getElementById('rpt-expense-acc').value;
 
-                if (mode === 'DETAILED' && !isExpense && memType === 'SPECIFIC' && !mNo) {
+                if (((mode === 'DETAILED' && !isExpense) || mode === 'MEMBER_LOAN_HISTORY') && memType === 'SPECIFIC' && !mNo) {
                     Swal.fire('Error', 'Please select a member.', 'error');
                     return;
                 }
@@ -1299,13 +1324,17 @@
                 window.currentSummaryData = null;
                 window.currentLoanMatrixData = null;
                 window.currentIncomeExpenditureData = null;
+                window.currentMemberLoanHistoryData = null;
                 let finalHtml = '';
                 let totalAmount = 0;
 
-                // =========================================================
-                // COMPLETE INCOME & EXPENDITURE STATEMENT (අයවැය ලේඛනය - Photo 4)
-                // =========================================================
-                if (mode === 'INCOME_EXPENDITURE') {
+                const escapeRptHtml = (val) => String(val ?? '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;');
+
+                const resolveIePeriod = () => {
                     let pStart = '';
                     let pEnd = '';
                     let titleYearLabel = '';
@@ -1330,10 +1359,229 @@
                     } else if (dateType === 'CUSTOM') {
                         pStart = rF || '';
                         pEnd = rT || '';
-                        titleYearLabel = rF && rT ? `${rF} සිට ${rT}` : (rT ? `${rT} දක්වා` : '');
+                        titleYearLabel = rF && rT ? `${rF} සිට ${rT}` : (rT ? `${rT} දක්වා` : 'සියලුම කාලයන්');
                     } else {
                         titleYearLabel = 'සියලුම කාලයන්';
                     }
+                    return { pStart, pEnd, titleYearLabel };
+                };
+
+                // =========================================================
+                // MEMBER LOAN HISTORY REPORT (ණයක් දෙන්න කලින් ණය ඉතිහාසය)
+                // =========================================================
+                if (mode === 'MEMBER_LOAN_HISTORY') {
+                    const { pStart, pEnd, titleYearLabel } = resolveIePeriod();
+                    const branchLabel = branch === 'ALL'
+                        ? (window.appState.currentUser?.currentSessionBranchId === 'ALL'
+                            ? 'All Branches'
+                            : window.getBranchName(window.appState.currentUser.currentSessionBranchId))
+                        : window.getBranchName(branch);
+
+                    const mlhData = buildMemberLoanHistoryReport({
+                        transactions: window.appState.transactions,
+                        members: window.appState.members,
+                        sessionBranchId: window.appState.currentUser?.currentSessionBranchId || 'ALL',
+                        selectedBranchId: branch,
+                        selectedGroupId: grp,
+                        memberFilterMode: memType,
+                        specificMemberNo: mNo,
+                        periodStart: pStart,
+                        periodEnd: pEnd,
+                        resolveBranchId: window.getBranchId,
+                        resolveGroupId: window.getGroupId,
+                        resolveBranchName: window.getBranchName,
+                        resolveGroupName: window.getGroupName
+                    });
+
+                    window.currentMemberLoanHistoryData = {
+                        ...mlhData,
+                        branchLabel,
+                        titleYearLabel,
+                        periodStart: pStart,
+                        periodEnd: pEnd
+                    };
+
+                    document.getElementById('pdf-orientation').value = 'landscape';
+                    window.updatePrintOrientation();
+
+                    const fmtM = (v) => Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+                    if (mlhData.members.length === 0) {
+                        finalHtml = `<div class="text-center py-8 text-slate-500 font-medium">No matching member loan history records found.</div>`;
+                    } else {
+                        // 1. Top Member Summary Matrix Table
+                        const summaryRowsHtml = mlhData.members.map((m, idx) => `
+                            <tr class="${m.outstandingBalance > 0 ? 'bg-amber-50/40' : ''}">
+                                <td class="text-center font-bold text-slate-500">${idx + 1}</td>
+                                <td class="text-left font-bold text-blue-900">${escapeRptHtml(m.mNo)}</td>
+                                <td class="text-left font-semibold text-slate-800">${escapeRptHtml(m.name)}</td>
+                                <td class="text-left text-slate-600">${escapeRptHtml(m.groupName)}</td>
+                                <td class="text-center font-semibold">${m.loanCount}${m.activeLoanCount > 0 ? ` <span class="text-[9px] text-amber-700 font-bold">(${m.activeLoanCount} Active)</span>` : ''}</td>
+                                <td class="num-cell font-semibold text-orange-700">${fmtM(m.totalLoansIssued)}</td>
+                                <td class="num-cell font-semibold text-emerald-700">${fmtM(m.totalPrincipalRepaid)}</td>
+                                <td class="num-cell font-semibold text-blue-700">${fmtM(m.totalInterestCollected)}</td>
+                                <td class="num-cell font-semibold text-rose-700">${fmtM(m.totalPenaltyAndFines)}</td>
+                                <td class="num-cell font-bold ${m.outstandingBalance > 0 ? 'text-red-700 bg-red-50/60' : 'text-emerald-700'}">${fmtM(m.outstandingBalance)}</td>
+                            </tr>
+                        `).join('');
+
+                        finalHtml += `
+                            <div class="mb-6">
+                                <div class="text-center font-bold text-slate-900 text-sm mb-2">සාමාජික ණය ඉතිහාස සාරාංශය (Member Loan History Summary) — ${escapeRptHtml(branchLabel)} (${escapeRptHtml(titleYearLabel)})</div>
+                                <table class="matrix-table" style="margin-bottom:0;">
+                                    <colgroup>
+                                        <col style="width:4%">
+                                        <col style="width:8%">
+                                        <col style="width:17%">
+                                        <col style="width:11%">
+                                        <col style="width:8%">
+                                        <col style="width:10.5%">
+                                        <col style="width:10.5%">
+                                        <col style="width:10.5%">
+                                        <col style="width:10%">
+                                        <col style="width:10.5%">
+                                    </colgroup>
+                                    <thead>
+                                        <tr>
+                                            <th class="text-center">#</th>
+                                            <th class="text-left">අංකය</th>
+                                            <th class="text-left">සාමාජික නම</th>
+                                            <th class="text-left">කණ්ඩායම</th>
+                                            <th class="text-center">ණය ගණන</th>
+                                            <th class="text-right">මුළු ණය ගැනීම්</th>
+                                            <th class="text-right">ගෙවූ ප්‍රාග්ධනය</th>
+                                            <th class="text-right">අයකළ පොලිය</th>
+                                            <th class="text-right">දඩ ගෙවීම්</th>
+                                            <th class="text-right">ඉතිරි ශේෂය</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        ${summaryRowsHtml}
+                                        <tr class="col-total bg-slate-100">
+                                            <td colspan="4" class="text-left font-bold text-xs px-3 py-2 text-black">මුළු එකතුව (${mlhData.members.length} Members)</td>
+                                            <td class="text-center font-bold text-xs">${mlhData.totalLoanCount}</td>
+                                            <td class="num-cell font-bold text-orange-800">${fmtM(mlhData.grandLoansIssued)}</td>
+                                            <td class="num-cell font-bold text-emerald-800">${fmtM(mlhData.grandPrincipalRepaid)}</td>
+                                            <td class="num-cell font-bold text-blue-800">${fmtM(mlhData.grandInterestCollected)}</td>
+                                            <td class="num-cell font-bold text-rose-800">${fmtM(mlhData.grandPenaltyAndFines)}</td>
+                                            <td class="num-cell font-black text-red-800">${fmtM(mlhData.grandOutstandingBalance)}</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        `;
+
+                        // 2. Detailed Member-by-Member Chronological Credit & Repayment Ledgers
+                        const detailedMembers = memType === 'SPECIFIC'
+                            ? mlhData.members
+                            : mlhData.members.filter(m => m.timelineRows.length > 0);
+
+                        detailedMembers.forEach(mem => {
+                            const statusBadge = mem.outstandingBalance > 0.009
+                                ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300">Active Loan Balance: Rs. ${fmtM(mem.outstandingBalance)}</span>`
+                                : (mem.loanCount > 0
+                                    ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-300">All Loans Settled</span>`
+                                    : `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-300">No Prior Loans</span>`);
+
+                            const ledgerRowsHtml = mem.timelineRows.length === 0
+                                ? `<tr><td colspan="10" class="text-center py-4 text-slate-400">මෙම සාමාජිකයා සඳහා පෙර ණය හෝ දඩ ගනුදෙනු වාර්තා නොමැත.</td></tr>`
+                                : mem.timelineRows.map(row => {
+                                    const typeCls = row.kind === 'LOAN_ISSUE'
+                                        ? 'text-orange-700 font-bold'
+                                        : (row.kind === 'FINE' ? 'text-rose-700 font-semibold' : 'text-emerald-700 font-semibold');
+                                    return `
+                                        <tr>
+                                            <td class="text-center whitespace-nowrap">${escapeRptHtml(row.date)}</td>
+                                            <td class="text-center font-semibold">${escapeRptHtml(row.receiptNo)}</td>
+                                            <td class="text-left ${typeCls}">${escapeRptHtml(row.typeLabel)}</td>
+                                            <td class="num-cell text-orange-700 font-semibold">${row.loanIssued > 0 ? fmtM(row.loanIssued) : '-'}</td>
+                                            <td class="num-cell text-emerald-700 font-semibold">${row.principalPaid > 0 ? fmtM(row.principalPaid) : '-'}</td>
+                                            <td class="num-cell text-blue-700 font-semibold">${row.interestPaid > 0 ? fmtM(row.interestPaid) : '-'}</td>
+                                            <td class="num-cell text-rose-700 font-semibold">${row.penaltyPaid > 0 ? fmtM(row.penaltyPaid) : '-'}</td>
+                                            <td class="num-cell font-bold text-slate-800">${row.totalPaid > 0 ? fmtM(row.totalPaid) : '-'}</td>
+                                            <td class="num-cell font-bold ${row.runningLoanBalance > 0 ? 'text-indigo-800' : 'text-slate-500'}">${fmtM(row.runningLoanBalance)}</td>
+                                            <td class="text-left text-[10px] text-slate-600">${escapeRptHtml(row.details || '-')}</td>
+                                        </tr>
+                                    `;
+                                }).join('');
+
+                            finalHtml += `
+                                <div class="mb-6 border border-slate-300 rounded-lg p-3 bg-white" style="page-break-inside: avoid; break-inside: avoid;">
+                                    <div class="flex flex-wrap justify-between items-center gap-2 pb-2 mb-2 border-b border-slate-200">
+                                        <div class="text-xs sm:text-sm font-bold text-slate-900">
+                                            ${escapeRptHtml(mem.mNo)} - ${escapeRptHtml(mem.name)}
+                                            <span class="text-slate-500 font-medium text-xs ml-2">(${escapeRptHtml(mem.branchName)} | ${escapeRptHtml(mem.groupName)})</span>
+                                        </div>
+                                        <div>${statusBadge}</div>
+                                    </div>
+                                    <table class="matrix-table" style="margin-bottom:0;">
+                                        <colgroup>
+                                            <col style="width:8.5%">
+                                            <col style="width:8.5%">
+                                            <col style="width:14%">
+                                            <col style="width:9.5%">
+                                            <col style="width:9.5%">
+                                            <col style="width:9.5%">
+                                            <col style="width:9%">
+                                            <col style="width:9.5%">
+                                            <col style="width:9.5%">
+                                            <col style="width:12.5%">
+                                        </colgroup>
+                                        <thead>
+                                            <tr>
+                                                <th class="text-center">දිනය</th>
+                                                <th class="text-center">වවුචර් / රිසිට්</th>
+                                                <th class="text-left">ගනුදෙනු වර්ගය</th>
+                                                <th class="text-right">ණය ගැනීම</th>
+                                                <th class="text-right">ණය ගෙවීම (Prin)</th>
+                                                <th class="text-right">පොලිය</th>
+                                                <th class="text-right">දඩ ගෙවීම්</th>
+                                                <th class="text-right">මුළු ගෙවීම</th>
+                                                <th class="text-right">ඉතිරි ශේෂය</th>
+                                                <th class="text-left">විස්තරය</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            ${ledgerRowsHtml}
+                                            <tr class="col-total bg-slate-100">
+                                                <td colspan="3" class="text-left font-bold text-xs px-2 py-1.5 text-black">සාමාජික එකතුව (${mem.loanCount} Loans)</td>
+                                                <td class="num-cell font-bold text-orange-800">${fmtM(mem.totalLoansIssued)}</td>
+                                                <td class="num-cell font-bold text-emerald-800">${fmtM(mem.totalPrincipalRepaid)}</td>
+                                                <td class="num-cell font-bold text-blue-800">${fmtM(mem.totalInterestCollected)}</td>
+                                                <td class="num-cell font-bold text-rose-800">${fmtM(mem.totalPenaltyAndFines)}</td>
+                                                <td class="num-cell font-bold text-slate-900">${fmtM(mem.totalPrincipalRepaid + mem.totalInterestCollected + mem.totalPenaltyAndFines)}</td>
+                                                <td class="num-cell font-black text-red-800">${fmtM(mem.outstandingBalance)}</td>
+                                                <td></td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            `;
+                        });
+                    }
+
+                    const viewArea = document.getElementById('report-view-area');
+                    const containerEl = document.getElementById('table-custom-report');
+                    containerEl.innerHTML = finalHtml;
+                    const totalLabelEl = document.getElementById('rpt-total-label');
+                    if (totalLabelEl) totalLabelEl.innerText = 'Outstanding Loan Balance (ඉතිරි ණය ශේෂය):';
+                    document.getElementById('rpt-total-amount').innerText = `Rs. ${fmtM(mlhData.grandOutstandingBalance)}`;
+                    viewArea.classList.remove('hidden');
+                    viewArea.classList.add('flex');
+                    window.scrollToReportPreview();
+                    document.getElementById('rpt-summary-text').innerText = `Member Loan History | Members: ${mlhData.members.length} | Loans Issued: Rs. ${fmtM(mlhData.grandLoansIssued)} | Principal Repaid: Rs. ${fmtM(mlhData.grandPrincipalRepaid)} | Interest: Rs. ${fmtM(mlhData.grandInterestCollected)} | Penalties/Fines: Rs. ${fmtM(mlhData.grandPenaltyAndFines)}`;
+                    window.cachedReportPdf = null;
+                    preloadPdfEngines();
+                    requestAnimationFrame(() => window.fitTableNumbers(containerEl));
+                    Swal.close();
+                    return;
+                }
+
+                // =========================================================
+                // COMPLETE INCOME & EXPENDITURE STATEMENT (අයවැය ලේඛනය - Photo 4)
+                // =========================================================
+                if (mode === 'INCOME_EXPENDITURE') {
+                    const { pStart, pEnd, titleYearLabel } = resolveIePeriod();
 
                     const branchLabel = branch === 'ALL'
                         ? (window.appState.currentUser?.currentSessionBranchId === 'ALL'
@@ -1344,6 +1592,7 @@
                     const ieData = buildIncomeExpenditureReport({
                         transactions: window.appState.transactions,
                         members: window.appState.members,
+                        branches: window.appState.branches,
                         selectedBranchId: branch,
                         sessionBranchId: window.appState.currentUser?.currentSessionBranchId || 'ALL',
                         branchLabel,
@@ -1358,15 +1607,20 @@
                     window.updatePrintOrientation();
 
                     const fmtIe = (v) => Number(v || 0).toFixed(2);
-                    const otherInRow = ieData.otherIn > 0
-                        ? `<tr><td>වෙනත් ලැබීම්</td><td class="num-cell">${fmtIe(ieData.otherIn)}</td><td></td><td></td></tr>`
-                        : '';
+                    const officeAccRowsHtml = ieData.officeExpenseBreakdown.map(acc => `
+                        <tr>
+                            <td class="sub-item-cell">${escapeRptHtml(acc.label)}</td>
+                            <td class="num-cell">${fmtIe(acc.amount)}</td>
+                            <td></td>
+                            <td></td>
+                        </tr>
+                    `).join('');
 
                     finalHtml = `
                         <div class="max-w-3xl mx-auto py-2">
                             <div class="ie-screen-heading text-center mb-3">
-                                <div class="text-base sm:text-lg font-bold text-gray-900">අයවැය ලේඛනය ${ieData.titleYearLabel}</div>
-                                <div class="text-xs font-semibold text-slate-600 mt-0.5">Branch: ${ieData.branchLabel}${ieData.periodStart && ieData.periodEnd ? ` | ${ieData.periodStart} - ${ieData.periodEnd}` : ''}</div>
+                                <div class="text-base sm:text-lg font-bold text-gray-900">අයවැය ලේඛනය ${escapeRptHtml(ieData.titleYearLabel)}</div>
+                                <div class="text-xs font-semibold text-slate-600 mt-0.5">Branch: ${escapeRptHtml(ieData.branchLabel)}${ieData.periodStart && ieData.periodEnd ? ` | ${ieData.periodStart} - ${ieData.periodEnd}` : ''}</div>
                             </div>
                             <table class="budget-ledger-table">
                                 <colgroup>
@@ -1377,7 +1631,7 @@
                                 </colgroup>
                                 <tbody>
                                     <tr>
-                                        <td>පසුගිය වර්ශයට වත්කම</td>
+                                        <td class="line-bottom">ඉදිරියට ගෙනා ශේෂය</td>
                                         <td></td>
                                         <td></td>
                                         <td class="num-cell">${fmtIe(ieData.prevYearAsset)}</td>
@@ -1400,14 +1654,43 @@
                                         <td></td>
                                         <td></td>
                                     </tr>
-                                    ${otherInRow}
                                     <tr>
-                                        <td class="font-semibold">ලැබීම් එකතුව</td>
+                                        <td>වෙනත් ලැබීම්</td>
+                                        <td class="num-cell">${fmtIe(ieData.otherIn)}</td>
+                                        <td></td>
+                                        <td></td>
+                                    </tr>
+                                    <tr>
+                                        <td>ඇතුලත් වීමේ මුදල් ලැබීම්</td>
+                                        <td class="num-cell">${fmtIe(ieData.entranceFees)}</td>
+                                        <td></td>
+                                        <td></td>
+                                    </tr>
+                                    <tr>
+                                        <td class="font-semibold line-top double-bottom">ලැබීම් එකතුව</td>
                                         <td class="num-cell subtotal-cell">${fmtIe(ieData.totalReceipts)}</td>
                                         <td></td>
                                         <td class="num-cell font-semibold">${fmtIe(ieData.totalReceipts)}</td>
                                     </tr>
-                                    <tr class="spacer-row"><td></td><td></td><td></td><td></td></tr>
+                                    <tr>
+                                        <td class="font-semibold">කාර්යාල වියදම්</td>
+                                        <td></td>
+                                        <td></td>
+                                        <td></td>
+                                    </tr>
+                                    ${officeAccRowsHtml}
+                                    <tr>
+                                        <td class="line-top">කාර්යාල වියදම් එකතුව</td>
+                                        <td class="num-cell line-top">${fmtIe(ieData.officeExpensesTotal)}</td>
+                                        <td></td>
+                                        <td></td>
+                                    </tr>
+                                    <tr>
+                                        <td>වෙනත් ගෙවීම්</td>
+                                        <td class="num-cell">${fmtIe(ieData.otherPayments)}</td>
+                                        <td></td>
+                                        <td></td>
+                                    </tr>
                                     <tr>
                                         <td>සුභසාධක ගෙවීම්</td>
                                         <td class="num-cell">${fmtIe(ieData.welfarePayments)}</td>
@@ -1415,64 +1698,50 @@
                                         <td></td>
                                     </tr>
                                     <tr>
-                                        <td>කාර්යාල වියදම්</td>
-                                        <td class="num-cell">${fmtIe(ieData.officeExpenses)}</td>
-                                        <td></td>
-                                        <td></td>
-                                    </tr>
-                                    <tr>
-                                        <td>වැටුප් ගෙවීම්</td>
-                                        <td class="num-cell">${fmtIe(ieData.salaryPayments)}</td>
-                                        <td></td>
-                                        <td></td>
-                                    </tr>
-                                    <tr>
-                                        <td class="font-semibold">ගෙවීම් එකතුව</td>
+                                        <td class="font-semibold line-top double-bottom">ගෙවීම් එකතුව</td>
                                         <td class="num-cell subtotal-cell">${fmtIe(ieData.totalPayments)}</td>
                                         <td class="num-cell font-semibold">${fmtIe(ieData.totalPayments)}</td>
                                         <td></td>
                                     </tr>
-                                    <tr class="spacer-row"><td></td><td></td><td></td><td></td></tr>
                                     <tr>
-                                        <td>පසුගිය වසරේ ලැබීමට තිබූ ණය</td>
-                                        <td class="num-cell">${fmtIe(ieData.prevLoansReceivable)}</td>
+                                        <td class="section-gap-top">පසුගිය වසරේ ලැබීමට තිබූ ණය</td>
+                                        <td class="num-cell section-gap-top">${fmtIe(ieData.prevLoansReceivable)}</td>
                                         <td></td>
                                         <td></td>
                                     </tr>
                                     <tr>
-                                        <td>${ieData.titleYearLabel} ණයට දුන් මුදල්</td>
+                                        <td>${escapeRptHtml(ieData.titleYearLabel)} ණයට දුන් මුදල්</td>
                                         <td class="num-cell">${fmtIe(ieData.fyLoansIssued)}</td>
                                         <td></td>
                                         <td></td>
                                     </tr>
                                     <tr>
-                                        <td></td>
-                                        <td class="num-cell">${fmtIe(ieData.loansSubtotal)}</td>
+                                        <td class="line-top">එකතුව</td>
+                                        <td class="num-cell line-top">${fmtIe(ieData.loansSubtotal)}</td>
                                         <td></td>
                                         <td></td>
                                     </tr>
                                     <tr>
-                                        <td>${ieData.titleYearLabel} ණය ලැබීම්</td>
+                                        <td>${escapeRptHtml(ieData.titleYearLabel)} ණය ලැබීම්</td>
                                         <td class="num-cell">${fmtIe(ieData.fyLoanPrincipalRepaid)}</td>
                                         <td></td>
                                         <td></td>
                                     </tr>
                                     <tr>
-                                        <td>ලැබීමට ඇති ණය</td>
-                                        <td class="num-cell">${fmtIe(ieData.closingLoansReceivable)}</td>
-                                        <td></td>
-                                        <td></td>
-                                    </tr>
-                                    <tr>
-                                        <td></td>
+                                        <td class="font-semibold line-top double-bottom">ලැබීමට ඇති ණය එකතුව</td>
                                         <td class="num-cell subtotal-cell">${fmtIe(ieData.closingLoansReceivable)}</td>
-                                        <td class="num-cell font-semibold">${fmtIe(ieData.closingNetAsset)}</td>
+                                        <td class="num-cell font-semibold">${fmtIe(ieData.closingLoansReceivable)}</td>
                                         <td></td>
                                     </tr>
-                                    <tr class="spacer-row"><td></td><td></td><td></td><td></td></tr>
                                     <tr>
-                                        <td class="font-bold">මෙම වර්ශයට වත්කම</td>
-                                        <td></td>
+                                        <td class="section-gap-top font-semibold">${escapeRptHtml(ieData.titleYearLabel)} වර්ශයට වත්කම</td>
+                                        <td class="section-gap-top"></td>
+                                        <td class="num-cell section-gap-top font-bold">${fmtIe(ieData.closingCashAsset)}</td>
+                                        <td class="section-gap-top"></td>
+                                    </tr>
+                                    <tr>
+                                        <td class="grand-cell">එකතුව</td>
+                                        <td class="grand-cell"></td>
                                         <td class="num-cell grand-cell">${fmtIe(ieData.grandAssetTotal)}</td>
                                         <td class="num-cell grand-cell">${fmtIe(ieData.grandAssetTotal)}</td>
                                     </tr>
@@ -1485,12 +1754,12 @@
                     const containerEl = document.getElementById('table-custom-report');
                     containerEl.innerHTML = finalHtml;
                     const totalLabelEl = document.getElementById('rpt-total-label');
-                    if (totalLabelEl) totalLabelEl.innerText = 'Closing Net Asset (මෙම වර්ශයට වත්කම):';
-                    document.getElementById('rpt-total-amount').innerText = `Rs. ${ieData.closingNetAsset.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+                    if (totalLabelEl) totalLabelEl.innerText = `${ieData.titleYearLabel} වර්ශයට වත්කම:`;
+                    document.getElementById('rpt-total-amount').innerText = `Rs. ${ieData.closingCashAsset.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
                     viewArea.classList.remove('hidden');
                     viewArea.classList.add('flex');
                     window.scrollToReportPreview();
-                    document.getElementById('rpt-summary-text').innerText = `අයවැය ලේඛනය ${ieData.titleYearLabel} | Branch: ${ieData.branchLabel} | Closing Net Asset: Rs. ${fmtIe(ieData.closingNetAsset)}`;
+                    document.getElementById('rpt-summary-text').innerText = `අයවැය ලේඛනය ${ieData.titleYearLabel} | Branch: ${ieData.branchLabel} | වර්ශයට වත්කම: Rs. ${fmtIe(ieData.closingCashAsset)} | මුළු ශුද්ධ වත්කම: Rs. ${fmtIe(ieData.closingNetAsset)}`;
                     window.cachedReportPdf = null;
                     preloadPdfEngines();
                     requestAnimationFrame(() => window.fitTableNumbers(containerEl));
@@ -2171,6 +2440,9 @@
                 const ie = window.currentIncomeExpenditureData;
                 const periodRange = (ie.periodStart && ie.periodEnd) ? ` | ${ie.periodStart} - ${ie.periodEnd}` : '';
                 fullSubTitle = `අයවැය ලේඛනය ${ie.titleYearLabel} (${ie.branchLabel}${periodRange})`.trim();
+            } else if (mode === 'MEMBER_LOAN_HISTORY' && window.currentMemberLoanHistoryData) {
+                const mlh = window.currentMemberLoanHistoryData;
+                fullSubTitle = `සාමාජික ණය ඉතිහාස වාර්තාව - ${mlh.branchLabel} (${mlh.titleYearLabel})`.trim();
             } else {
                 let sinhalaSubTitle = "";
                 if (sub !== 'ALL') {
@@ -2208,6 +2480,7 @@
 
         window.hasRenderableReportData = function() {
             if (window.currentIncomeExpenditureData) return true;
+            if (window.currentMemberLoanHistoryData && window.currentMemberLoanHistoryData.members && window.currentMemberLoanHistoryData.members.length > 0) return true;
             if (window.currentLoanMatrixData && window.currentLoanMatrixData.groups && window.currentLoanMatrixData.groups.length > 0) return true;
             if (window.currentReportData && window.currentReportData.length > 0) return true;
             if (window.currentMatrixData && window.currentMatrixData.matrix && Object.keys(window.currentMatrixData.matrix).length > 0) return true;
@@ -2443,26 +2716,42 @@
                 const ie = window.currentIncomeExpenditureData;
                 csvContent += `"අයවැය ලේඛනය ${ie.titleYearLabel} - ${ie.branchLabel}"\n`;
                 csvContent += `"විස්තරය","Col 1","Col 2","Col 3"\n`;
-                csvContent += `"පසුගිය වර්ශයට වත්කම","","","${ie.prevYearAsset.toFixed(2)}"\n`;
+                csvContent += `"ඉදිරියට ගෙනා ශේෂය","","","${ie.prevYearAsset.toFixed(2)}"\n`;
                 csvContent += `"සාමාජික මුදල් ලැබීම්","${ie.memberFees.toFixed(2)}","",""\n`;
                 csvContent += `"පොලිය ලැබීම්","${ie.interestIncome.toFixed(2)}","",""\n`;
                 csvContent += `"දඩ මුදල් ලැබීම්","${ie.finesIncome.toFixed(2)}","",""\n`;
-                if (ie.otherIn > 0) csvContent += `"වෙනත් ලැබීම්","${ie.otherIn.toFixed(2)}","",""\n`;
+                csvContent += `"වෙනත් ලැබීම්","${ie.otherIn.toFixed(2)}","",""\n`;
+                csvContent += `"ඇතුලත් වීමේ මුදල් ලැබීම්","${ie.entranceFees.toFixed(2)}","",""\n`;
                 csvContent += `"ලැබීම් එකතුව","${ie.totalReceipts.toFixed(2)}","","${ie.totalReceipts.toFixed(2)}"\n`;
-                csvContent += `,,,\n`;
+                csvContent += `"කාර්යාල වියදම්","","",""\n`;
+                ie.officeExpenseBreakdown.forEach(acc => {
+                    csvContent += `"  ${acc.label.replace(/"/g, '""')}","${acc.amount.toFixed(2)}","",""\n`;
+                });
+                csvContent += `"කාර්යාල වියදම් එකතුව","${ie.officeExpensesTotal.toFixed(2)}","",""\n`;
+                csvContent += `"වෙනත් ගෙවීම්","${ie.otherPayments.toFixed(2)}","",""\n`;
                 csvContent += `"සුභසාධක ගෙවීම්","${ie.welfarePayments.toFixed(2)}","",""\n`;
-                csvContent += `"කාර්යාල වියදම්","${ie.officeExpenses.toFixed(2)}","",""\n`;
-                csvContent += `"වැටුප් ගෙවීම්","${ie.salaryPayments.toFixed(2)}","",""\n`;
                 csvContent += `"ගෙවීම් එකතුව","${ie.totalPayments.toFixed(2)}","${ie.totalPayments.toFixed(2)}",""\n`;
-                csvContent += `,,,\n`;
                 csvContent += `"පසුගිය වසරේ ලැබීමට තිබූ ණය","${ie.prevLoansReceivable.toFixed(2)}","",""\n`;
                 csvContent += `"${ie.titleYearLabel} ණයට දුන් මුදල්","${ie.fyLoansIssued.toFixed(2)}","",""\n`;
-                csvContent += `"","${ie.loansSubtotal.toFixed(2)}","",""\n`;
+                csvContent += `"එකතුව","${ie.loansSubtotal.toFixed(2)}","",""\n`;
                 csvContent += `"${ie.titleYearLabel} ණය ලැබීම්","${ie.fyLoanPrincipalRepaid.toFixed(2)}","",""\n`;
-                csvContent += `"ලැබීමට ඇති ණය","${ie.closingLoansReceivable.toFixed(2)}","",""\n`;
-                csvContent += `"","${ie.closingLoansReceivable.toFixed(2)}","${ie.closingNetAsset.toFixed(2)}",""\n`;
-                csvContent += `,,,\n`;
-                csvContent += `"මෙම වර්ශයට වත්කම","","${ie.grandAssetTotal.toFixed(2)}","${ie.grandAssetTotal.toFixed(2)}"\n`;
+                csvContent += `"ලැබීමට ඇති ණය එකතුව","${ie.closingLoansReceivable.toFixed(2)}","${ie.closingLoansReceivable.toFixed(2)}",""\n`;
+                csvContent += `"${ie.titleYearLabel} වර්ශයට වත්කම","","${ie.closingCashAsset.toFixed(2)}",""\n`;
+                csvContent += `"එකතුව","","${ie.grandAssetTotal.toFixed(2)}","${ie.grandAssetTotal.toFixed(2)}"\n`;
+            } else if (window.currentMemberLoanHistoryData) {
+                const mlh = window.currentMemberLoanHistoryData;
+                csvContent += `"සාමාජික ණය ඉතිහාස සාරාංශය - ${mlh.branchLabel} (${mlh.titleYearLabel})"\n`;
+                csvContent += `Member No,Name,Group,Loans Count,Total Loans Issued,Principal Repaid,Interest Collected,Penalty & Fines,Outstanding Balance\n`;
+                mlh.members.forEach(m => {
+                    csvContent += `"${m.mNo}","${m.name.replace(/"/g, '""')}","${m.groupName.replace(/"/g, '""')}","${m.loanCount}","${m.totalLoansIssued.toFixed(2)}","${m.totalPrincipalRepaid.toFixed(2)}","${m.totalInterestCollected.toFixed(2)}","${m.totalPenaltyAndFines.toFixed(2)}","${m.outstandingBalance.toFixed(2)}"\n`;
+                });
+                csvContent += `"මුළු එකතුව","","","${mlh.totalLoanCount}","${mlh.grandLoansIssued.toFixed(2)}","${mlh.grandPrincipalRepaid.toFixed(2)}","${mlh.grandInterestCollected.toFixed(2)}","${mlh.grandPenaltyAndFines.toFixed(2)}","${mlh.grandOutstandingBalance.toFixed(2)}"\n\n`;
+                csvContent += `Member No,Name,Date,Receipt/Voucher,Type,Loan Issued,Principal Paid,Interest Paid,Penalty/Fine,Total Paid,Running Loan Balance,Details\n`;
+                mlh.members.forEach(m => {
+                    m.timelineRows.forEach(r => {
+                        csvContent += `"${m.mNo}","${m.name.replace(/"/g, '""')}","${r.date}","${r.receiptNo}","${r.typeLabel}","${r.loanIssued.toFixed(2)}","${r.principalPaid.toFixed(2)}","${r.interestPaid.toFixed(2)}","${r.penaltyPaid.toFixed(2)}","${r.totalPaid.toFixed(2)}","${r.runningLoanBalance.toFixed(2)}","${(r.details || '').replace(/"/g, '""')}"\n`;
+                    });
+                });
             } else if (window.currentLoanMatrixData) {
                 const lData = window.currentLoanMatrixData;
                 const colHeaders = lData.cols.map(c => `${c.yearLabel} ${c.monthLabel}`.trim()).join(',');

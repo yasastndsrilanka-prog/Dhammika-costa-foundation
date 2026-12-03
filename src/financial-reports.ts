@@ -63,6 +63,13 @@ export interface LoanRepaymentMatrixResult {
   unpaidMembers: number;
 }
 
+export interface IncomeExpenseAccountItem {
+  code: string;
+  name: string;
+  label: string;
+  amount: number;
+}
+
 export interface IncomeExpenditureReportData {
   titleYearLabel: string;
   branchLabel: string;
@@ -73,7 +80,11 @@ export interface IncomeExpenditureReportData {
   interestIncome: number;
   finesIncome: number;
   otherIn: number;
+  entranceFees: number;
   totalReceipts: number;
+  officeExpenseBreakdown: IncomeExpenseAccountItem[];
+  officeExpensesTotal: number;
+  otherPayments: number;
   welfarePayments: number;
   officeExpenses: number;
   salaryPayments: number;
@@ -83,8 +94,76 @@ export interface IncomeExpenditureReportData {
   loansSubtotal: number;
   fyLoanPrincipalRepaid: number;
   closingLoansReceivable: number;
+  closingCashAsset: number;
   closingNetAsset: number;
   grandAssetTotal: number;
+}
+
+export interface ReportBranchLike {
+  id?: string | number | null;
+  name?: string | null;
+  status?: string | null;
+  expenseSettings?: Record<string, string> | null;
+}
+
+export interface MemberLoanHistoryTimelineRow {
+  id: string;
+  date: string;
+  receiptNo: string;
+  kind: 'LOAN_ISSUE' | 'LOAN_REPAYMENT' | 'FINE';
+  typeLabel: string;
+  loanIssued: number;
+  principalPaid: number;
+  interestPaid: number;
+  penaltyPaid: number;
+  totalPaid: number;
+  runningLoanBalance: number;
+  details: string;
+}
+
+export interface MemberLoanHistoryRecord {
+  loanId: string;
+  receiptNo: string;
+  issueDate: string;
+  issuedAmount: number;
+  principalRepaid: number;
+  interestCollected: number;
+  penaltyPaid: number;
+  outstandingPrincipal: number;
+  status: 'Settled' | 'Active';
+}
+
+export interface MemberLoanHistoryEntry {
+  mNo: string;
+  name: string;
+  branchId: string;
+  branchName: string;
+  groupId: string;
+  groupName: string;
+  loanCount: number;
+  activeLoanCount: number;
+  totalLoansIssued: number;
+  totalPrincipalRepaid: number;
+  totalInterestCollected: number;
+  totalLoanPenalty: number;
+  totalFinesPaid: number;
+  totalPenaltyAndFines: number;
+  outstandingBalance: number;
+  loans: MemberLoanHistoryRecord[];
+  timelineRows: MemberLoanHistoryTimelineRow[];
+}
+
+export interface MemberLoanHistoryReportResult {
+  members: MemberLoanHistoryEntry[];
+  grandLoansIssued: number;
+  grandPrincipalRepaid: number;
+  grandInterestCollected: number;
+  grandLoanPenalty: number;
+  grandFinesPaid: number;
+  grandPenaltyAndFines: number;
+  grandOutstandingBalance: number;
+  totalLoanCount: number;
+  activeLoanCount: number;
 }
 
 const SINHALA_MONTHS: Record<string, string> = {
@@ -446,20 +525,52 @@ export function buildLoanRepaymentMatrixData(params: {
   };
 }
 
-function isSalaryExpense(tx: ReportTransactionLike): boolean {
-  const cat = String(tx.category || '').trim();
-  if (cat === 'Office Salaries') return true;
-  if (cat === 'Loan Issue' || cat === 'Welfare Fund') return false;
-  const details = String(tx.details || '');
-  return /\b(salary|salaries|staff\s*pay)\b|වැටුප්/i.test(details);
+function extractExpenseAccountInfo(
+  tx: ReportTransactionLike,
+  branchExpenseMap: Map<string, Record<string, string>>
+): { code: string; name: string } {
+  const details = String(tx.details || '').trim();
+  const branchId = String(tx.branchId || '').trim();
+  const branchAccs = branchExpenseMap.get(branchId) || {};
+
+  // 1. Explicit "Account: CODE (Name)" format saved by payment.html
+  const explicitMatch = details.match(/Account:\s*([A-Za-z0-9_-]+)(?:\s*\(([^)]+)\))?/i);
+  if (explicitMatch && explicitMatch[1]) {
+    const code = explicitMatch[1].trim().toUpperCase();
+    const mappedName = branchAccs[code] || (explicitMatch[2] ? explicitMatch[2].trim() : '');
+    return { code, name: mappedName };
+  }
+
+  // 2. Prefix format like "E01 - Stationery & Printing" (used in seed/legacy rows)
+  const prefixMatch = details.match(/^([A-Za-z0-9_-]+)\s*-\s*(.+)$/);
+  if (prefixMatch && prefixMatch[1]) {
+    const code = prefixMatch[1].trim().toUpperCase();
+    if (branchAccs[code]) {
+      return { code, name: branchAccs[code] };
+    }
+  }
+
+  // 3. Match any configured branch expense code or exact account name inside details
+  const codes = Object.keys(branchAccs).sort();
+  for (const code of codes) {
+    const accName = branchAccs[code];
+    const codeRegex = new RegExp(`\\b${code.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i');
+    if (codeRegex.test(details) || (accName && details.toLowerCase().includes(accName.toLowerCase()))) {
+      return { code: code.toUpperCase(), name: accName };
+    }
+  }
+
+  return { code: 'OTHER_OFFICE', name: 'වෙනත් කාර්යාල වියදම්' };
 }
 
 /**
- * Builds Complete Income & Expenditure Statement (`අයවැය ලේඛනය`) matching Photo 4.
+ * Builds Complete Income & Expenditure Statement (`අයවැය ලේඛනය`) matching the updated layout
+ * with per-branch Office Expense Accounts from `branch.expenseSettings`.
  */
 export function buildIncomeExpenditureReport(params: {
   transactions: ReportTransactionLike[];
   members: ReportMemberLike[];
+  branches?: ReportBranchLike[];
   selectedBranchId: string;
   sessionBranchId: string;
   branchLabel: string;
@@ -471,6 +582,7 @@ export function buildIncomeExpenditureReport(params: {
   const {
     transactions,
     members,
+    branches = [],
     selectedBranchId,
     sessionBranchId,
     branchLabel,
@@ -491,6 +603,61 @@ export function buildIncomeExpenditureReport(params: {
     sessionBranchId && sessionBranchId !== 'ALL' ? String(resolveBranchId(sessionBranchId)) : 'ALL';
   const selBranchNorm =
     selectedBranchId && selectedBranchId !== 'ALL' ? String(resolveBranchId(selectedBranchId)) : 'ALL';
+  const effectiveBranchId = selBranchNorm !== 'ALL' ? selBranchNorm : sessBranchNorm;
+
+  const branchExpenseMap = new Map<string, Record<string, string>>();
+  const scopedBranches: ReportBranchLike[] = [];
+  for (const b of branches) {
+    const bId = String(resolveBranchId(b.id));
+    const settings: Record<string, string> = {};
+    if (b.expenseSettings && typeof b.expenseSettings === 'object') {
+      for (const [k, v] of Object.entries(b.expenseSettings)) {
+        settings[String(k).trim().toUpperCase()] = String(v || '').trim();
+      }
+    }
+    branchExpenseMap.set(bId, settings);
+
+    const isActiveBranch = !b.status || String(b.status).trim().toLowerCase() === 'active';
+    if (effectiveBranchId !== 'ALL') {
+      if (bId === effectiveBranchId) scopedBranches.push(b);
+    } else if (isActiveBranch) {
+      scopedBranches.push(b);
+    }
+  }
+
+  // Build ordered office expense account buckets from scoped branches' expenseSettings
+  const officeBuckets = new Map<string, IncomeExpenseAccountItem>();
+  const ensureBucket = (key: string, code: string, name: string, label: string) => {
+    if (!officeBuckets.has(key)) {
+      officeBuckets.set(key, { code, name, label, amount: 0 });
+    }
+    return officeBuckets.get(key)!;
+  };
+
+  // Detect if multiple branches define the same code with different names when viewing ALL branches
+  const codeNamesMap = new Map<string, Set<string>>();
+  for (const b of scopedBranches) {
+    const settings = branchExpenseMap.get(String(resolveBranchId(b.id))) || {};
+    for (const [code, name] of Object.entries(settings)) {
+      if (!codeNamesMap.has(code)) codeNamesMap.set(code, new Set());
+      codeNamesMap.get(code)!.add(name);
+    }
+  }
+
+  for (const b of scopedBranches) {
+    const bId = String(resolveBranchId(b.id));
+    const bName = String(b.name || bId).trim();
+    const settings = branchExpenseMap.get(bId) || {};
+    for (const code of Object.keys(settings).sort()) {
+      const accName = settings[code];
+      const hasNameCollision = effectiveBranchId === 'ALL' && (codeNamesMap.get(code)?.size || 0) > 1;
+      const bucketKey = hasNameCollision ? `${bId}::${code}` : code;
+      const label = hasNameCollision
+        ? `[${bName}] ${code}${accName ? ` - ${accName}` : ''}`
+        : `${code}${accName ? ` - ${accName}` : ''}`;
+      ensureBucket(bucketKey, code, accName, label);
+    }
+  }
 
   const scopedTxs = transactions.filter((t) => {
     if (String(t.status || '').trim().toLowerCase() === 'cancelled') return false;
@@ -510,9 +677,11 @@ export function buildIncomeExpenditureReport(params: {
   let interestIncome = 0;
   let finesIncome = 0;
   let otherIn = 0;
+  let entranceFees = 0;
 
   let welfarePayments = 0;
-  let officeExpenses = 0;
+  let otherPayments = 0;
+  let officeExpensesTotal = 0;
   let salaryPayments = 0;
 
   let fyLoansIssued = 0;
@@ -548,8 +717,10 @@ export function buildIncomeExpenditureReport(params: {
 
     // Within reporting period
     if (t.direction === 'IN') {
-      if (cat === 'Membership Fee' || cat === 'Entrance Fee') {
+      if (cat === 'Membership Fee') {
         memberFees = round2(memberFees + amt);
+      } else if (cat === 'Entrance Fee') {
+        entranceFees = round2(entranceFees + amt);
       } else if (cat === 'Loan Repayment') {
         const parts = extractLoanRepaymentParts(t);
         fyLoanPrincipalRepaid = round2(fyLoanPrincipalRepaid + parts.principal);
@@ -567,23 +738,50 @@ export function buildIncomeExpenditureReport(params: {
         fyLoansIssued = round2(fyLoansIssued + amt);
       } else if (cat === 'Welfare Fund') {
         welfarePayments = round2(welfarePayments + amt);
-      } else if (isSalaryExpense(t)) {
-        salaryPayments = round2(salaryPayments + amt);
+      } else if (cat === 'Other') {
+        otherPayments = round2(otherPayments + amt);
       } else {
-        officeExpenses = round2(officeExpenses + amt);
+        // Office Expenses / Office Salaries -> allocate into branch expense account breakdown
+        const txB = String(resolveBranchId(t.branchId));
+        const info = extractExpenseAccountInfo({ ...t, branchId: txB }, branchExpenseMap);
+        const hasCollision = effectiveBranchId === 'ALL' && (codeNamesMap.get(info.code)?.size || 0) > 1;
+        const candidateKey = hasCollision ? `${txB}::${info.code}` : info.code;
+        let bucket = officeBuckets.get(candidateKey);
+        if (!bucket) {
+          const fallbackLabel =
+            info.code === 'OTHER_OFFICE'
+              ? info.name
+              : info.name
+                ? `${info.code} - ${info.name}`
+                : info.code;
+          bucket = ensureBucket(candidateKey, info.code, info.name, fallbackLabel);
+        }
+        bucket.amount = round2(bucket.amount + amt);
+        officeExpensesTotal = round2(officeExpensesTotal + amt);
       }
     }
   }
 
+  if (officeBuckets.size === 0) {
+    ensureBucket('OTHER_OFFICE', 'GENERAL', 'සාමාන්‍ය කාර්යාල වියදම්', 'සාමාන්‍ය කාර්යාල වියදම්');
+  }
+
+  const officeExpenseBreakdown = Array.from(officeBuckets.values()).sort((a, b) => {
+    if (a.code === 'OTHER_OFFICE' && b.code !== 'OTHER_OFFICE') return 1;
+    if (b.code === 'OTHER_OFFICE' && a.code !== 'OTHER_OFFICE') return -1;
+    return a.label.localeCompare(b.label, undefined, { numeric: true });
+  });
+
   const prevYearAsset = round2(priorRevenueIn - priorRevenueOut);
-  const totalReceipts = round2(memberFees + interestIncome + finesIncome + otherIn);
-  const totalPayments = round2(welfarePayments + officeExpenses + salaryPayments);
+  const totalReceipts = round2(memberFees + interestIncome + finesIncome + otherIn + entranceFees);
+  const totalPayments = round2(officeExpensesTotal + otherPayments + welfarePayments);
 
   const prevLoansReceivable = round2(priorLoansIssued - priorLoansRepaid);
   const loansSubtotal = round2(prevLoansReceivable + fyLoansIssued);
   const closingLoansReceivable = round2(loansSubtotal - fyLoanPrincipalRepaid);
 
   const closingNetAsset = round2(prevYearAsset + totalReceipts - totalPayments);
+  const closingCashAsset = round2(closingNetAsset - closingLoansReceivable);
   const grandAssetTotal = round2(prevYearAsset + totalReceipts);
 
   return {
@@ -596,9 +794,13 @@ export function buildIncomeExpenditureReport(params: {
     interestIncome,
     finesIncome,
     otherIn,
+    entranceFees,
     totalReceipts,
+    officeExpenseBreakdown,
+    officeExpensesTotal,
+    otherPayments,
     welfarePayments,
-    officeExpenses,
+    officeExpenses: officeExpensesTotal,
     salaryPayments,
     totalPayments,
     prevLoansReceivable,
@@ -606,7 +808,308 @@ export function buildIncomeExpenditureReport(params: {
     loansSubtotal,
     fyLoanPrincipalRepaid,
     closingLoansReceivable,
+    closingCashAsset,
     closingNetAsset,
     grandAssetTotal,
+  };
+}
+
+/**
+ * Builds complete Member Loan & Repayment History Report (Pre-Loan Credit History)
+ * summarizing each member's loans issued, principal repaid, interest collected, and penalties/fines paid.
+ */
+export function buildMemberLoanHistoryReport(params: {
+  transactions: ReportTransactionLike[];
+  members: ReportMemberLike[];
+  sessionBranchId: string;
+  selectedBranchId: string;
+  selectedGroupId: string;
+  memberFilterMode: 'ALL' | 'PAID_ONLY' | 'SPECIFIC';
+  specificMemberNo?: string;
+  periodStart?: string;
+  periodEnd?: string;
+  resolveBranchId: (val: unknown) => string;
+  resolveGroupId: (val: unknown) => string;
+  resolveBranchName: (val: unknown) => string;
+  resolveGroupName: (val: unknown) => string;
+}): MemberLoanHistoryReportResult {
+  const {
+    transactions,
+    members,
+    sessionBranchId,
+    selectedBranchId,
+    selectedGroupId,
+    memberFilterMode,
+    specificMemberNo,
+    periodStart = '',
+    periodEnd = '',
+    resolveBranchId,
+    resolveGroupId,
+    resolveBranchName,
+    resolveGroupName,
+  } = params;
+
+  const sessB =
+    sessionBranchId && sessionBranchId !== 'ALL' ? String(resolveBranchId(sessionBranchId)) : 'ALL';
+  const selB =
+    selectedBranchId && selectedBranchId !== 'ALL' ? String(resolveBranchId(selectedBranchId)) : 'ALL';
+  const selG =
+    selectedGroupId && selectedGroupId !== 'ALL' ? String(resolveGroupId(selectedGroupId)) : 'ALL';
+
+  const memberMap = new Map<string, ReportMemberLike>();
+  for (const m of members) {
+    if (m.mNo !== undefined && m.mNo !== null && String(m.mNo).trim() !== '') {
+      memberMap.set(String(m.mNo), m);
+    }
+  }
+
+  const entryMap = new Map<string, MemberLoanHistoryEntry>();
+  const ensureMemberEntry = (
+    mNo: string,
+    fallbackName = '-',
+    fallbackBranch: unknown = '',
+    fallbackGroup: unknown = ''
+  ): MemberLoanHistoryEntry => {
+    let entry = entryMap.get(mNo);
+    if (!entry) {
+      const mObj = memberMap.get(mNo);
+      const bId = String(resolveBranchId(mObj?.branchId ?? fallbackBranch));
+      const gId = String(resolveGroupId(mObj?.groupId ?? fallbackGroup));
+      entry = {
+        mNo,
+        name: String(mObj?.name || fallbackName || '-'),
+        branchId: bId,
+        branchName: resolveBranchName(bId) || '-',
+        groupId: gId,
+        groupName: resolveGroupName(gId) || '-',
+        loanCount: 0,
+        activeLoanCount: 0,
+        totalLoansIssued: 0,
+        totalPrincipalRepaid: 0,
+        totalInterestCollected: 0,
+        totalLoanPenalty: 0,
+        totalFinesPaid: 0,
+        totalPenaltyAndFines: 0,
+        outstandingBalance: 0,
+        loans: [],
+        timelineRows: [],
+      };
+      entryMap.set(mNo, entry);
+    }
+    return entry;
+  };
+
+  if (memberFilterMode === 'SPECIFIC' && specificMemberNo) {
+    const specNo = String(specificMemberNo);
+    const mObj = memberMap.get(specNo);
+    if (mObj) {
+      ensureMemberEntry(specNo, String(mObj.name || '-'), mObj.branchId, mObj.groupId);
+    }
+  } else if (memberFilterMode === 'ALL') {
+    for (const m of members) {
+      if (!m || m.mNo === undefined || m.mNo === null || String(m.mNo).trim() === '') continue;
+      const st = String(m.status || 'Active').trim().toLowerCase();
+      if (st && st !== 'active') continue;
+      const mb = String(resolveBranchId(m.branchId));
+      const mg = String(resolveGroupId(m.groupId));
+      if (sessB !== 'ALL' && mb !== sessB) continue;
+      if (selB !== 'ALL' && mb !== selB) continue;
+      if (selG !== 'ALL' && mg !== selG) continue;
+      ensureMemberEntry(String(m.mNo), String(m.name || '-'), m.branchId, m.groupId);
+    }
+  }
+
+  const relevantTxs = (transactions || [])
+    .filter((t) => {
+      if (String(t.status || '').trim().toLowerCase() === 'cancelled') return false;
+      const cat = String(t.category || '').trim();
+      const isLoanIssue = t.direction === 'OUT' && cat === 'Loan Issue';
+      const isLoanRepayment = t.direction === 'IN' && cat === 'Loan Repayment';
+      const isFine = t.direction === 'IN' && cat === 'Fines';
+      if (!isLoanIssue && !isLoanRepayment && !isFine) return false;
+
+      const mNo = String(t.mNo || '').trim();
+      if (!mNo || mNo === '-') return false;
+
+      if (memberFilterMode === 'SPECIFIC' && specificMemberNo && mNo !== String(specificMemberNo)) {
+        return false;
+      }
+
+      const d = String(t.date || '').trim();
+      if (periodStart && d && d < periodStart) return false;
+      if (periodEnd && d && d > periodEnd) return false;
+
+      const mObj = memberMap.get(mNo);
+      const mb = String(resolveBranchId(mObj?.branchId ?? t.mBranch ?? t.branchId));
+      const mg = String(resolveGroupId(mObj?.groupId ?? t.mGroup ?? '-'));
+      if (sessB !== 'ALL' && mb !== sessB) return false;
+      if (selB !== 'ALL' && mb !== selB) return false;
+      if (selG !== 'ALL' && mg !== selG) return false;
+
+      return true;
+    })
+    .sort((a, b) => {
+      const da = String(a.date || '');
+      const db = String(b.date || '');
+      if (da !== db) return da.localeCompare(db);
+      const order = (tx: ReportTransactionLike) => (tx.category === 'Loan Issue' ? 0 : tx.category === 'Loan Repayment' ? 1 : 2);
+      const oa = order(a);
+      const ob = order(b);
+      if (oa !== ob) return oa - ob;
+      return String(a.id || '').localeCompare(String(b.id || ''));
+    });
+
+  // Group transactions per member
+  const txsByMember = new Map<string, ReportTransactionLike[]>();
+  for (const t of relevantTxs) {
+    const mNo = String(t.mNo || '').trim();
+    ensureMemberEntry(mNo, String(t.mName || '-'), t.mBranch ?? t.branchId, t.mGroup ?? '-');
+    if (!txsByMember.has(mNo)) txsByMember.set(mNo, []);
+    txsByMember.get(mNo)!.push(t);
+  }
+
+  for (const [mNo, mTxs] of txsByMember.entries()) {
+    const entry = entryMap.get(mNo)!;
+    const loanMap = new Map<string, MemberLoanHistoryRecord>();
+    let runningBalance = 0;
+
+    for (const t of mTxs) {
+      const cat = String(t.category || '').trim();
+      const txId = String(t.id || '');
+      const txDate = String(t.date || '');
+      const receiptNo = String(t.receiptNo || '-');
+      const details = String(t.details || '').trim();
+
+      if (cat === 'Loan Issue') {
+        const amt = round2(Number(t.amount) || 0);
+        runningBalance = round2(runningBalance + amt);
+        entry.totalLoansIssued = round2(entry.totalLoansIssued + amt);
+        const rec: MemberLoanHistoryRecord = {
+          loanId: txId,
+          receiptNo,
+          issueDate: txDate,
+          issuedAmount: amt,
+          principalRepaid: 0,
+          interestCollected: 0,
+          penaltyPaid: 0,
+          outstandingPrincipal: amt,
+          status: amt > 0 ? 'Active' : 'Settled',
+        };
+        loanMap.set(txId, rec);
+        entry.loans.push(rec);
+        entry.timelineRows.push({
+          id: txId,
+          date: txDate,
+          receiptNo,
+          kind: 'LOAN_ISSUE',
+          typeLabel: 'ණය ගැනීම (Loan Issue)',
+          loanIssued: amt,
+          principalPaid: 0,
+          interestPaid: 0,
+          penaltyPaid: 0,
+          totalPaid: 0,
+          runningLoanBalance: runningBalance,
+          details: details || `Loan ID: ${txId}`,
+        });
+      } else if (cat === 'Loan Repayment') {
+        const parts = extractLoanRepaymentParts(t);
+        const totalPaid = round2(Number(t.amount) || parts.principal + parts.interest + parts.penalty);
+        runningBalance = Math.max(0, round2(runningBalance - parts.principal));
+
+        entry.totalPrincipalRepaid = round2(entry.totalPrincipalRepaid + parts.principal);
+        entry.totalInterestCollected = round2(entry.totalInterestCollected + parts.interest);
+        entry.totalLoanPenalty = round2(entry.totalLoanPenalty + parts.penalty);
+
+        const linkedLoan = t.loanId ? loanMap.get(String(t.loanId)) : undefined;
+        if (linkedLoan) {
+          linkedLoan.principalRepaid = round2(linkedLoan.principalRepaid + parts.principal);
+          linkedLoan.interestCollected = round2(linkedLoan.interestCollected + parts.interest);
+          linkedLoan.penaltyPaid = round2(linkedLoan.penaltyPaid + parts.penalty);
+          linkedLoan.outstandingPrincipal = Math.max(0, round2(linkedLoan.issuedAmount - linkedLoan.principalRepaid));
+          linkedLoan.status = linkedLoan.outstandingPrincipal > 0.009 ? 'Active' : 'Settled';
+        }
+
+        entry.timelineRows.push({
+          id: txId,
+          date: txDate,
+          receiptNo,
+          kind: 'LOAN_REPAYMENT',
+          typeLabel: 'ණය ගෙවීම (Repayment)',
+          loanIssued: 0,
+          principalPaid: parts.principal,
+          interestPaid: parts.interest,
+          penaltyPaid: parts.penalty,
+          totalPaid,
+          runningLoanBalance: runningBalance,
+          details: details || (t.loanId ? `Loan ID: ${t.loanId}` : '-'),
+        });
+      } else if (cat === 'Fines') {
+        const amt = round2(Number(t.amount) || 0);
+        entry.totalFinesPaid = round2(entry.totalFinesPaid + amt);
+        entry.timelineRows.push({
+          id: txId,
+          date: txDate,
+          receiptNo,
+          kind: 'FINE',
+          typeLabel: 'දඩ ගෙවීම (Fine)',
+          loanIssued: 0,
+          principalPaid: 0,
+          interestPaid: 0,
+          penaltyPaid: amt,
+          totalPaid: amt,
+          runningLoanBalance: runningBalance,
+          details: details || 'Fine',
+        });
+      }
+    }
+
+    entry.loanCount = entry.loans.length;
+    entry.activeLoanCount = entry.loans.filter((l) => l.status === 'Active').length;
+    entry.totalPenaltyAndFines = round2(entry.totalLoanPenalty + entry.totalFinesPaid);
+    entry.outstandingBalance = Math.max(0, round2(entry.totalLoansIssued - entry.totalPrincipalRepaid));
+  }
+
+  const resultMembers = Array.from(entryMap.values())
+    .filter((e) => {
+      if (memberFilterMode === 'PAID_ONLY') {
+        return e.timelineRows.length > 0;
+      }
+      return true;
+    })
+    .sort((a, b) => a.mNo.localeCompare(b.mNo, undefined, { numeric: true }));
+
+  let grandLoansIssued = 0;
+  let grandPrincipalRepaid = 0;
+  let grandInterestCollected = 0;
+  let grandLoanPenalty = 0;
+  let grandFinesPaid = 0;
+  let grandPenaltyAndFines = 0;
+  let grandOutstandingBalance = 0;
+  let totalLoanCount = 0;
+  let activeLoanCount = 0;
+
+  for (const m of resultMembers) {
+    grandLoansIssued = round2(grandLoansIssued + m.totalLoansIssued);
+    grandPrincipalRepaid = round2(grandPrincipalRepaid + m.totalPrincipalRepaid);
+    grandInterestCollected = round2(grandInterestCollected + m.totalInterestCollected);
+    grandLoanPenalty = round2(grandLoanPenalty + m.totalLoanPenalty);
+    grandFinesPaid = round2(grandFinesPaid + m.totalFinesPaid);
+    grandPenaltyAndFines = round2(grandPenaltyAndFines + m.totalPenaltyAndFines);
+    grandOutstandingBalance = round2(grandOutstandingBalance + m.outstandingBalance);
+    totalLoanCount += m.loanCount;
+    activeLoanCount += m.activeLoanCount;
+  }
+
+  return {
+    members: resultMembers,
+    grandLoansIssued,
+    grandPrincipalRepaid,
+    grandInterestCollected,
+    grandLoanPenalty,
+    grandFinesPaid,
+    grandPenaltyAndFines,
+    grandOutstandingBalance,
+    totalLoanCount,
+    activeLoanCount,
   };
 }
