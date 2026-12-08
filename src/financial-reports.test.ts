@@ -6,9 +6,12 @@ import {
   buildLoanRepaymentMatrixData,
   buildIncomeExpenditureReport,
   buildMemberLoanHistoryReport,
+  getSpecificTypeTransactionAmount,
+  buildBranchExpenseMap,
+  extractExpenseAccountInfo,
 } from './financial-reports';
 
-test('buildLoanRepaymentMatrixData builds Photo 3 year-grouped columns and 2 rows per member (principal & interest)', () => {
+test('buildLoanRepaymentMatrixData builds 3 rows per member (principal, interest, fines/penalty) and supports withoutGroupSplit', () => {
   const cols = buildLoanReportColumns({
     dateType: 'YEAR',
     fyStartMonth: 6,
@@ -57,6 +60,19 @@ test('buildLoanRepaymentMatrixData builds Photo 3 year-grouped columns and 2 row
       mName: 'R.M. Seelawathi',
       status: 'Active',
     },
+    {
+      id: 'INC3',
+      direction: 'IN',
+      mNo: 'E001',
+      date: '2027-02-15',
+      category: 'Fines',
+      amount: 400,
+      branchId: 'B1',
+      mBranch: 'B1',
+      mGroup: 'G1',
+      mName: 'R.M. Seelawathi',
+      status: 'Active',
+    },
   ];
 
   const matrix = buildLoanRepaymentMatrixData({
@@ -65,6 +81,7 @@ test('buildLoanRepaymentMatrixData builds Photo 3 year-grouped columns and 2 row
     cols,
     fyStartMonth: 6,
     includeAllActiveMembers: true,
+    includeFinesCategory: true,
     sessionBranchId: 'ALL',
     selectedBranchId: 'B1',
     selectedGroupId: 'ALL',
@@ -86,12 +103,37 @@ test('buildLoanRepaymentMatrixData builds Photo 3 year-grouped columns and 2 row
   assert.equal(mem1.interestTotals['2026-07'], 500);
   assert.equal(mem1.principalTotals['2027-02'] || 0, 0);
   assert.equal(mem1.interestTotals['2027-02'], 300);
+  assert.equal(mem1.penaltyTotals['2027-02'], 400);
   assert.equal(mem1.principalRowTotal, 5000);
   assert.equal(mem1.interestRowTotal, 800);
+  assert.equal(mem1.penaltyRowTotal, 400);
   assert.equal(matrix.grandPrincipalTotal, 5000);
   assert.equal(matrix.grandInterestTotal, 800);
-  assert.equal(matrix.grandCombinedTotal, 5800);
+  assert.equal(matrix.grandPenaltyTotal, 400);
+  assert.equal(matrix.grandCombinedTotal, 6200);
   assert.equal(matrix.unpaidMembers, 1);
+
+  // When withoutGroupSplit is true, members from multiple groups merge into one branch-level table
+  const ungroupedMatrix = buildLoanRepaymentMatrixData({
+    transactions: txs,
+    members: [
+      ...members,
+      { mNo: 'E003', name: 'M. Silva', branchId: 'B1', groupId: 'G2', status: 'Active' },
+    ],
+    cols,
+    fyStartMonth: 6,
+    includeAllActiveMembers: true,
+    withoutGroupSplit: true,
+    sessionBranchId: 'ALL',
+    selectedBranchId: 'B1',
+    selectedGroupId: 'G1',
+    resolveBranchId: (v) => String(v || ''),
+    resolveGroupId: (v) => String(v || ''),
+    resolveBranchName: (v) => (v === 'B1' ? 'DCF' : String(v || '')),
+    resolveGroupName: (v) => String(v || ''),
+  });
+  assert.equal(ungroupedMatrix.groups.length, 1);
+  assert.equal(Object.keys(ungroupedMatrix.groups[0].members).length, 3);
 });
 
 test('buildIncomeExpenditureReport produces exact Photo 4 balanced columns with branch office expense accounts', () => {
@@ -167,9 +209,9 @@ test('buildIncomeExpenditureReport produces exact Photo 4 balanced columns with 
   assert.equal(report.closingNetAsset, 7004645.5);
   assert.equal(report.closingCashAsset, 5279797);
   assert.equal(report.grandAssetTotal, 8527405.5);
-  // Column 2 sum = Total Payments + Closing Loans Receivable + Closing Cash Asset === Grand Asset Total (Column 3)
+  // Column 2 sum = Total Payments + Net Asset (grandAssetTotal - totalPayments) === Grand Asset Total (Column 3)
   assert.equal(
-    report.totalPayments + report.closingLoansReceivable + report.closingCashAsset,
+    report.totalPayments + report.closingNetAsset,
     report.grandAssetTotal
   );
 });
@@ -272,4 +314,19 @@ test('buildMemberLoanHistoryReport summarizes member loans, principal repaid, in
   assert.equal(specReport.members[0].totalLoansIssued, 0);
   assert.equal(specReport.members[0].outstandingBalance, 0);
 });
+
+test('getSpecificTypeTransactionAmount extracts Loan Interest and extractExpenseAccountInfo resolves expense accounts', () => {
+  const repTx = { direction: 'IN', category: 'Loan Repayment', amount: 11250, principal: 10000, interest: 1250 };
+  assert.deepEqual(getSpecificTypeTransactionAmount(repTx, 'Loan Interest'), { matched: true, amount: 1250 });
+  assert.deepEqual(getSpecificTypeTransactionAmount({ direction: 'IN', category: 'Loan Repayment', amount: 10000, principal: 10000, interest: 0 }, 'Loan Interest'), { matched: false, amount: 0 });
+  assert.deepEqual(getSpecificTypeTransactionAmount({ direction: 'IN', category: 'Fines', amount: 500 }, 'Loan Repayment'), { matched: true, amount: 500 });
+
+  const bMap = buildBranchExpenseMap(
+    [{ id: 'B1', name: 'DCF', expenseSettings: { EXP001: 'Stationary', EXP002: 'Office Expenses' } }],
+    (v) => String(v || '')
+  );
+  assert.equal(extractExpenseAccountInfo({ branchId: 'B1', details: 'Ink | Account: EXP001 (Stationary)' }, bMap).label, 'EXP001 - Stationary');
+  assert.equal(extractExpenseAccountInfo({ branchId: 'B1', details: 'Staff Salary' }, bMap).code, 'OTHER_OFFICE');
+});
+
 

@@ -173,12 +173,13 @@
                     <form onsubmit="window.addInterestRate(event)" class="flex gap-2">
                         <input type="number" id="add-rate-year" required placeholder="Year (e.g. 2026)" min="2020" max="2050" class="w-1/2 border border-slate-300 rounded-lg p-2 text-sm focus:ring-1 focus:ring-indigo-500 outline-none">
                         <input type="number" id="add-rate-val" required placeholder="Monthly Rate % (e.g. 2.5)" min="0" step="0.01" class="w-1/2 border border-slate-300 rounded-lg p-2 text-sm focus:ring-1 focus:ring-indigo-500 outline-none">
-                        <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-bold shadow-sm transition"><i class="fas fa-plus"></i></button>
+                        <button type="submit" id="btn-save-rate" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-bold shadow-sm transition whitespace-nowrap"><i class="fas fa-plus"></i></button>
+                        <button type="button" id="btn-cancel-rate" onclick="window.cancelEditRate()" class="hidden bg-slate-200 hover:bg-slate-300 text-slate-700 px-3 py-2 rounded-lg text-xs font-bold transition whitespace-nowrap">Cancel</button>
                     </form>
                     <div class="overflow-hidden border border-slate-200 rounded-lg mt-3">
                         <table class="w-full text-sm text-left">
                             <thead class="bg-slate-100 text-xs uppercase text-slate-500 border-b border-slate-200">
-                                <tr><th class="px-3 py-2">Year</th><th class="px-3 py-2">Monthly Interest Rate (%)</th><th class="px-3 py-2 text-center w-16">Action</th></tr>
+                                <tr><th class="px-3 py-2">Year</th><th class="px-3 py-2">Monthly Interest Rate (%)</th><th class="px-3 py-2 text-center w-24">Action</th></tr>
                             </thead>
                             <tbody id="table-rates-body" class="divide-y divide-slate-100"></tbody>
                         </table>
@@ -196,12 +197,15 @@
                             <input type="number" id="add-fee-val" required placeholder="Monthly Fee (Rs.)" min="0" step="0.01" class="w-1/3 border border-slate-300 rounded-lg p-2 text-sm focus:ring-1 focus:ring-emerald-500 outline-none">
                             <input type="number" id="add-welfare-val" required placeholder="Welfare Fund (Rs.)" min="0" step="0.01" class="w-1/3 border border-slate-300 rounded-lg p-2 text-sm focus:ring-1 focus:ring-emerald-500 outline-none">
                         </div>
-                        <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-bold shadow-sm transition mt-1"><i class="fas fa-plus mr-1"></i> Add Fee Settings</button>
+                        <div class="flex gap-2 mt-1">
+                            <button type="submit" id="btn-save-fee" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-bold shadow-sm transition"><i class="fas fa-plus mr-1"></i> Add Fee Settings</button>
+                            <button type="button" id="btn-cancel-fee" onclick="window.cancelEditFee()" class="hidden bg-slate-200 hover:bg-slate-300 text-slate-700 px-4 py-2 rounded-lg text-sm font-bold transition">Cancel</button>
+                        </div>
                     </form>
                     <div class="overflow-hidden border border-slate-200 rounded-lg mt-3">
                         <table class="w-full text-sm text-left">
                             <thead class="bg-slate-100 text-xs uppercase text-slate-500 border-b border-slate-200">
-                                <tr><th class="px-3 py-2">Year</th><th class="px-3 py-2">Mthly Fee (Rs)</th><th class="px-3 py-2">Welfare (Rs)</th><th class="px-3 py-2 text-center w-16">Action</th></tr>
+                                <tr><th class="px-3 py-2">Year</th><th class="px-3 py-2">Mthly Fee (Rs)</th><th class="px-3 py-2">Welfare (Rs)</th><th class="px-3 py-2 text-center w-24">Action</th></tr>
                             </thead>
                             <tbody id="table-fees-body" class="divide-y divide-slate-100"></tbody>
                         </table>
@@ -216,12 +220,13 @@
                     <form onsubmit="window.addExpenseAccount(event)" class="flex gap-2">
                         <input type="text" id="add-exp-code" required placeholder="Code (e.g. EXP-01)" class="w-1/3 border border-slate-300 rounded-lg p-2 text-sm focus:ring-1 focus:ring-orange-500 outline-none uppercase">
                         <input type="text" id="add-exp-name" required placeholder="Expense Name (e.g. Printing)" class="w-2/3 border border-slate-300 rounded-lg p-2 text-sm focus:ring-1 focus:ring-orange-500 outline-none">
-                        <button type="submit" class="bg-orange-600 hover:bg-orange-700 text-white px-4 py-2 rounded-lg text-sm font-bold shadow-sm transition"><i class="fas fa-plus"></i></button>
+                        <button type="submit" id="btn-save-expense" class="bg-orange-600 hover:bg-orange-700 text-white px-4 py-2 rounded-lg text-sm font-bold shadow-sm transition whitespace-nowrap"><i class="fas fa-plus"></i></button>
+                        <button type="button" id="btn-cancel-expense" onclick="window.cancelEditExpense()" class="hidden bg-slate-200 hover:bg-slate-300 text-slate-700 px-3 py-2 rounded-lg text-xs font-bold transition whitespace-nowrap">Cancel</button>
                     </form>
                     <div class="overflow-hidden border border-slate-200 rounded-lg mt-3">
                         <table class="w-full text-sm text-left">
                             <thead class="bg-slate-100 text-xs uppercase text-slate-500 border-b border-slate-200">
-                                <tr><th class="px-3 py-2">Expense Code</th><th class="px-3 py-2">Expense Name</th><th class="px-3 py-2 text-center w-16">Action</th></tr>
+                                <tr><th class="px-3 py-2">Expense Code</th><th class="px-3 py-2">Expense Name</th><th class="px-3 py-2 text-center w-24">Action</th></tr>
                             </thead>
                             <tbody id="table-expenses-body" class="divide-y divide-slate-100"></tbody>
                         </table>
@@ -254,6 +259,9 @@
         window.currentEditRates = {};
         window.currentEditFees = {};
         window.currentEditExpenses = {};
+        window.editingRateOrigYear = null;
+        window.editingFeeOrigYear = null;
+        window.editingExpOrigCode = null;
 
         const session = localStorage.getItem('dcf_session');
         if (!session) { window.location.href = '/'; }
@@ -377,6 +385,9 @@
             document.getElementById('edit-branch-name').value = branch.name; 
             document.getElementById('edit-branch-fy').value = branch.fyStartMonth || 1;
             
+            window.cancelEditRate();
+            window.cancelEditFee();
+            window.cancelEditExpense();
             window.switchSettingsTab('basic');
             window.renderRatesTable();
             window.renderFeesTable();
@@ -421,36 +432,59 @@
             if(years.length === 0) {
                 tbody.innerHTML = '<tr><td colspan="3" class="text-center py-4 text-slate-400 text-xs">No rates added yet.</td></tr>';
             } else {
-                tbody.innerHTML = years.map(y => `
-                    <tr class="hover:bg-slate-50 border-b border-slate-100">
+                tbody.innerHTML = years.map(y => {
+                    const isEditing = String(window.editingRateOrigYear) === String(y);
+                    return `
+                    <tr class="hover:bg-slate-50 border-b border-slate-100 ${isEditing ? 'bg-indigo-50/70' : ''}">
                         <td class="px-3 py-2 font-semibold text-slate-700">${y}</td>
                         <td class="px-3 py-2 font-bold text-indigo-700">${window.currentEditRates[y]}%</td>
-                        <td class="px-3 py-2 text-center"><button onclick="window.removeRate('${y}')" type="button" class="text-red-500 hover:text-red-700 p-1"><i class="fas fa-trash-alt"></i></button></td>
-                    </tr>
-                `).join('');
+                        <td class="px-3 py-2 text-center"><button onclick="window.startEditRate('${y}')" type="button" aria-label="Edit rate ${y}" class="text-blue-600 hover:text-blue-800 hover:bg-blue-50 px-2.5 py-1 rounded-md transition text-xs font-semibold inline-flex items-center gap-1"><i class="fas fa-pen-to-square"></i> Edit</button></td>
+                    </tr>`;
+                }).join('');
             }
+        }
+
+        window.startEditRate = function(year) {
+            window.editingRateOrigYear = String(year);
+            document.getElementById('add-rate-year').value = year;
+            document.getElementById('add-rate-val').value = window.currentEditRates[year] ?? '';
+            const saveBtn = document.getElementById('btn-save-rate');
+            const cancelBtn = document.getElementById('btn-cancel-rate');
+            if (saveBtn) saveBtn.innerHTML = '<i class="fas fa-check mr-1"></i> Update';
+            if (cancelBtn) cancelBtn.classList.remove('hidden');
+            window.renderRatesTable();
+            document.getElementById('add-rate-val').focus();
+        }
+
+        window.cancelEditRate = function() {
+            window.editingRateOrigYear = null;
+            const yEl = document.getElementById('add-rate-year');
+            const vEl = document.getElementById('add-rate-val');
+            if (yEl) yEl.value = '';
+            if (vEl) vEl.value = '';
+            const saveBtn = document.getElementById('btn-save-rate');
+            const cancelBtn = document.getElementById('btn-cancel-rate');
+            if (saveBtn) saveBtn.innerHTML = '<i class="fas fa-plus"></i>';
+            if (cancelBtn) cancelBtn.classList.add('hidden');
+            window.renderRatesTable();
         }
 
         window.addInterestRate = async function(e) {
             e.preventDefault();
-            const year = document.getElementById('add-rate-year').value;
+            const year = String(document.getElementById('add-rate-year').value).trim();
             const rate = parseFloat(document.getElementById('add-rate-val').value).toFixed(2);
+            const wasEditing = window.editingRateOrigYear !== null;
+            if (wasEditing && String(window.editingRateOrigYear) !== year) {
+                delete window.currentEditRates[window.editingRateOrigYear];
+            }
             window.currentEditRates[year] = rate;
             
             const branch = window.appState.branches.find(x => x.id === window.currentEditBranchId);
             branch.interestRates = { ...window.currentEditRates };
             try { await client.execute({sql:"UPDATE branches SET interestRates=? WHERE id=?", args:[JSON.stringify(branch.interestRates), branch.id]}); } catch(err){} 
             
-            e.target.reset();
-            window.renderRatesTable();
-        }
-
-        window.removeRate = async function(year) {
-            delete window.currentEditRates[year];
-            const branch = window.appState.branches.find(x => x.id === window.currentEditBranchId);
-            branch.interestRates = { ...window.currentEditRates };
-            try { await client.execute({sql:"UPDATE branches SET interestRates=? WHERE id=?", args:[JSON.stringify(branch.interestRates), branch.id]}); } catch(err){} 
-            window.renderRatesTable();
+            window.cancelEditRate();
+            Swal.fire({toast:true, position:'top-end', icon:'success', title: wasEditing ? 'Loan Rate Updated' : 'Loan Rate Added', timer:1500, showConfirmButton:false});
         }
 
         // 2. Member Fees & Welfare
@@ -460,38 +494,68 @@
             if(years.length === 0) {
                 tbody.innerHTML = '<tr><td colspan="4" class="text-center py-4 text-slate-400 text-xs">No fees configured yet.</td></tr>';
             } else {
-                tbody.innerHTML = years.map(y => `
-                    <tr class="hover:bg-slate-50 border-b border-slate-100">
+                tbody.innerHTML = years.map(y => {
+                    const isEditing = String(window.editingFeeOrigYear) === String(y);
+                    const mFee = parseFloat(window.currentEditFees[y].monthlyFee || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                    const wFund = parseFloat(window.currentEditFees[y].welfareFund || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                    return `
+                    <tr class="hover:bg-slate-50 border-b border-slate-100 ${isEditing ? 'bg-emerald-50/70' : ''}">
                         <td class="px-3 py-2 font-semibold text-slate-700">${y}</td>
-                        <td class="px-3 py-2 font-bold text-emerald-700">Rs. ${parseFloat(window.currentEditFees[y].monthlyFee).toFixed(2)}</td>
-                        <td class="px-3 py-2 font-bold text-blue-600">Rs. ${parseFloat(window.currentEditFees[y].welfareFund).toFixed(2)}</td>
-                        <td class="px-3 py-2 text-center"><button onclick="window.removeFee('${y}')" type="button" class="text-red-500 hover:text-red-700 p-1"><i class="fas fa-trash-alt"></i></button></td>
-                    </tr>
-                `).join('');
+                        <td class="px-3 py-2 font-bold text-emerald-700">Rs. ${mFee}</td>
+                        <td class="px-3 py-2 font-bold text-blue-600">Rs. ${wFund}</td>
+                        <td class="px-3 py-2 text-center"><button onclick="window.startEditFee('${y}')" type="button" aria-label="Edit fee ${y}" class="text-blue-600 hover:text-blue-800 hover:bg-blue-50 px-2.5 py-1 rounded-md transition text-xs font-semibold inline-flex items-center gap-1"><i class="fas fa-pen-to-square"></i> Edit</button></td>
+                    </tr>`;
+                }).join('');
             }
+        }
+
+        window.startEditFee = function(year) {
+            const item = window.currentEditFees[year];
+            if (!item) return;
+            window.editingFeeOrigYear = String(year);
+            document.getElementById('add-fee-year').value = year;
+            document.getElementById('add-fee-val').value = item.monthlyFee ?? '';
+            document.getElementById('add-welfare-val').value = item.welfareFund ?? '';
+            const saveBtn = document.getElementById('btn-save-fee');
+            const cancelBtn = document.getElementById('btn-cancel-fee');
+            if (saveBtn) saveBtn.innerHTML = '<i class="fas fa-check mr-1"></i> Update Fee Settings';
+            if (cancelBtn) cancelBtn.classList.remove('hidden');
+            window.renderFeesTable();
+            document.getElementById('add-fee-val').focus();
+        }
+
+        window.cancelEditFee = function() {
+            window.editingFeeOrigYear = null;
+            const yEl = document.getElementById('add-fee-year');
+            const fEl = document.getElementById('add-fee-val');
+            const wEl = document.getElementById('add-welfare-val');
+            if (yEl) yEl.value = '';
+            if (fEl) fEl.value = '';
+            if (wEl) wEl.value = '';
+            const saveBtn = document.getElementById('btn-save-fee');
+            const cancelBtn = document.getElementById('btn-cancel-fee');
+            if (saveBtn) saveBtn.innerHTML = '<i class="fas fa-plus mr-1"></i> Add Fee Settings';
+            if (cancelBtn) cancelBtn.classList.add('hidden');
+            window.renderFeesTable();
         }
 
         window.addFeeSetting = async function(e) {
             e.preventDefault();
-            const year = document.getElementById('add-fee-year').value;
+            const year = String(document.getElementById('add-fee-year').value).trim();
             const mFee = document.getElementById('add-fee-val').value;
             const wFund = document.getElementById('add-welfare-val').value;
+            const wasEditing = window.editingFeeOrigYear !== null;
+            if (wasEditing && String(window.editingFeeOrigYear) !== year) {
+                delete window.currentEditFees[window.editingFeeOrigYear];
+            }
             window.currentEditFees[year] = { monthlyFee: mFee, welfareFund: wFund };
             
             const branch = window.appState.branches.find(x => x.id === window.currentEditBranchId);
             branch.feeSettings = { ...window.currentEditFees };
             try { await client.execute({sql:"UPDATE branches SET feeSettings=? WHERE id=?", args:[JSON.stringify(branch.feeSettings), branch.id]}); } catch(err){} 
             
-            e.target.reset();
-            window.renderFeesTable();
-        }
-
-        window.removeFee = async function(year) {
-            delete window.currentEditFees[year];
-            const branch = window.appState.branches.find(x => x.id === window.currentEditBranchId);
-            branch.feeSettings = { ...window.currentEditFees };
-            try { await client.execute({sql:"UPDATE branches SET feeSettings=? WHERE id=?", args:[JSON.stringify(branch.feeSettings), branch.id]}); } catch(err){} 
-            window.renderFeesTable();
+            window.cancelEditFee();
+            Swal.fire({toast:true, position:'top-end', icon:'success', title: wasEditing ? 'Fee Setting Updated' : 'Fee Setting Added', timer:1500, showConfirmButton:false});
         }
 
         // 3. Expense Accounts
@@ -501,14 +565,42 @@
             if(codes.length === 0) {
                 tbody.innerHTML = '<tr><td colspan="3" class="text-center py-4 text-slate-400 text-xs">No expense accounts added yet.</td></tr>';
             } else {
-                tbody.innerHTML = codes.map(code => `
-                    <tr class="hover:bg-slate-50 border-b border-slate-100">
+                tbody.innerHTML = codes.map(code => {
+                    const isEditing = String(window.editingExpOrigCode) === String(code);
+                    const safeCodeAttr = String(code).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+                    return `
+                    <tr class="hover:bg-slate-50 border-b border-slate-100 ${isEditing ? 'bg-orange-50/70' : ''}">
                         <td class="px-3 py-2 font-bold text-orange-700">${code}</td>
                         <td class="px-3 py-2 font-semibold text-slate-700">${window.currentEditExpenses[code]}</td>
-                        <td class="px-3 py-2 text-center"><button onclick="window.removeExpense('${code}')" type="button" class="text-red-500 hover:text-red-700 p-1"><i class="fas fa-trash-alt"></i></button></td>
-                    </tr>
-                `).join('');
+                        <td class="px-3 py-2 text-center"><button onclick="window.startEditExpense('${safeCodeAttr}')" type="button" aria-label="Edit expense ${code}" class="text-blue-600 hover:text-blue-800 hover:bg-blue-50 px-2.5 py-1 rounded-md transition text-xs font-semibold inline-flex items-center gap-1"><i class="fas fa-pen-to-square"></i> Edit</button></td>
+                    </tr>`;
+                }).join('');
             }
+        }
+
+        window.startEditExpense = function(code) {
+            window.editingExpOrigCode = String(code);
+            document.getElementById('add-exp-code').value = code;
+            document.getElementById('add-exp-name').value = window.currentEditExpenses[code] ?? '';
+            const saveBtn = document.getElementById('btn-save-expense');
+            const cancelBtn = document.getElementById('btn-cancel-expense');
+            if (saveBtn) saveBtn.innerHTML = '<i class="fas fa-check mr-1"></i> Update';
+            if (cancelBtn) cancelBtn.classList.remove('hidden');
+            window.renderExpensesTable();
+            document.getElementById('add-exp-name').focus();
+        }
+
+        window.cancelEditExpense = function() {
+            window.editingExpOrigCode = null;
+            const cEl = document.getElementById('add-exp-code');
+            const nEl = document.getElementById('add-exp-name');
+            if (cEl) cEl.value = '';
+            if (nEl) nEl.value = '';
+            const saveBtn = document.getElementById('btn-save-expense');
+            const cancelBtn = document.getElementById('btn-cancel-expense');
+            if (saveBtn) saveBtn.innerHTML = '<i class="fas fa-plus"></i>';
+            if (cancelBtn) cancelBtn.classList.add('hidden');
+            window.renderExpensesTable();
         }
 
         window.addExpenseAccount = async function(e) {
@@ -517,23 +609,19 @@
             const name = document.getElementById('add-exp-name').value.trim();
             
             if(!code || !name) return;
-            
+
+            const wasEditing = window.editingExpOrigCode !== null;
+            if (wasEditing && String(window.editingExpOrigCode) !== code) {
+                delete window.currentEditExpenses[window.editingExpOrigCode];
+            }
             window.currentEditExpenses[code] = name;
             
             const branch = window.appState.branches.find(x => x.id === window.currentEditBranchId);
             branch.expenseSettings = { ...window.currentEditExpenses };
             try { await client.execute({sql:"UPDATE branches SET expenseSettings=? WHERE id=?", args:[JSON.stringify(branch.expenseSettings), branch.id]}); } catch(err){} 
             
-            e.target.reset();
-            window.renderExpensesTable();
-        }
-
-        window.removeExpense = async function(code) {
-            delete window.currentEditExpenses[code];
-            const branch = window.appState.branches.find(x => x.id === window.currentEditBranchId);
-            branch.expenseSettings = { ...window.currentEditExpenses };
-            try { await client.execute({sql:"UPDATE branches SET expenseSettings=? WHERE id=?", args:[JSON.stringify(branch.expenseSettings), branch.id]}); } catch(err){} 
-            window.renderExpensesTable();
+            window.cancelEditExpense();
+            Swal.fire({toast:true, position:'top-end', icon:'success', title: wasEditing ? 'Expense Account Updated' : 'Expense Account Added', timer:1500, showConfirmButton:false});
         }
 
 

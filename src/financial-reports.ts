@@ -36,8 +36,10 @@ export interface LoanMatrixMemberEntry {
   name: string;
   principalTotals: Record<string, number>;
   interestTotals: Record<string, number>;
+  penaltyTotals: Record<string, number>;
   principalRowTotal: number;
   interestRowTotal: number;
+  penaltyRowTotal: number;
   txCount: number;
 }
 
@@ -48,8 +50,10 @@ export interface LoanMatrixGroupEntry {
   members: Record<string, LoanMatrixMemberEntry>;
   principalColTotals: Record<string, number>;
   interestColTotals: Record<string, number>;
+  penaltyColTotals: Record<string, number>;
   principalGroupTotal: number;
   interestGroupTotal: number;
+  penaltyGroupTotal: number;
 }
 
 export interface LoanRepaymentMatrixResult {
@@ -58,6 +62,7 @@ export interface LoanRepaymentMatrixResult {
   groups: LoanMatrixGroupEntry[];
   grandPrincipalTotal: number;
   grandInterestTotal: number;
+  grandPenaltyTotal: number;
   grandCombinedTotal: number;
   totalMembers: number;
   unpaidMembers: number;
@@ -370,6 +375,8 @@ export function buildLoanRepaymentMatrixData(params: {
   cols: LoanMatrixMonthColumn[];
   fyStartMonth: number;
   includeAllActiveMembers: boolean;
+  includeFinesCategory?: boolean;
+  withoutGroupSplit?: boolean;
   sessionBranchId: string;
   selectedBranchId: string;
   selectedGroupId: string;
@@ -379,6 +386,8 @@ export function buildLoanRepaymentMatrixData(params: {
   resolveGroupName: (val: unknown) => string;
 }): LoanRepaymentMatrixResult {
   const { cols, fyStartMonth } = params;
+  const includeFinesCategory = params.includeFinesCategory !== false;
+  const withoutGroupSplit = Boolean(params.withoutGroupSplit);
   const colIdSet = new Set(cols.map((c) => c.id));
   const useFyBuckets = cols.some((c) => c.id.startsWith('FY:'));
   const useMonthOnlyBuckets = cols.some((c) => c.id.startsWith('M:'));
@@ -387,8 +396,8 @@ export function buildLoanRepaymentMatrixData(params: {
 
   const ensureMember = (bRaw: unknown, gRaw: unknown, mNo: string, mName: string): LoanMatrixMemberEntry => {
     const bName = params.resolveBranchName(bRaw) || '-';
-    const gName = params.resolveGroupName(gRaw) || '-';
-    const gKey = `${bName}|||${gName}`;
+    const gName = withoutGroupSplit ? 'සියලුම සාමාජිකයින් (All Members)' : (params.resolveGroupName(gRaw) || '-');
+    const gKey = withoutGroupSplit ? `${bName}|||__ALL_MEMBERS__` : `${bName}|||${gName}`;
     let group = groupMap.get(gKey);
     if (!group) {
       group = {
@@ -398,12 +407,15 @@ export function buildLoanRepaymentMatrixData(params: {
         members: {},
         principalColTotals: {},
         interestColTotals: {},
+        penaltyColTotals: {},
         principalGroupTotal: 0,
         interestGroupTotal: 0,
+        penaltyGroupTotal: 0,
       };
       cols.forEach((c) => {
         group!.principalColTotals[c.id] = 0;
         group!.interestColTotals[c.id] = 0;
+        group!.penaltyColTotals[c.id] = 0;
       });
       groupMap.set(gKey, group);
     }
@@ -413,8 +425,10 @@ export function buildLoanRepaymentMatrixData(params: {
         name: mName || '-',
         principalTotals: {},
         interestTotals: {},
+        penaltyTotals: {},
         principalRowTotal: 0,
         interestRowTotal: 0,
+        penaltyRowTotal: 0,
         txCount: 0,
       };
     }
@@ -431,7 +445,7 @@ export function buildLoanRepaymentMatrixData(params: {
         ? String(params.resolveBranchId(params.selectedBranchId))
         : 'ALL';
     const selG =
-      params.selectedGroupId && params.selectedGroupId !== 'ALL'
+      !withoutGroupSplit && params.selectedGroupId && params.selectedGroupId !== 'ALL'
         ? String(params.resolveGroupId(params.selectedGroupId))
         : 'ALL';
 
@@ -450,9 +464,14 @@ export function buildLoanRepaymentMatrixData(params: {
 
   let grandPrincipalTotal = 0;
   let grandInterestTotal = 0;
+  let grandPenaltyTotal = 0;
 
   for (const r of params.transactions) {
-    if (String(r.status || '').trim().toLowerCase() === 'cancelled' || r.direction !== 'IN' || r.category !== 'Loan Repayment') continue;
+    if (String(r.status || '').trim().toLowerCase() === 'cancelled' || r.direction !== 'IN') continue;
+    const isRepayment = r.category === 'Loan Repayment';
+    const isFine = includeFinesCategory && r.category === 'Fines';
+    if (!isRepayment && !isFine) continue;
+
     const txDate = String(r.date || '').trim();
     if (!txDate || txDate.length < 7) continue;
 
@@ -467,26 +486,43 @@ export function buildLoanRepaymentMatrixData(params: {
     }
 
     const memEntry = ensureMember(r.mBranch ?? r.branchId, r.mGroup ?? '-', String(r.mNo || '-'), String(r.mName || '-'));
-    const gName = params.resolveGroupName(r.mGroup ?? '-') || '-';
     const bName = params.resolveBranchName(r.mBranch ?? r.branchId) || '-';
-    const group = groupMap.get(`${bName}|||${gName}`)!;
+    const gName = withoutGroupSplit ? 'සියලුම සාමාජිකයින් (All Members)' : (params.resolveGroupName(r.mGroup ?? '-') || '-');
+    const gKey = withoutGroupSplit ? `${bName}|||__ALL_MEMBERS__` : `${bName}|||${gName}`;
+    const group = groupMap.get(gKey)!;
 
-    const { principal, interest } = extractLoanRepaymentParts(r);
+    let principal = 0;
+    let interest = 0;
+    let penalty = 0;
+    if (isRepayment) {
+      const parts = extractLoanRepaymentParts(r);
+      principal = parts.principal;
+      interest = parts.interest;
+      penalty = parts.penalty;
+    } else if (isFine) {
+      penalty = round2(Number(r.amount) || 0);
+    }
+
     memEntry.txCount += 1;
 
     if (colIdSet.has(colKey)) {
       memEntry.principalTotals[colKey] = round2((memEntry.principalTotals[colKey] || 0) + principal);
       memEntry.interestTotals[colKey] = round2((memEntry.interestTotals[colKey] || 0) + interest);
+      memEntry.penaltyTotals[colKey] = round2((memEntry.penaltyTotals[colKey] || 0) + penalty);
       group.principalColTotals[colKey] = round2((group.principalColTotals[colKey] || 0) + principal);
       group.interestColTotals[colKey] = round2((group.interestColTotals[colKey] || 0) + interest);
+      group.penaltyColTotals[colKey] = round2((group.penaltyColTotals[colKey] || 0) + penalty);
     }
 
     memEntry.principalRowTotal = round2(memEntry.principalRowTotal + principal);
     memEntry.interestRowTotal = round2(memEntry.interestRowTotal + interest);
+    memEntry.penaltyRowTotal = round2(memEntry.penaltyRowTotal + penalty);
     group.principalGroupTotal = round2(group.principalGroupTotal + principal);
     group.interestGroupTotal = round2(group.interestGroupTotal + interest);
+    group.penaltyGroupTotal = round2(group.penaltyGroupTotal + penalty);
     grandPrincipalTotal = round2(grandPrincipalTotal + principal);
     grandInterestTotal = round2(grandInterestTotal + interest);
+    grandPenaltyTotal = round2(grandPenaltyTotal + penalty);
   }
 
   const groups = Array.from(groupMap.values()).sort((a, b) => a.key.localeCompare(b.key, undefined, { numeric: true }));
@@ -507,7 +543,7 @@ export function buildLoanRepaymentMatrixData(params: {
   for (const g of groups) {
     for (const mem of Object.values(g.members)) {
       totalMembers++;
-      if (mem.txCount === 0 && mem.principalRowTotal <= 0 && mem.interestRowTotal <= 0) {
+      if (mem.txCount === 0 && mem.principalRowTotal <= 0 && mem.interestRowTotal <= 0 && mem.penaltyRowTotal <= 0) {
         unpaidMembers++;
       }
     }
@@ -519,16 +555,64 @@ export function buildLoanRepaymentMatrixData(params: {
     groups,
     grandPrincipalTotal,
     grandInterestTotal,
-    grandCombinedTotal: round2(grandPrincipalTotal + grandInterestTotal),
+    grandPenaltyTotal,
+    grandCombinedTotal: round2(grandPrincipalTotal + grandInterestTotal + grandPenaltyTotal),
     totalMembers,
     unpaidMembers,
   };
 }
 
-function extractExpenseAccountInfo(
+export function getSpecificTypeTransactionAmount(
+  tx: ReportTransactionLike,
+  specificType: string
+): { matched: boolean; amount: number } {
+  const cat = String(tx.category || '').trim();
+  const amt = round2(Number(tx.amount) || 0);
+  if (specificType === 'ALL') {
+    return { matched: true, amount: amt };
+  }
+  if (specificType === 'Loan Interest') {
+    if (tx.direction !== 'IN') return { matched: false, amount: 0 };
+    if (cat === 'Loan Repayment') {
+      const parts = extractLoanRepaymentParts(tx);
+      return parts.interest > 0 ? { matched: true, amount: parts.interest } : { matched: false, amount: 0 };
+    }
+    if (cat === 'Interest' || cat === 'Loan Interest' || cat.toLowerCase().includes('interest')) {
+      return amt > 0 ? { matched: true, amount: amt } : { matched: false, amount: 0 };
+    }
+    return { matched: false, amount: 0 };
+  }
+  if (specificType === 'Loan Repayment') {
+    if (tx.direction === 'IN' && (cat === 'Loan Repayment' || cat === 'Fines')) {
+      return { matched: true, amount: amt };
+    }
+    return { matched: false, amount: 0 };
+  }
+  return cat === specificType ? { matched: true, amount: amt } : { matched: false, amount: 0 };
+}
+
+export function buildBranchExpenseMap(
+  branches: ReportBranchLike[],
+  resolveBranchId: (val: unknown) => string
+): Map<string, Record<string, string>> {
+  const branchExpenseMap = new Map<string, Record<string, string>>();
+  for (const b of branches || []) {
+    const bId = String(resolveBranchId(b.id));
+    const settings: Record<string, string> = {};
+    if (b.expenseSettings && typeof b.expenseSettings === 'object') {
+      for (const [k, v] of Object.entries(b.expenseSettings)) {
+        settings[String(k).trim().toUpperCase()] = String(v || '').trim();
+      }
+    }
+    branchExpenseMap.set(bId, settings);
+  }
+  return branchExpenseMap;
+}
+
+export function extractExpenseAccountInfo(
   tx: ReportTransactionLike,
   branchExpenseMap: Map<string, Record<string, string>>
-): { code: string; name: string } {
+): { code: string; name: string; label: string } {
   const details = String(tx.details || '').trim();
   const branchId = String(tx.branchId || '').trim();
   const branchAccs = branchExpenseMap.get(branchId) || {};
@@ -538,7 +622,8 @@ function extractExpenseAccountInfo(
   if (explicitMatch && explicitMatch[1]) {
     const code = explicitMatch[1].trim().toUpperCase();
     const mappedName = branchAccs[code] || (explicitMatch[2] ? explicitMatch[2].trim() : '');
-    return { code, name: mappedName };
+    const label = mappedName ? `${code} - ${mappedName}` : code;
+    return { code, name: mappedName, label };
   }
 
   // 2. Prefix format like "E01 - Stationery & Printing" (used in seed/legacy rows)
@@ -546,7 +631,7 @@ function extractExpenseAccountInfo(
   if (prefixMatch && prefixMatch[1]) {
     const code = prefixMatch[1].trim().toUpperCase();
     if (branchAccs[code]) {
-      return { code, name: branchAccs[code] };
+      return { code, name: branchAccs[code], label: `${code} - ${branchAccs[code]}` };
     }
   }
 
@@ -556,11 +641,11 @@ function extractExpenseAccountInfo(
     const accName = branchAccs[code];
     const codeRegex = new RegExp(`\\b${code.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i');
     if (codeRegex.test(details) || (accName && details.toLowerCase().includes(accName.toLowerCase()))) {
-      return { code: code.toUpperCase(), name: accName };
+      return { code: code.toUpperCase(), name: accName, label: accName ? `${code.toUpperCase()} - ${accName}` : code.toUpperCase() };
     }
   }
 
-  return { code: 'OTHER_OFFICE', name: 'වෙනත් කාර්යාල වියදම්' };
+  return { code: 'OTHER_OFFICE', name: 'වෙනත් කාර්යාල වියදම්', label: 'වෙනත් කාර්යාල වියදම්' };
 }
 
 /**

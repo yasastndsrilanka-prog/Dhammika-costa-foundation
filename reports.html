@@ -224,7 +224,7 @@
         </header>
 
         <div id="reports-main-scroll" class="flex-1 min-w-0 overflow-y-auto overflow-x-hidden p-4 md:p-6 relative scroll-smooth">
-            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 md:p-8 max-w-6xl mx-auto mb-8">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 md:p-8 max-w-7xl mx-auto mb-8">
                 <h3 class="text-xl font-bold text-slate-800 mb-6 border-b border-slate-100 pb-3 flex items-center"><i class="fas fa-chart-pie text-blue-600 mr-2 bg-blue-50 p-2 rounded-xl"></i> Report Generator</h3>
                 <form id="form-report" onsubmit="window.generateReport(event)" class="space-y-6">
 
@@ -322,7 +322,14 @@
                         </div>
                         
                         <div><label class="block text-xs font-semibold text-slate-700 mb-1">Branch Filter</label><select id="rpt-branch" onchange="window.onReportBranchFilterChange()" class="w-full border border-slate-300 rounded-xl p-3 text-sm focus:ring-1 focus:ring-blue-500 outline-none bg-white shadow-sm"></select></div>
-                        <div id="div-group-filter"><label class="block text-xs font-semibold text-slate-700 mb-1">Group Filter</label><select id="rpt-group" class="w-full border border-slate-300 rounded-xl p-3 text-sm focus:ring-1 focus:ring-blue-500 outline-none bg-white shadow-sm"></select></div>
+                        <div id="div-group-filter">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Group Filter</label>
+                            <select id="rpt-group" class="w-full border border-slate-300 rounded-xl p-3 text-sm focus:ring-1 focus:ring-blue-500 outline-none bg-white shadow-sm"></select>
+                            <label class="inline-flex items-center gap-2 mt-2 cursor-pointer text-xs font-medium text-slate-600 select-none">
+                                <input type="checkbox" id="rpt-no-group-split" onchange="window.handleNoGroupToggle()" class="rounded border-slate-300 text-blue-600 focus:ring-blue-500">
+                                <span>Without Group Split (ගෲප් වලට නොබෙදා පෙන්වන්න)</span>
+                            </label>
+                        </div>
                         
                         <div class="md:col-span-4 mt-2 border-t border-slate-100 pt-4">
                             <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3.5 px-10 rounded-xl transition shadow-md shadow-blue-500/30 flex items-center justify-center text-sm">
@@ -334,8 +341,8 @@
                 </form>
             </div>
 
-            <!-- View Area -->
-            <div id="report-view-area" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 hidden flex-col h-auto max-h-[80vh] max-w-6xl mx-auto mb-10">
+            <!-- View Area (Expanded Portal for Easy Reading of Long Reports) -->
+            <div id="report-view-area" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 hidden flex-col h-auto max-w-7xl mx-auto mb-10">
                 <div class="flex flex-col md:flex-row justify-between items-start md:items-end mb-4 border-b border-slate-200 pb-3 gap-4">
                     <div>
                         <h3 class="text-lg font-bold text-slate-800">Report Preview</h3>
@@ -357,7 +364,7 @@
                     </div>
                 </div>
                 
-                <div class="overflow-y-auto overflow-x-auto flex-1 border border-slate-200 rounded-xl bg-white relative custom-scroll p-1">
+                <div class="overflow-x-auto border border-slate-200 rounded-xl bg-white relative custom-scroll p-2 min-h-[280px]">
                     <div id="table-custom-report" class="w-full text-slate-600 text-sm"></div>
                 </div>
                 
@@ -424,7 +431,11 @@
             buildLoanReportColumns,
             buildLoanRepaymentMatrixData,
             buildIncomeExpenditureReport,
-            buildMemberLoanHistoryReport
+            buildMemberLoanHistoryReport,
+            extractLoanRepaymentParts,
+            getSpecificTypeTransactionAmount,
+            buildBranchExpenseMap,
+            extractExpenseAccountInfo
         } from "/src/financial-reports.ts";
         import {
             downloadReportPdf,
@@ -467,7 +478,15 @@
         window.currentLoanMatrixData = null;
         window.currentIncomeExpenditureData = null;
         window.currentMemberLoanHistoryData = null;
+        window.currentMultiDetailedData = null;
         window.reportSubTitleRaw = "";
+
+        window.formatReportNum = function(val, decimals = 2) {
+            return Number(val || 0).toLocaleString('en-US', {
+                minimumFractionDigits: decimals,
+                maximumFractionDigits: decimals
+            });
+        };
 
         // --- EQUAL COLUMN WIDTHS & UNIFORM AUTO-ADAPTING NUMBER FONT SIZING ---
         window.buildMatrixColGroup = function(periodCount, hasYearCol = false) {
@@ -494,7 +513,7 @@
         };
 
         window.renderNumTd = function(val, decimals, extraClass) {
-            const text = val > 0 ? val.toFixed(decimals) : '-';
+            const text = val > 0 ? window.formatReportNum(val, decimals) : '-';
             return `<td class="num-cell text-right ${extraClass}" style="font-size:11px;">${text}</td>`;
         };
 
@@ -703,6 +722,20 @@
             }, 320);
         }
 
+        window.handleNoGroupToggle = function() {
+            const cb = document.getElementById('rpt-no-group-split');
+            const grpEl = document.getElementById('rpt-group');
+            if (!grpEl) return;
+            if (cb && cb.checked) {
+                grpEl.value = 'ALL';
+                grpEl.disabled = true;
+                grpEl.classList.add('opacity-50', 'bg-slate-100', 'cursor-not-allowed');
+            } else {
+                grpEl.disabled = false;
+                grpEl.classList.remove('opacity-50', 'bg-slate-100', 'cursor-not-allowed');
+            }
+        };
+
         // Changing Branch Filter preserves already selected Date, Month, or Year values
         window.onReportBranchFilterChange = function() {
             const bVal = document.getElementById('rpt-branch').value;
@@ -710,6 +743,7 @@
             const groups = bVal === 'ALL' ? allowedGroups : allowedGroups.filter(g => window.getBranchId(g.branchId) === bVal);
             document.getElementById('rpt-group').innerHTML = `<option value="ALL">All Groups</option>` + groups.map(g=>`<option value="${g.id}">${g.name}</option>`).join('');
             
+            window.handleNoGroupToggle();
             window.handleSpecificTypeChange();
         }
 
@@ -819,11 +853,11 @@
             
             sub.innerHTML = '<option value="ALL">-- All Types --</option>';
             if (cat === 'IN') {
-                sub.innerHTML += '<option value="Entrance Fee">Entrance Fee (ප්‍රවේශ ගාස්තු)</option><option value="Membership Fee">Membership Fee (සාමාජික මුදල්)</option><option value="Loan Repayment">Loan Repayment (ණය ආපසු ගෙවීම්)</option><option value="Fines">Fines (දඩ)</option><option value="Other">Other</option>';
+                sub.innerHTML += '<option value="Entrance Fee">Entrance Fee (ප්‍රවේශ ගාස්තු)</option><option value="Membership Fee">Membership Fee (සාමාජික මුදල්)</option><option value="Loan Repayment">Loan Repayment (ණය ආපසු ගෙවීම්)</option><option value="Loan Interest">Interest Received (පොලිය ලැබීම්)</option><option value="Fines">Fines (දඩ)</option><option value="Other">Other</option>';
             } else if (cat === 'OUT') {
                 sub.innerHTML += '<option value="Welfare Fund">Welfare Fund (සුබසාධක ගෙවීම්)</option><option value="Loan Issue">Loan Issue (ණය ලබාදීම්)</option><option value="Office Expenses">Office Expenses (කාර්යාලීය වියදම්)</option><option value="Other">Other Expenses (වෙනත් වියදම්)</option>';
             } else {
-                sub.innerHTML += '<option value="Entrance Fee">Entrance Fee</option><option value="Membership Fee">Membership Fee</option><option value="Loan Repayment">Loan Repayment</option><option value="Fines">Fines</option><option value="Welfare Fund">Welfare Fund</option><option value="Loan Issue">Loan Issue</option><option value="Office Expenses">Office Expenses</option><option value="Other">Other</option>';
+                sub.innerHTML += '<option value="Entrance Fee">Entrance Fee (ප්‍රවේශ ගාස්තු)</option><option value="Membership Fee">Membership Fee (සාමාජික මුදල්)</option><option value="Loan Repayment">Loan Repayment (ණය ආපසු ගෙවීම්)</option><option value="Loan Interest">Interest Received (පොලිය ලැබීම්)</option><option value="Fines">Fines (දඩ)</option><option value="Welfare Fund">Welfare Fund (සුබසාධක ගෙවීම්)</option><option value="Loan Issue">Loan Issue (ණය ලබාදීම්)</option><option value="Office Expenses">Office Expenses (කාර්යාලීය වියදම්)</option><option value="Other">Other</option>';
             }
             
             window.handleSpecificTypeChange();
@@ -881,9 +915,13 @@
         window.updateReportSubTypes();
 
         // --- SUMMARY REPORT BUILDER (Branch Summary & Group Summary) ---
-        window.buildSummarySection = function(rows, mode, dateType, matrixCols, fyStartMonth, sub, sectionTitle, theme) {
+        window.buildSummarySection = function(rows, mode, dateType, matrixCols, fyStartMonth, sub, sectionTitle, theme, options = {}) {
             const isCustom = (dateType === 'CUSTOM' || dateType === 'ALL');
             const isBranchMode = (mode === 'SUMMARY_BRANCH');
+            const groupByExpenseAccount = Boolean(options.groupByExpenseAccount);
+            const withoutGroupSplit = Boolean(options.withoutGroupSplit);
+            const branchExpenseMap = options.branchExpenseMap || new Map();
+            const branchLabelFilter = options.branchLabelFilter || 'ALL';
             const decimals = isCustom ? 0 : 2;
 
             // Theme classes for Incomes vs Payments
@@ -895,11 +933,31 @@
             let sectionHtml = '';
             let exportRows = [];
 
+            const resolveAccRowInfo = (r) => {
+                const rawBranch = r.mBranch || r.branchId;
+                const bId = window.getBranchId(rawBranch);
+                const bName = window.getBranchName(rawBranch) || 'Unknown Branch';
+                const accInfo = extractExpenseAccountInfo({ ...r, branchId: bId }, branchExpenseMap);
+                const displayLabel = branchLabelFilter === 'ALL'
+                    ? `[${bName}] ${accInfo.label}`
+                    : accInfo.label;
+                return { bId, bName, accInfo, displayLabel };
+            };
+
             if (isBranchMode) {
                 const branchMap = {};
                 rows.forEach(r => {
-                    const bName = window.getBranchName(r.mBranch) || 'Unknown Branch';
-                    if (!branchMap[bName]) branchMap[bName] = { name: bName, totals: {}, years: {}, rowTotal: 0 };
+                    let rowKey = '';
+                    let rowLabel = '';
+                    if (groupByExpenseAccount) {
+                        const info = resolveAccRowInfo(r);
+                        rowKey = branchLabelFilter === 'ALL' ? `${info.bName}|||${info.accInfo.code}|||${info.accInfo.label}` : `${info.accInfo.code}|||${info.accInfo.label}`;
+                        rowLabel = info.displayLabel;
+                    } else {
+                        rowLabel = window.getBranchName(r.mBranch) || 'Unknown Branch';
+                        rowKey = rowLabel;
+                    }
+                    if (!branchMap[rowKey]) branchMap[rowKey] = { name: rowLabel, totals: {}, years: {}, rowTotal: 0 };
 
                     sectionGrandTotal += r.amount;
 
@@ -909,36 +967,35 @@
                         const { y, m } = dp;
                         let targetFYStartYear = m < fyStartMonth ? y - 1 : y;
                         let periodKey = (fyStartMonth === 1) ? `${targetFYStartYear}` : `${targetFYStartYear}-${targetFYStartYear + 1}`;
-                        branchMap[bName].totals[periodKey] = (branchMap[bName].totals[periodKey] || 0) + r.amount;
-                        branchMap[bName].rowTotal += r.amount;
+                        branchMap[rowKey].totals[periodKey] = (branchMap[rowKey].totals[periodKey] || 0) + r.amount;
+                        branchMap[rowKey].rowTotal += r.amount;
                     } else if (dateType === 'MONTH') {
-                        // Always record full receipt amount strictly on its receipt date
                         const periodKey = r.date.substring(0, 7);
-                        branchMap[bName].totals[periodKey] = (branchMap[bName].totals[periodKey] || 0) + r.amount;
-                        branchMap[bName].rowTotal += r.amount;
+                        branchMap[rowKey].totals[periodKey] = (branchMap[rowKey].totals[periodKey] || 0) + r.amount;
+                        branchMap[rowKey].rowTotal += r.amount;
                     } else {
                         const dp = window.parseIsoDateParts(r.date);
                         if (!dp) return;
                         const { y, m } = dp;
                         let targetFYStartYear = m < fyStartMonth ? y - 1 : y;
                         let yearKey = `${targetFYStartYear}-${targetFYStartYear + 1}`;
-                        if (!branchMap[bName].years[yearKey]) branchMap[bName].years[yearKey] = { totals: {}, rowTotal: 0 };
+                        if (!branchMap[rowKey].years[yearKey]) branchMap[rowKey].years[yearKey] = { totals: {}, rowTotal: 0 };
 
-                        // Always record full receipt amount strictly on its receipt date
                         let mStr = String(m).padStart(2, '0');
-                        branchMap[bName].years[yearKey].totals[mStr] = (branchMap[bName].years[yearKey].totals[mStr] || 0) + r.amount;
-                        branchMap[bName].years[yearKey].rowTotal += r.amount;
-                        branchMap[bName].rowTotal += r.amount;
+                        branchMap[rowKey].years[yearKey].totals[mStr] = (branchMap[rowKey].years[yearKey].totals[mStr] || 0) + r.amount;
+                        branchMap[rowKey].years[yearKey].rowTotal += r.amount;
+                        branchMap[rowKey].rowTotal += r.amount;
                     }
                 });
 
-                const sortedBranches = Object.keys(branchMap).sort();
+                const sortedBranches = Object.keys(branchMap).sort((a, b) => branchMap[a].name.localeCompare(branchMap[b].name, undefined, { numeric: true }));
                 if (sortedBranches.length === 0) {
                     return { html: `<div class="text-center py-4 text-xs text-slate-400 border border-slate-200 rounded-xl mb-4">${sectionTitle} - දත්ත නොමැත.</div>`, grandTotal: 0, exportRows: [] };
                 }
 
                 const colTotals = {};
                 matrixCols.forEach(c => colTotals[c.id] = 0);
+                const entityColHeader = groupByExpenseAccount ? 'කාර්යාල ගිණුම (Expense Account)' : 'ශාඛාව (Branch)';
 
                 sectionHtml += `<table class="matrix-table">`;
                 sectionHtml += window.buildMatrixColGroup(matrixCols.length, isCustom);
@@ -949,7 +1006,7 @@
                             <tr><th colspan="16" class="${headerBg} text-sm py-2 text-left px-4 border-b-2 border-black">${sectionTitle}</th></tr>
                             <tr>
                                 <th class="text-center">#</th>
-                                <th class="text-left">ශාඛාව (Branch)</th>
+                                <th class="text-left">${entityColHeader}</th>
                                 <th class="text-center">වර්ෂය</th>
                                 ${matrixCols.map(c => `<th class="text-center whitespace-nowrap">${c.label}</th>`).join('')}
                                 <th class="text-right ${totalText} align-bottom">එකතුව</th>
@@ -992,7 +1049,7 @@
                             <tr><th colspan="${matrixCols.length + 3}" class="${headerBg} text-sm py-2 text-left px-4 border-b-2 border-black">${sectionTitle}</th></tr>
                             <tr>
                                 <th class="text-center">#</th>
-                                <th class="text-left">ශාඛාව (Branch)</th>
+                                <th class="text-left">${entityColHeader}</th>
                                 ${matrixCols.map(c => `<th class="text-center whitespace-nowrap pt-1"><div class="text-[9px] text-slate-500 font-bold mb-0.5 leading-none text-center">${c.year}</div><div class="text-center">${c.label}</div></th>`).join('')}
                                 <th class="text-right ${totalText} align-bottom">එකතුව</th>
                             </tr>
@@ -1030,8 +1087,16 @@
                 const branchGroupMap = {};
                 rows.forEach(r => {
                     const bName = window.getBranchName(r.mBranch) || 'Unknown Branch';
-                    const rawGName = window.getGroupName(r.mGroup);
-                    const gName = (!rawGName || rawGName === '-') ? 'කාර්යාලීය / පොදු (General)' : rawGName;
+                    let gName = '';
+                    if (groupByExpenseAccount) {
+                        const accInfo = extractExpenseAccountInfo({ ...r, branchId: window.getBranchId(r.mBranch || r.branchId) }, branchExpenseMap);
+                        gName = accInfo.label;
+                    } else if (withoutGroupSplit) {
+                        gName = 'සියලුම සාමාජිකයින් (All Members)';
+                    } else {
+                        const rawGName = window.getGroupName(r.mGroup);
+                        gName = (!rawGName || rawGName === '-') ? 'කාර්යාලීය / පොදු (General)' : rawGName;
+                    }
 
                     if (!branchGroupMap[bName]) branchGroupMap[bName] = { branch: bName, groups: {}, branchTotal: 0 };
                     if (!branchGroupMap[bName].groups[gName]) branchGroupMap[bName].groups[gName] = { name: gName, totals: {}, years: {}, rowTotal: 0 };
@@ -1048,7 +1113,6 @@
                         branchGroupMap[bName].groups[gName].totals[periodKey] = (branchGroupMap[bName].groups[gName].totals[periodKey] || 0) + r.amount;
                         branchGroupMap[bName].groups[gName].rowTotal += r.amount;
                     } else if (dateType === 'MONTH') {
-                        // Always record full receipt amount strictly on its receipt date
                         const periodKey = r.date.substring(0, 7);
                         branchGroupMap[bName].groups[gName].totals[periodKey] = (branchGroupMap[bName].groups[gName].totals[periodKey] || 0) + r.amount;
                         branchGroupMap[bName].groups[gName].rowTotal += r.amount;
@@ -1060,7 +1124,6 @@
                         let yearKey = `${targetFYStartYear}-${targetFYStartYear + 1}`;
                         if (!branchGroupMap[bName].groups[gName].years[yearKey]) branchGroupMap[bName].groups[gName].years[yearKey] = { totals: {}, rowTotal: 0 };
 
-                        // Always record full receipt amount strictly on its receipt date
                         let mStr = String(m).padStart(2, '0');
                         branchGroupMap[bName].groups[gName].years[yearKey].totals[mStr] = (branchGroupMap[bName].groups[gName].years[yearKey].totals[mStr] || 0) + r.amount;
                         branchGroupMap[bName].groups[gName].years[yearKey].rowTotal += r.amount;
@@ -1072,6 +1135,8 @@
                 if (sortedBranches.length === 0) {
                     return { html: `<div class="text-center py-4 text-xs text-slate-400 border border-slate-200 rounded-xl mb-4">${sectionTitle} - දත්ත නොමැත.</div>`, grandTotal: 0, exportRows: [] };
                 }
+
+                const subEntityHeader = groupByExpenseAccount ? 'කාර්යාල ගිණුම (Expense Account)' : 'කණ්ඩායම (Group)';
 
                 sortedBranches.forEach(bKey => {
                     const brObj = branchGroupMap[bKey];
@@ -1088,7 +1153,7 @@
                                 <tr><th colspan="16" class="${headerBg} text-sm py-2 text-left px-4 border-b-2 border-black">${sectionTitle} &nbsp;|&nbsp; Branch: ${brObj.branch}</th></tr>
                                 <tr>
                                     <th class="text-center">#</th>
-                                    <th class="text-left">කණ්ඩායම (Group)</th>
+                                    <th class="text-left">${subEntityHeader}</th>
                                     <th class="text-center">වර්ෂය</th>
                                     ${matrixCols.map(c => `<th class="text-center whitespace-nowrap">${c.label}</th>`).join('')}
                                     <th class="text-right ${totalText} align-bottom">එකතුව</th>
@@ -1131,7 +1196,7 @@
                                 <tr><th colspan="${matrixCols.length + 3}" class="${headerBg} text-sm py-2 text-left px-4 border-b-2 border-black">${sectionTitle} &nbsp;|&nbsp; Branch: ${brObj.branch}</th></tr>
                                 <tr>
                                     <th class="text-center">#</th>
-                                    <th class="text-left">කණ්ඩායම (Group)</th>
+                                    <th class="text-left">${subEntityHeader}</th>
                                     ${matrixCols.map(c => `<th class="text-center whitespace-nowrap pt-1"><div class="text-[9px] text-slate-500 font-bold mb-0.5 leading-none text-center">${c.year}</div><div class="text-center">${c.label}</div></th>`).join('')}
                                     <th class="text-right ${totalText} align-bottom">එකතුව</th>
                                 </tr>
@@ -1187,11 +1252,13 @@
                 const sub = document.getElementById('rpt-sub-type').value; 
                 const memType = document.querySelector('input[name="rpt_member_type"]:checked').value; 
                 const mNo = document.getElementById('rpt-selected-mno').value; 
-                const grp = mode === 'SUMMARY_BRANCH' ? 'ALL' : document.getElementById('rpt-group').value; 
+                const withoutGroupSplit = Boolean(document.getElementById('rpt-no-group-split')?.checked);
+                const grp = (mode === 'SUMMARY_BRANCH' || withoutGroupSplit) ? 'ALL' : document.getElementById('rpt-group').value; 
                 const branch = document.getElementById('rpt-branch').value;
                 
                 const isExpense = (cat === 'OUT' && (sub === 'Office Expenses' || sub === 'Other'));
                 const selectedExpAcc = document.getElementById('rpt-expense-acc').value;
+                const branchExpenseMap = buildBranchExpenseMap(window.appState.branches, window.getBranchId);
 
                 if (((mode === 'DETAILED' && !isExpense) || mode === 'MEMBER_LOAN_HISTORY') && memType === 'SPECIFIC' && !mNo) {
                     Swal.fire('Error', 'Please select a member.', 'error');
@@ -1279,30 +1346,48 @@
 
                 window.reportSubTitleRaw = dateTitleString;
 
-                let filtered = dataset.filter(i => {
-                    if(String(i.status || '').trim().toLowerCase() === 'cancelled') return false; 
+                let filtered = [];
+                dataset.forEach(i => {
+                    if(String(i.status || '').trim().toLowerCase() === 'cancelled') return; 
                     
                     if(dateType === 'MONTH') {
                         const txY = i.date.substring(0,4);
                         const txM = i.date.substring(5,7);
-                        if (txY !== rY || !rM.includes(txM)) return false;
+                        if (txY !== rY || !rM.includes(txM)) return;
                     }
-                    if(dateType==='YEAR' && (i.date < fyStart || i.date > fyEnd)) return false;
-                    if(dateType==='CUSTOM' && ((rF && i.date<rF) || (rT && i.date>rT))) return false;
+                    if(dateType==='YEAR' && (i.date < fyStart || i.date > fyEnd)) return;
+                    if(dateType==='CUSTOM' && ((rF && i.date<rF) || (rT && i.date>rT))) return;
                     
-                    if(cat!=='ALL' && i.direction!==cat) return false;
-                    if(sub!=='ALL' && i.category!==sub) return false;
+                    if(cat!=='ALL' && i.direction!==cat) return;
+
+                    let typeMatch = { matched: true, amount: i.amount };
+                    if (sub !== 'ALL') {
+                        if ((mode === 'SUMMARY_BRANCH' || mode === 'SUMMARY_GROUP') && sub === 'Loan Repayment') {
+                            typeMatch = i.category === 'Loan Repayment' ? { matched: true, amount: i.amount } : { matched: false, amount: 0 };
+                        } else {
+                            typeMatch = getSpecificTypeTransactionAmount(i, sub);
+                        }
+                        if (!typeMatch.matched) return;
+                    }
                     
                     if(isExpense) {
-                        if (selectedExpAcc !== 'ALL' && i.details && !i.details.includes(`Account: ${selectedExpAcc}`)) return false;
+                        if (selectedExpAcc !== 'ALL') {
+                            const accInfo = extractExpenseAccountInfo({ ...i, branchId: window.getBranchId(i.mBranch || i.branchId) }, branchExpenseMap);
+                            const matchesExplicit = i.details && i.details.includes(`Account: ${selectedExpAcc}`);
+                            if (!matchesExplicit && accInfo.code !== String(selectedExpAcc).trim().toUpperCase()) return;
+                        }
                     } else if (mode === 'DETAILED') {
-                        if(memType==='SPECIFIC' && String(i.mNo)!==String(mNo)) return false;
+                        if(memType==='SPECIFIC' && String(i.mNo)!==String(mNo)) return;
                     }
                     
-                    if(branch!=='ALL' && String(window.getBranchId(i.mBranch))!==String(branch)) return false;
-                    if(grp!=='ALL' && String(window.getGroupId(i.mGroup))!==String(grp)) return false;
+                    if(branch!=='ALL' && String(window.getBranchId(i.mBranch))!==String(branch)) return;
+                    if(grp!=='ALL' && String(window.getGroupId(i.mGroup))!==String(grp)) return;
                     
-                    return true;
+                    if (sub === 'Loan Interest') {
+                        filtered.push({ ...i, amount: typeMatch.amount });
+                    } else {
+                        filtered.push(i);
+                    }
                 });
                 
                 filtered.sort((a,b) => {
@@ -1325,6 +1410,8 @@
                 window.currentLoanMatrixData = null;
                 window.currentIncomeExpenditureData = null;
                 window.currentMemberLoanHistoryData = null;
+                window.currentMultiDetailedData = null;
+                window.currentExpenseSummaryData = null;
                 let finalHtml = '';
                 let totalAmount = 0;
 
@@ -1606,7 +1693,7 @@
                     document.getElementById('pdf-orientation').value = 'portrait';
                     window.updatePrintOrientation();
 
-                    const fmtIe = (v) => Number(v || 0).toFixed(2);
+                    const fmtIe = (v) => window.formatReportNum(v, 2);
                     const officeAccRowsHtml = ieData.officeExpenseBreakdown.map(acc => `
                         <tr>
                             <td class="sub-item-cell">${escapeRptHtml(acc.label)}</td>
@@ -1730,13 +1817,13 @@
                                     <tr>
                                         <td class="font-semibold line-top double-bottom">ලැබීමට ඇති ණය එකතුව</td>
                                         <td class="num-cell subtotal-cell">${fmtIe(ieData.closingLoansReceivable)}</td>
-                                        <td class="num-cell font-semibold">${fmtIe(ieData.closingLoansReceivable)}</td>
+                                        <td></td>
                                         <td></td>
                                     </tr>
                                     <tr>
                                         <td class="section-gap-top font-semibold">${escapeRptHtml(ieData.titleYearLabel)} වර්ශයට වත්කම</td>
                                         <td class="section-gap-top"></td>
-                                        <td class="num-cell section-gap-top font-bold">${fmtIe(ieData.closingCashAsset)}</td>
+                                        <td class="num-cell section-gap-top font-bold">${fmtIe(ieData.closingNetAsset)}</td>
                                         <td class="section-gap-top"></td>
                                     </tr>
                                     <tr>
@@ -1755,11 +1842,11 @@
                     containerEl.innerHTML = finalHtml;
                     const totalLabelEl = document.getElementById('rpt-total-label');
                     if (totalLabelEl) totalLabelEl.innerText = `${ieData.titleYearLabel} වර්ශයට වත්කම:`;
-                    document.getElementById('rpt-total-amount').innerText = `Rs. ${ieData.closingCashAsset.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+                    document.getElementById('rpt-total-amount').innerText = `Rs. ${fmtIe(ieData.closingNetAsset)}`;
                     viewArea.classList.remove('hidden');
                     viewArea.classList.add('flex');
                     window.scrollToReportPreview();
-                    document.getElementById('rpt-summary-text').innerText = `අයවැය ලේඛනය ${ieData.titleYearLabel} | Branch: ${ieData.branchLabel} | වර්ශයට වත්කම: Rs. ${fmtIe(ieData.closingCashAsset)} | මුළු ශුද්ධ වත්කම: Rs. ${fmtIe(ieData.closingNetAsset)}`;
+                    document.getElementById('rpt-summary-text').innerText = `අයවැය ලේඛනය ${ieData.titleYearLabel} | Branch: ${ieData.branchLabel} | වර්ශයට වත්කම: Rs. ${fmtIe(ieData.closingNetAsset)} | ලැබීමට ඇති ණය: Rs. ${fmtIe(ieData.closingLoansReceivable)}`;
                     window.cachedReportPdf = null;
                     preloadPdfEngines();
                     requestAnimationFrame(() => window.fitTableNumbers(containerEl));
@@ -1802,14 +1889,133 @@
                     const scopeLabel = mode === 'SUMMARY_BRANCH' ? 'ශාඛා' : 'කණ්ඩායම්';
                     const exportSections = [];
 
+                    const buildCategorizedSummaryBuckets = (sourceRows, direction) => {
+                        if (direction === 'IN') {
+                            const buckets = [
+                                { key: 'Entrance Fee', title: `${scopeLabel} අනුව ප්‍රවේශ ගාස්තු (Entrance Fee)`, rows: [] },
+                                { key: 'Membership Fee', title: `${scopeLabel} අනුව සාමාජික මුදල් (Membership Fee)`, rows: [] },
+                                { key: 'Loan Principal', title: `${scopeLabel} අනුව ණය ආපසු ගෙවීම් - ප්‍රාග්ධනය (Loan Principal Repaid)`, rows: [] },
+                                { key: 'Loan Interest', title: `${scopeLabel} අනුව පොලිය ලැබීම් (Interest Received)`, rows: [] },
+                                { key: 'Fines', title: `${scopeLabel} අනුව දඩ මුදල් ලැබීම් (Fines & Penalties)`, rows: [] },
+                                { key: 'Other', title: `${scopeLabel} අනුව වෙනත් ලැබීම් (Other Incomes)`, rows: [] }
+                            ];
+                            sourceRows.forEach(r => {
+                                const c = String(r.category || '').trim();
+                                if (c === 'Entrance Fee') buckets[0].rows.push(r);
+                                else if (c === 'Membership Fee') buckets[1].rows.push(r);
+                                else if (c === 'Loan Repayment') {
+                                    const parts = extractLoanRepaymentParts(r);
+                                    if (parts.principal > 0) buckets[2].rows.push({ ...r, amount: parts.principal });
+                                    if (parts.interest > 0) buckets[3].rows.push({ ...r, amount: parts.interest });
+                                    if (parts.penalty > 0) buckets[4].rows.push({ ...r, amount: parts.penalty });
+                                } else if (c === 'Interest' || c === 'Loan Interest' || c.toLowerCase().includes('interest')) {
+                                    buckets[3].rows.push(r);
+                                } else if (c === 'Fines') {
+                                    buckets[4].rows.push(r);
+                                } else {
+                                    buckets[5].rows.push(r);
+                                }
+                            });
+                            return buckets.filter(b => b.rows.length > 0).map(b => ({ ...b, options: { withoutGroupSplit } }));
+                        } else {
+                            const buckets = [
+                                { key: 'Welfare Fund', title: `${scopeLabel} අනුව සුබසාධක ගෙවීම් (Welfare Fund)`, rows: [], options: { withoutGroupSplit } },
+                                { key: 'Loan Issue', title: `${scopeLabel} අනුව ණය ලබාදීම් (Loan Issue)`, rows: [], options: { withoutGroupSplit } },
+                                { key: 'Office Expenses', title: `${scopeLabel} අනුව කාර්යාලීය වියදම් - ගිණුම් අනුව (Office Expenses by Account)`, rows: [], options: { groupByExpenseAccount: true, branchExpenseMap, branchLabelFilter: branch, withoutGroupSplit } },
+                                { key: 'Other', title: `${scopeLabel} අනුව වෙනත් ගෙවීම් (Other Expenses)`, rows: [], options: { withoutGroupSplit } }
+                            ];
+                            sourceRows.forEach(r => {
+                                const c = String(r.category || '').trim();
+                                if (c === 'Welfare Fund') buckets[0].rows.push(r);
+                                else if (c === 'Loan Issue') buckets[1].rows.push(r);
+                                else if (c === 'Office Expenses' || c === 'Office Salaries') buckets[2].rows.push(r);
+                                else buckets[3].rows.push(r);
+                            });
+                            return buckets.filter(b => b.rows.length > 0);
+                        }
+                    };
+
                     if (!filtered.length) {
                         finalHtml = `<div class="text-center py-8 text-slate-500 font-medium">No records found.</div>`;
+                    } else if (sub === 'ALL') {
+                        let totalIn = 0;
+                        let totalOut = 0;
+                        const htmlParts = [];
+
+                        if (cat === 'IN' || cat === 'ALL') {
+                            const inBuckets = buildCategorizedSummaryBuckets(filtered.filter(r => r.direction === 'IN'), 'IN');
+                            inBuckets.forEach(b => {
+                                const res = window.buildSummarySection(b.rows, mode, dateType, matrixCols, fyStartMonth, b.key, b.title, 'IN', b.options);
+                                totalIn += res.grandTotal;
+                                htmlParts.push(`<div class="mb-4">${res.html}</div>`);
+                                exportSections.push({ title: b.title, rows: res.exportRows, total: res.grandTotal });
+                            });
+                        }
+
+                        if (cat === 'OUT' || cat === 'ALL') {
+                            const outBuckets = buildCategorizedSummaryBuckets(filtered.filter(r => r.direction === 'OUT'), 'OUT');
+                            outBuckets.forEach(b => {
+                                const res = window.buildSummarySection(b.rows, mode, dateType, matrixCols, fyStartMonth, b.key, b.title, 'OUT', b.options);
+                                totalOut += res.grandTotal;
+                                htmlParts.push(`<div class="mb-4">${res.html}</div>`);
+                                exportSections.push({ title: b.title, rows: res.exportRows, total: res.grandTotal });
+                            });
+                        }
+
+                        if (cat === 'IN') {
+                            totalAmount = totalIn;
+                            finalHtml = htmlParts.join('') + `
+                                <table class="matrix-table grand-total-box" style="margin-top: 12px; margin-bottom: 0; border: 2px solid #111827; page-break-inside: avoid; break-inside: avoid;">
+                                    <colgroup><col style="width:78%"><col style="width:22%"></colgroup>
+                                    <tbody>
+                                        <tr class="bg-emerald-50">
+                                            <td class="text-left font-bold px-4 py-2.5 text-emerald-950 bg-emerald-50" style="font-size: 12px; border: 1px solid #111827;">මුළු ලැබීම් එකතුව</td>
+                                            <td class="num-cell text-right font-black text-emerald-950 bg-emerald-50 px-4 py-2.5" data-base-font="13" style="font-size: 13px; border: 1px solid #111827;">Rs. ${window.formatReportNum(totalIn, 2)}</td>
+                                        </tr>
+                                    </tbody>
+                                </table>`;
+                        } else if (cat === 'OUT') {
+                            totalAmount = -totalOut;
+                            finalHtml = htmlParts.join('') + `
+                                <table class="matrix-table grand-total-box" style="margin-top: 12px; margin-bottom: 0; border: 2px solid #111827; page-break-inside: avoid; break-inside: avoid;">
+                                    <colgroup><col style="width:78%"><col style="width:22%"></colgroup>
+                                    <tbody>
+                                        <tr class="bg-rose-50">
+                                            <td class="text-left font-bold px-4 py-2.5 text-rose-950 bg-rose-50" style="font-size: 12px; border: 1px solid #111827;">මුළු ගෙවීම් එකතුව</td>
+                                            <td class="num-cell text-right font-black text-rose-950 bg-rose-50 px-4 py-2.5" data-base-font="13" style="font-size: 13px; border: 1px solid #111827;">Rs. ${window.formatReportNum(totalOut, 2)}</td>
+                                        </tr>
+                                    </tbody>
+                                </table>`;
+                        } else {
+                            totalAmount = totalIn - totalOut;
+                            finalHtml = htmlParts.join('') + `
+                                <table class="matrix-table grand-total-box" style="margin-top: 14px; margin-bottom: 0; border: 2px solid #111827; page-break-inside: avoid; break-inside: avoid;">
+                                    <colgroup><col style="width:74%"><col style="width:26%"></colgroup>
+                                    <tbody>
+                                        <tr class="bg-emerald-50">
+                                            <td class="text-left font-bold px-4 py-2 text-emerald-900 bg-emerald-50" style="font-size: 12px; border: 1px solid #111827;">මුළු ලැබීම් එකතුව (Total Incomes)</td>
+                                            <td class="num-cell text-right font-black text-emerald-900 bg-emerald-50 px-4 py-2" data-base-font="12" style="font-size: 12px; border: 1px solid #111827;">Rs. ${window.formatReportNum(totalIn, 2)}</td>
+                                        </tr>
+                                        <tr class="bg-rose-50">
+                                            <td class="text-left font-bold px-4 py-2 text-rose-900 bg-rose-50" style="font-size: 12px; border: 1px solid #111827;">මුළු ගෙවීම් එකතුව (Total Payments)</td>
+                                            <td class="num-cell text-right font-black text-rose-900 bg-rose-50 px-4 py-2" data-base-font="12" style="font-size: 12px; border: 1px solid #111827;">Rs. ${window.formatReportNum(totalOut, 2)}</td>
+                                        </tr>
+                                        <tr class="bg-blue-50">
+                                            <td class="text-left font-bold px-4 py-2.5 text-blue-950 bg-blue-50" style="font-size: 12px; border: 1px solid #111827;">ශුද්ධ ශේෂය (Net Balance: ලැබීම් - ගෙවීම්)</td>
+                                            <td class="num-cell text-right font-black text-blue-950 bg-blue-50 px-4 py-2.5" data-base-font="13" style="font-size: 13px; border: 1px solid #111827;">Rs. ${window.formatReportNum(totalAmount, 2)}</td>
+                                        </tr>
+                                    </tbody>
+                                </table>`;
+                        }
                     } else if (cat === 'IN') {
                         const inRows = filtered.filter(r => r.direction === 'IN');
-                        const res = window.buildSummarySection(inRows, mode, dateType, matrixCols, fyStartMonth, sub, `${scopeLabel} අනුව මුදල් ලැබීම් සාරාංශය (Incomes Summary)`, 'IN');
+                        const secTitle = sub === 'Loan Interest'
+                            ? `${scopeLabel} අනුව පොලිය ලැබීම් සාරාංශය (Interest Received Summary)`
+                            : `${scopeLabel} අනුව මුදල් ලැබීම් සාරාංශය (Incomes Summary - ${sub})`;
+                        const res = window.buildSummarySection(inRows, mode, dateType, matrixCols, fyStartMonth, sub, secTitle, 'IN', { withoutGroupSplit });
                         totalAmount = res.grandTotal;
                         finalHtml = res.html;
-                        exportSections.push({ title: 'Incomes Summary', rows: res.exportRows, total: res.grandTotal });
+                        exportSections.push({ title: secTitle, rows: res.exportRows, total: res.grandTotal });
 
                         finalHtml += `
                             <table class="matrix-table grand-total-box" style="margin-top: 12px; margin-bottom: 0; border: 2px solid #111827; page-break-inside: avoid; break-inside: avoid;">
@@ -1817,16 +2023,25 @@
                                 <tbody>
                                     <tr class="bg-emerald-50">
                                         <td class="text-left font-bold px-4 py-2.5 text-emerald-950 bg-emerald-50" style="font-size: 12px; border: 1px solid #111827;">මුළු ලැබීම් එකතුව</td>
-                                        <td class="num-cell text-right font-black text-emerald-950 bg-emerald-50 px-4 py-2.5" data-base-font="13" style="font-size: 13px; border: 1px solid #111827;">Rs. ${res.grandTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                                        <td class="num-cell text-right font-black text-emerald-950 bg-emerald-50 px-4 py-2.5" data-base-font="13" style="font-size: 13px; border: 1px solid #111827;">Rs. ${window.formatReportNum(res.grandTotal, 2)}</td>
                                     </tr>
                                 </tbody>
                             </table>`;
                     } else if (cat === 'OUT') {
                         const outRows = filtered.filter(r => r.direction === 'OUT');
-                        const res = window.buildSummarySection(outRows, mode, dateType, matrixCols, fyStartMonth, sub, `${scopeLabel} අනුව මුදල් ගෙවීම් සාරාංශය (Payments Summary)`, 'OUT');
+                        const isOfficeExp = (sub === 'Office Expenses');
+                        const secTitle = isOfficeExp
+                            ? `${scopeLabel} අනුව කාර්යාලීය වියදම් සාරාංශය - ගිණුම් අනුව (Office Expenses by Account)`
+                            : `${scopeLabel} අනුව මුදල් ගෙවීම් සාරාංශය (Payments Summary - ${sub})`;
+                        const res = window.buildSummarySection(outRows, mode, dateType, matrixCols, fyStartMonth, sub, secTitle, 'OUT', {
+                            groupByExpenseAccount: isOfficeExp,
+                            branchExpenseMap,
+                            branchLabelFilter: branch,
+                            withoutGroupSplit
+                        });
                         totalAmount = -res.grandTotal;
                         finalHtml = res.html;
-                        exportSections.push({ title: 'Payments Summary', rows: res.exportRows, total: res.grandTotal });
+                        exportSections.push({ title: secTitle, rows: res.exportRows, total: res.grandTotal });
 
                         finalHtml += `
                             <table class="matrix-table grand-total-box" style="margin-top: 12px; margin-bottom: 0; border: 2px solid #111827; page-break-inside: avoid; break-inside: avoid;">
@@ -1834,35 +2049,51 @@
                                 <tbody>
                                     <tr class="bg-rose-50">
                                         <td class="text-left font-bold px-4 py-2.5 text-rose-950 bg-rose-50" style="font-size: 12px; border: 1px solid #111827;">මුළු ගෙවීම් එකතුව</td>
-                                        <td class="num-cell text-right font-black text-rose-950 bg-rose-50 px-4 py-2.5" data-base-font="13" style="font-size: 13px; border: 1px solid #111827;">Rs. ${res.grandTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                                        <td class="num-cell text-right font-black text-rose-950 bg-rose-50 px-4 py-2.5" data-base-font="13" style="font-size: 13px; border: 1px solid #111827;">Rs. ${window.formatReportNum(res.grandTotal, 2)}</td>
                                     </tr>
                                 </tbody>
                             </table>`;
                     } else {
                         const inRows = filtered.filter(r => r.direction === 'IN');
                         const outRows = filtered.filter(r => r.direction === 'OUT');
-                        const resIn = window.buildSummarySection(inRows, mode, dateType, matrixCols, fyStartMonth, sub, `${scopeLabel} අනුව මුදල් ලැබීම් සාරාංශය (Incomes Summary)`, 'IN');
-                        const resOut = window.buildSummarySection(outRows, mode, dateType, matrixCols, fyStartMonth, sub, `${scopeLabel} අනුව මුදල් ගෙවීම් සාරාංශය (Payments Summary)`, 'OUT');
-                        totalAmount = resIn.grandTotal - resOut.grandTotal;
+                        const isOfficeExp = (sub === 'Office Expenses');
+                        const parts = [];
+                        let inGrand = 0;
+                        let outGrand = 0;
+                        if (inRows.length > 0) {
+                            const resIn = window.buildSummarySection(inRows, mode, dateType, matrixCols, fyStartMonth, sub, `${scopeLabel} අනුව මුදල් ලැබීම් සාරාංශය (${sub})`, 'IN', { withoutGroupSplit });
+                            inGrand = resIn.grandTotal;
+                            parts.push(resIn.html);
+                            exportSections.push({ title: `Incomes Summary (${sub})`, rows: resIn.exportRows, total: resIn.grandTotal });
+                        }
+                        if (outRows.length > 0) {
+                            const resOut = window.buildSummarySection(outRows, mode, dateType, matrixCols, fyStartMonth, sub, `${scopeLabel} අනුව මුදල් ගෙවීම් සාරාංශය (${sub})`, 'OUT', {
+                                groupByExpenseAccount: isOfficeExp,
+                                branchExpenseMap,
+                                branchLabelFilter: branch,
+                                withoutGroupSplit
+                            });
+                            outGrand = resOut.grandTotal;
+                            parts.push(resOut.html);
+                            exportSections.push({ title: `Payments Summary (${sub})`, rows: resOut.exportRows, total: resOut.grandTotal });
+                        }
+                        totalAmount = inGrand - outGrand;
 
-                        exportSections.push({ title: 'Incomes Summary', rows: resIn.exportRows, total: resIn.grandTotal });
-                        exportSections.push({ title: 'Payments Summary', rows: resOut.exportRows, total: resOut.grandTotal });
-
-                        finalHtml = resIn.html + resOut.html + `
+                        finalHtml = parts.join('') + `
                             <table class="matrix-table grand-total-box" style="margin-top: 14px; margin-bottom: 0; border: 2px solid #111827; page-break-inside: avoid; break-inside: avoid;">
                                 <colgroup><col style="width:74%"><col style="width:26%"></colgroup>
                                 <tbody>
                                     <tr class="bg-emerald-50">
                                         <td class="text-left font-bold px-4 py-2 text-emerald-900 bg-emerald-50" style="font-size: 12px; border: 1px solid #111827;">මුළු ලැබීම් එකතුව (Total Incomes)</td>
-                                        <td class="num-cell text-right font-black text-emerald-900 bg-emerald-50 px-4 py-2" data-base-font="12" style="font-size: 12px; border: 1px solid #111827;">Rs. ${resIn.grandTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                                        <td class="num-cell text-right font-black text-emerald-900 bg-emerald-50 px-4 py-2" data-base-font="12" style="font-size: 12px; border: 1px solid #111827;">Rs. ${window.formatReportNum(inGrand, 2)}</td>
                                     </tr>
                                     <tr class="bg-rose-50">
                                         <td class="text-left font-bold px-4 py-2 text-rose-900 bg-rose-50" style="font-size: 12px; border: 1px solid #111827;">මුළු ගෙවීම් එකතුව (Total Payments)</td>
-                                        <td class="num-cell text-right font-black text-rose-900 bg-rose-50 px-4 py-2" data-base-font="12" style="font-size: 12px; border: 1px solid #111827;">Rs. ${resOut.grandTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                                        <td class="num-cell text-right font-black text-rose-900 bg-rose-50 px-4 py-2" data-base-font="12" style="font-size: 12px; border: 1px solid #111827;">Rs. ${window.formatReportNum(outGrand, 2)}</td>
                                     </tr>
                                     <tr class="bg-blue-50">
                                         <td class="text-left font-bold px-4 py-2.5 text-blue-950 bg-blue-50" style="font-size: 12px; border: 1px solid #111827;">ශුද්ධ ශේෂය (Net Balance: ලැබීම් - ගෙවීම්)</td>
-                                        <td class="num-cell text-right font-black text-blue-950 bg-blue-50 px-4 py-2.5" data-base-font="13" style="font-size: 13px; border: 1px solid #111827;">Rs. ${totalAmount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                                        <td class="num-cell text-right font-black text-blue-950 bg-blue-50 px-4 py-2.5" data-base-font="13" style="font-size: 13px; border: 1px solid #111827;">Rs. ${window.formatReportNum(totalAmount, 2)}</td>
                                     </tr>
                                 </tbody>
                             </table>`;
@@ -1881,8 +2112,8 @@
                     const containerEl = document.getElementById('table-custom-report');
                     containerEl.innerHTML = finalHtml;
                     document.getElementById('rpt-total-amount').innerText = cat === 'ALL'
-                        ? `Rs. ${totalAmount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-                        : `Rs. ${Math.abs(totalAmount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+                        ? `Rs. ${window.formatReportNum(totalAmount, 2)}`
+                        : `Rs. ${window.formatReportNum(Math.abs(totalAmount), 2)}`;
                     viewArea.classList.remove('hidden'); 
                     viewArea.classList.add('flex');
                     window.scrollToReportPreview();
@@ -1894,9 +2125,9 @@
                 }
 
                 // =========================================================
-                // DETAILED LOAN REPAYMENT REPORT (Photo 3 Format: ණය ලැබීම & පොලිය)
+                // REUSABLE DETAILED RENDERERS (Loan Repayment, Standard Member Matrix, Expense Vouchers)
                 // =========================================================
-                if (!isExpense && sub === 'Loan Repayment') {
+                const renderLoanRepaymentMatrixHtml = (txRows, opts = {}) => {
                     const yFromVal = dateType === 'YEAR' ? parseInt(document.getElementById('rpt-year-from')?.value || new Date().getFullYear(), 10) : undefined;
                     const yToVal = dateType === 'YEAR' ? parseInt(document.getElementById('rpt-year-to')?.value || yFromVal || new Date().getFullYear(), 10) : undefined;
                     const loanCols = buildLoanReportColumns({
@@ -1908,7 +2139,7 @@
                         rM,
                         rF,
                         rT,
-                        txDates: filtered.map(x => x.date)
+                        txDates: txRows.map(x => x.date)
                     });
 
                     const scopedLoanMembers = memType === 'SPECIFIC'
@@ -1916,11 +2147,13 @@
                         : window.appState.members;
 
                     const loanData = buildLoanRepaymentMatrixData({
-                        transactions: filtered,
+                        transactions: txRows,
                         members: scopedLoanMembers,
                         cols: loanCols,
                         fyStartMonth,
                         includeAllActiveMembers: memType !== 'PAID_ONLY',
+                        includeFinesCategory: opts.includeFinesCategory !== false,
+                        withoutGroupSplit,
                         sessionBranchId: window.appState.currentUser?.currentSessionBranchId || 'ALL',
                         selectedBranchId: branch,
                         selectedGroupId: grp,
@@ -1930,18 +2163,10 @@
                         resolveGroupName: window.getGroupName
                     });
 
-                    window.currentLoanMatrixData = loanData;
-                    window.currentMatrixStats = { totalMembers: loanData.totalMembers, unpaidMembers: loanData.unpaidMembers };
-                    totalAmount = loanData.grandCombinedTotal;
-
-                    if (loanData.cols.length > 6) document.getElementById('pdf-orientation').value = 'landscape';
-                    else document.getElementById('pdf-orientation').value = 'portrait';
-                    window.updatePrintOrientation();
-
+                    let html = '';
                     if (loanData.groups.length === 0) {
-                        finalHtml = `<div class="text-center py-8 text-slate-500 font-medium">No records found.</div>`;
+                        html = `<div class="text-center py-8 text-slate-500 font-medium">No records found.</div>`;
                     } else {
-                        finalHtml = '';
                         const hashW = 2.8;
                         const nameW = 14.5;
                         const dealW = 7.7;
@@ -1954,10 +2179,11 @@
                         loanData.groups.forEach(group => {
                             const yearThHtml = loanData.yearGroups.map(yg => `<th colspan="${yg.cols.length}" class="text-center font-bold bg-gray-100">${yg.yearLabel}</th>`).join('');
                             const monthThHtml = loanData.cols.map(c => `<th class="loan-month-th text-center font-bold bg-gray-50">${c.monthLabel}</th>`).join('');
+                            const groupLabelHtml = withoutGroupSplit ? 'සියලුම සාමාජිකයින් (All Members)' : `Group: ${group.name}`;
 
-                            finalHtml += `<div class="mb-6">`;
-                            finalHtml += `<div class="text-center font-bold text-slate-900 text-xs sm:text-sm mb-1.5">Branch: ${group.branch} | Group: ${group.name}</div>`;
-                            finalHtml += `<table class="matrix-table loan-matrix-table" style="margin-bottom:0;">${loanColGroup}
+                            html += `<div class="mb-6">`;
+                            html += `<div class="text-center font-bold text-slate-900 text-xs sm:text-sm mb-1.5">Branch: ${group.branch} | ${groupLabelHtml}</div>`;
+                            html += `<table class="matrix-table loan-matrix-table" style="margin-bottom:0;">${loanColGroup}
                                 <thead>
                                     <tr>
                                         <th rowspan="2" class="text-center align-middle">#</th>
@@ -1973,80 +2199,108 @@
                             let mIndex = 1;
                             Object.keys(group.members).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).forEach(mKey => {
                                 const mem = group.members[mKey];
-                                const isUnpaid = mem.txCount === 0 && mem.principalRowTotal <= 0 && mem.interestRowTotal <= 0;
+                                const isUnpaid = mem.txCount === 0 && mem.principalRowTotal <= 0 && mem.interestRowTotal <= 0 && mem.penaltyRowTotal <= 0;
                                 const rowCls = isUnpaid ? ' class="unpaid-member-row" style="background-color:#fee2e2;"' : '';
 
                                 // Row 1: ණය ලැබීම (Principal)
-                                finalHtml += `<tr${rowCls}>`;
-                                finalHtml += `<td rowspan="2" class="text-center font-bold row-span-cell align-middle ${isUnpaid ? 'text-red-800' : 'text-slate-600'}">${mIndex}</td>`;
-                                finalHtml += `<td rowspan="2" class="text-left font-semibold row-span-cell align-middle ${isUnpaid ? 'text-red-900' : 'text-slate-800'}">${mem.mNo} - ${mem.name}</td>`;
-                                finalHtml += `<td class="text-left font-semibold whitespace-nowrap ${isUnpaid ? 'text-red-900' : 'text-slate-700'}">ණය ලැබීම</td>`;
+                                html += `<tr${rowCls}>`;
+                                html += `<td rowspan="3" class="text-center font-bold row-span-cell align-middle ${isUnpaid ? 'text-red-800' : 'text-slate-600'}">${mIndex}</td>`;
+                                html += `<td rowspan="3" class="text-left font-semibold row-span-cell align-middle ${isUnpaid ? 'text-red-900' : 'text-slate-800'}">${mem.mNo} - ${mem.name}</td>`;
+                                html += `<td class="text-left font-semibold whitespace-nowrap ${isUnpaid ? 'text-red-900' : 'text-slate-700'}">ණය ලැබීම</td>`;
                                 loanData.cols.forEach(c => {
                                     const pv = mem.principalTotals[c.id] || 0;
-                                    finalHtml += window.renderNumTd(pv, 2, `font-medium ${pv > 0 ? 'text-slate-900' : (isUnpaid ? 'text-red-400' : 'text-slate-300')}`);
+                                    html += window.renderNumTd(pv, 2, `font-medium ${pv > 0 ? 'text-slate-900' : (isUnpaid ? 'text-red-400' : 'text-slate-300')}`);
                                 });
-                                finalHtml += window.renderNumTd(mem.principalRowTotal, 2, isUnpaid ? 'font-bold text-red-700' : 'font-bold text-blue-800 bg-blue-50/40');
-                                finalHtml += `</tr>`;
+                                html += window.renderNumTd(mem.principalRowTotal, 2, isUnpaid ? 'font-bold text-red-700' : 'font-bold text-blue-800 bg-blue-50/40');
+                                html += `</tr>`;
 
                                 // Row 2: පොලිය (Interest)
-                                finalHtml += `<tr${rowCls}>`;
-                                finalHtml += `<td class="text-left font-semibold whitespace-nowrap ${isUnpaid ? 'text-red-900' : 'text-slate-700'}">පොලිය</td>`;
+                                html += `<tr${rowCls}>`;
+                                html += `<td class="text-left font-semibold whitespace-nowrap ${isUnpaid ? 'text-red-900' : 'text-slate-700'}">පොලිය</td>`;
                                 loanData.cols.forEach(c => {
                                     const iv = mem.interestTotals[c.id] || 0;
-                                    finalHtml += window.renderNumTd(iv, 2, `font-medium ${iv > 0 ? 'text-emerald-800' : (isUnpaid ? 'text-red-400' : 'text-slate-300')}`);
+                                    html += window.renderNumTd(iv, 2, `font-medium ${iv > 0 ? 'text-emerald-800' : (isUnpaid ? 'text-red-400' : 'text-slate-300')}`);
                                 });
-                                finalHtml += window.renderNumTd(mem.interestRowTotal, 2, isUnpaid ? 'font-bold text-red-700' : 'font-bold text-emerald-800 bg-emerald-50/40');
-                                finalHtml += `</tr>`;
+                                html += window.renderNumTd(mem.interestRowTotal, 2, isUnpaid ? 'font-bold text-red-700' : 'font-bold text-emerald-800 bg-emerald-50/40');
+                                html += `</tr>`;
+
+                                // Row 3: දඩ මුදල් (Fines / Penalties)
+                                html += `<tr${rowCls}>`;
+                                html += `<td class="text-left font-semibold whitespace-nowrap ${isUnpaid ? 'text-red-900' : 'text-rose-700'}">දඩ මුදල්</td>`;
+                                loanData.cols.forEach(c => {
+                                    const fv = (mem.penaltyTotals && mem.penaltyTotals[c.id]) || 0;
+                                    html += window.renderNumTd(fv, 2, `font-medium ${fv > 0 ? 'text-rose-700' : (isUnpaid ? 'text-red-400' : 'text-slate-300')}`);
+                                });
+                                html += window.renderNumTd(mem.penaltyRowTotal || 0, 2, isUnpaid ? 'font-bold text-red-700' : 'font-bold text-rose-800 bg-rose-50/40');
+                                html += `</tr>`;
 
                                 mIndex++;
                             });
 
-                            // Group Totals Footer (Principal & Interest)
-                            finalHtml += `<tr class="col-total bg-slate-100">`;
-                            finalHtml += `<td rowspan="2" colspan="2" class="text-left font-bold uppercase text-xs px-4 py-2 align-middle text-black">එකතුව</td>`;
-                            finalHtml += `<td class="text-left font-bold text-blue-900 whitespace-nowrap">ණය ලැබීම</td>`;
+                            // Group Totals Footer (Principal, Interest & Fines)
+                            html += `<tr class="col-total bg-slate-100">`;
+                            html += `<td rowspan="3" colspan="2" class="text-left font-bold uppercase text-xs px-4 py-2 align-middle text-black">එකතුව</td>`;
+                            html += `<td class="text-left font-bold text-blue-900 whitespace-nowrap">ණය ලැබීම</td>`;
                             loanData.cols.forEach(c => {
-                                finalHtml += window.renderNumTd(group.principalColTotals[c.id] || 0, 2, 'text-blue-800 font-bold');
+                                html += window.renderNumTd(group.principalColTotals[c.id] || 0, 2, 'text-blue-800 font-bold');
                             });
-                            finalHtml += window.renderNumTd(group.principalGroupTotal, 2, 'text-blue-900 font-black');
-                            finalHtml += `</tr>`;
+                            html += window.renderNumTd(group.principalGroupTotal, 2, 'text-blue-900 font-black');
+                            html += `</tr>`;
 
-                            finalHtml += `<tr class="col-total bg-slate-100">`;
-                            finalHtml += `<td class="text-left font-bold text-emerald-800 whitespace-nowrap">පොලිය</td>`;
+                            html += `<tr class="col-total bg-slate-100">`;
+                            html += `<td class="text-left font-bold text-emerald-800 whitespace-nowrap">පොලිය</td>`;
                             loanData.cols.forEach(c => {
-                                finalHtml += window.renderNumTd(group.interestColTotals[c.id] || 0, 2, 'text-emerald-800 font-bold');
+                                html += window.renderNumTd(group.interestColTotals[c.id] || 0, 2, 'text-emerald-800 font-bold');
                             });
-                            finalHtml += window.renderNumTd(group.interestGroupTotal, 2, 'text-emerald-900 font-black');
-                            finalHtml += `</tr></tbody></table></div>`;
+                            html += window.renderNumTd(group.interestGroupTotal, 2, 'text-emerald-900 font-black');
+                            html += `</tr>`;
+
+                            html += `<tr class="col-total bg-slate-100">`;
+                            html += `<td class="text-left font-bold text-rose-800 whitespace-nowrap">දඩ මුදල්</td>`;
+                            loanData.cols.forEach(c => {
+                                html += window.renderNumTd((group.penaltyColTotals && group.penaltyColTotals[c.id]) || 0, 2, 'text-rose-800 font-bold');
+                            });
+                            html += window.renderNumTd(group.penaltyGroupTotal || 0, 2, 'text-rose-900 font-black');
+                            html += `</tr></tbody></table></div>`;
                         });
 
-                        finalHtml += `
-                            <table class="matrix-table grand-total-box" style="margin-top: 12px; margin-bottom: 0; border: 2px solid #111827; page-break-inside: avoid; break-inside: avoid;">
-                                <colgroup><col style="width:74%"><col style="width:26%"></colgroup>
-                                <tbody>
-                                    <tr class="bg-slate-50">
-                                        <td class="text-left font-bold px-4 py-2 text-slate-800" style="font-size: 12px; border: 1px solid #111827;">මුළු ණය ලැබීම (Total Principal Repaid)</td>
-                                        <td class="num-cell text-right font-bold text-blue-900 px-4 py-2" data-base-font="12" style="font-size: 12px; border: 1px solid #111827;">Rs. ${loanData.grandPrincipalTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-                                    </tr>
-                                    <tr class="bg-slate-50">
-                                        <td class="text-left font-bold px-4 py-2 text-slate-800" style="font-size: 12px; border: 1px solid #111827;">මුළු පොලී ලැබීම (Total Interest Received)</td>
-                                        <td class="num-cell text-right font-bold text-emerald-800 px-4 py-2" data-base-font="12" style="font-size: 12px; border: 1px solid #111827;">Rs. ${loanData.grandInterestTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-                                    </tr>
-                                    <tr class="bg-blue-50">
-                                        <td class="text-left font-bold px-4 py-2.5 text-blue-950 bg-blue-50" style="font-size: 12px; border: 1px solid #111827;">මුළු එකතුව (Principal + Interest)</td>
-                                        <td class="num-cell text-right font-black text-blue-950 bg-blue-50 px-4 py-2.5" data-base-font="13" style="font-size: 13px; border: 1px solid #111827;">Rs. ${loanData.grandCombinedTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-                                    </tr>
-                                </tbody>
-                            </table>`;
+                        if (!opts.omitGrandBox) {
+                            html += `
+                                <table class="matrix-table grand-total-box" style="margin-top: 12px; margin-bottom: 0; border: 2px solid #111827; page-break-inside: avoid; break-inside: avoid;">
+                                    <colgroup><col style="width:74%"><col style="width:26%"></colgroup>
+                                    <tbody>
+                                        <tr class="bg-slate-50">
+                                            <td class="text-left font-bold px-4 py-2 text-slate-800" style="font-size: 12px; border: 1px solid #111827;">මුළු ණය ලැබීම (Total Principal Repaid)</td>
+                                            <td class="num-cell text-right font-bold text-blue-900 px-4 py-2" data-base-font="12" style="font-size: 12px; border: 1px solid #111827;">Rs. ${window.formatReportNum(loanData.grandPrincipalTotal, 2)}</td>
+                                        </tr>
+                                        <tr class="bg-slate-50">
+                                            <td class="text-left font-bold px-4 py-2 text-slate-800" style="font-size: 12px; border: 1px solid #111827;">මුළු පොලී ලැබීම (Total Interest Received)</td>
+                                            <td class="num-cell text-right font-bold text-emerald-800 px-4 py-2" data-base-font="12" style="font-size: 12px; border: 1px solid #111827;">Rs. ${window.formatReportNum(loanData.grandInterestTotal, 2)}</td>
+                                        </tr>
+                                        <tr class="bg-slate-50">
+                                            <td class="text-left font-bold px-4 py-2 text-slate-800" style="font-size: 12px; border: 1px solid #111827;">මුළු දඩ මුදල් ලැබීම (Total Fines & Penalties)</td>
+                                            <td class="num-cell text-right font-bold text-rose-800 px-4 py-2" data-base-font="12" style="font-size: 12px; border: 1px solid #111827;">Rs. ${window.formatReportNum(loanData.grandPenaltyTotal, 2)}</td>
+                                        </tr>
+                                        <tr class="bg-blue-50">
+                                            <td class="text-left font-bold px-4 py-2.5 text-blue-950 bg-blue-50" style="font-size: 12px; border: 1px solid #111827;">මුළු එකතුව (Principal + Interest + Fines)</td>
+                                            <td class="num-cell text-right font-black text-blue-950 bg-blue-50 px-4 py-2.5" data-base-font="13" style="font-size: 13px; border: 1px solid #111827;">Rs. ${window.formatReportNum(loanData.grandCombinedTotal, 2)}</td>
+                                        </tr>
+                                    </tbody>
+                                </table>`;
+                        }
                     }
-                } else if (!isExpense) {
-                    let matrix = {}; 
+                    return { html, loanData, isLandscape: loanData.cols.length > 6 };
+                };
+
+                const renderStandardDetailedMatrixHtml = (txRows, opts = {}) => {
+                    let matrix = {};
                     let isCustomMultiRowMode = (dateType === 'CUSTOM' || dateType === 'ALL');
+                    let sectionSignedTotal = 0;
 
                     const ensureMatrixMember = (bRaw, gRaw, memNo, memName) => {
-                        const gName = window.getGroupName(gRaw);
                         const bName = window.getBranchName(bRaw);
-                        const gKey = `${bName}|||${gName}`;
+                        const gName = withoutGroupSplit ? 'සියලුම සාමාජිකයින් (All Members)' : window.getGroupName(gRaw);
+                        const gKey = withoutGroupSplit ? `${bName}|||__ALL_MEMBERS__` : `${bName}|||${gName}`;
                         if (!matrix[gKey]) matrix[gKey] = { name: gName, branch: bName, members: {} };
                         if (!matrix[gKey].members[memNo]) {
                             matrix[gKey].members[memNo] = {
@@ -2061,7 +2315,6 @@
                         return matrix[gKey].members[memNo];
                     };
 
-                    // When "All Members" is selected, include all active members in scope (paid + unpaid) in order inside each group
                     if (memType === 'ALL') {
                         const sessionBranchId = window.appState.currentUser?.currentSessionBranchId || 'ALL';
                         window.appState.members.forEach(m => {
@@ -2076,150 +2329,80 @@
                             }
                         });
                     }
-                    
-                    filtered.forEach(r => {
-                        totalAmount += r.direction === 'IN' ? r.amount : -r.amount;
+
+                    txRows.forEach(r => {
+                        sectionSignedTotal += r.direction === 'IN' ? r.amount : -r.amount;
                         const memberEntry = ensureMatrixMember(r.mBranch, r.mGroup, String(r.mNo), r.mName);
                         memberEntry.txCount = (memberEntry.txCount || 0) + 1;
-                        
-                        let periodKey = ''; 
-                        
+
+                        let periodKey = '';
                         if (dateType === 'YEAR') {
                             const dp = window.parseIsoDateParts(r.date);
                             if (!dp) return;
                             const { y, m } = dp;
-                            
-                            let targetFYStartYear = y;
-                            if (m < fyStartMonth) targetFYStartYear = y - 1;
-                            
-                            if (fyStartMonth === 1) periodKey = `${targetFYStartYear}`;
-                            else periodKey = `${targetFYStartYear}-${targetFYStartYear + 1}`;
-                            
+                            let targetFYStartYear = m < fyStartMonth ? y - 1 : y;
+                            periodKey = (fyStartMonth === 1) ? `${targetFYStartYear}` : `${targetFYStartYear}-${targetFYStartYear + 1}`;
                             memberEntry.totals[periodKey] = (memberEntry.totals[periodKey] || 0) + r.amount;
                             memberEntry.rowTotal += r.amount;
-                        } 
-                        else if (dateType === 'MONTH') {
-                            // Always record full receipt amount strictly on its receipt date
-                            periodKey = r.date.substring(0, 7); 
+                        } else if (dateType === 'MONTH') {
+                            periodKey = r.date.substring(0, 7);
                             memberEntry.totals[periodKey] = (memberEntry.totals[periodKey] || 0) + r.amount;
                             memberEntry.rowTotal += r.amount;
-                        } 
-                        else if (isCustomMultiRowMode) {
+                        } else if (isCustomMultiRowMode) {
                             const dp = window.parseIsoDateParts(r.date);
                             if (!dp) return;
                             const { y, m } = dp;
-                            
-                            let targetFYStartYear = y;
-                            if (m < fyStartMonth) targetFYStartYear = y - 1;
-                            
-                            let yearKey = `${targetFYStartYear}-${targetFYStartYear + 1}`; 
-                            
-                            if(!memberEntry.years[yearKey]) {
+                            let targetFYStartYear = m < fyStartMonth ? y - 1 : y;
+                            let yearKey = `${targetFYStartYear}-${targetFYStartYear + 1}`;
+                            if (!memberEntry.years[yearKey]) {
                                 memberEntry.years[yearKey] = { totals: {}, rowTotal: 0 };
                             }
-                            
-                            // Always record full receipt amount strictly on its receipt date
                             let mStr = String(m).padStart(2, '0');
                             memberEntry.years[yearKey].totals[mStr] = (memberEntry.years[yearKey].totals[mStr] || 0) + r.amount;
                             memberEntry.years[yearKey].rowTotal += r.amount;
                             memberEntry.mRowTotal += r.amount;
                         }
                     });
-                    
+
                     const sortedGroupKeys = Object.keys(matrix).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
                     let matrixCols = [];
                     let totalMemberCount = 0;
                     let unpaidMemberCount = 0;
-                    
+                    let html = '';
+
                     if (dateType === 'YEAR') {
                         const yFrom = parseInt(document.getElementById('rpt-year-from').value);
                         const yTo = parseInt(document.getElementById('rpt-year-to').value);
-                        
                         for (let y = yFrom; y <= yTo; y++) {
                             let label = (fyStartMonth === 1) ? `${y}` : `${y}-${y+1}`;
                             matrixCols.push({ id: label, label: label, year: "Annual" });
                         }
-                        
-                        window.currentMatrixData = { isMatrix: true, cols: matrixCols, matrix: matrix, totalAmount: totalAmount };
-                        
-                        if(matrixCols.length > 6) document.getElementById('pdf-orientation').value = 'landscape';
-                        else document.getElementById('pdf-orientation').value = 'portrait';
-                        window.updatePrintOrientation(); 
-                        
-                        finalHtml = '';
-                        sortedGroupKeys.forEach(gNameKey => {
-                            const group = matrix[gNameKey];
-                            finalHtml += `<table class="matrix-table">`;
-                            finalHtml += window.buildMatrixColGroup(matrixCols.length, false);
-                            finalHtml += `
-                                <thead>
-                                    <tr><th colspan="${matrixCols.length + 3}" class="text-blue-900 text-sm py-2 text-left px-4 border-b-2 border-black bg-gray-200">Branch: ${group.branch} | Group: ${group.name}</th></tr>
-                                    <tr>
-                                        <th class="text-center">#</th>
-                                        <th class="text-left">සාමාජික නම</th>
-                                        ${matrixCols.map(c => `<th class="text-center whitespace-nowrap pt-1"><div class="text-[9px] text-slate-500 font-bold mb-0.5 leading-none text-center">${c.year}</div><div class="text-center">${c.label}</div></th>`).join('')}
-                                        <th class="text-right text-blue-800 align-bottom">එකතුව</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                            `;
-                            
-                            let groupColTotals = {};
-                            matrixCols.forEach(c => groupColTotals[c.id] = 0);
-                            let groupRowTotal = 0;
-                            let mIndex = 1;
-
-                            Object.keys(group.members).sort((a,b) => a.localeCompare(b, undefined, {numeric: true})).forEach(mNo => {
-                                const mem = group.members[mNo];
-                                const isUnpaid = isUnpaidMatrixMember(mem);
-                                totalMemberCount++;
-                                if (isUnpaid) unpaidMemberCount++;
-                                const rowClass = isUnpaid ? ' class="unpaid-member-row" style="background-color:#fee2e2;"' : '';
-                                finalHtml += `<tr${rowClass}>`;
-                                finalHtml += `<td class="text-center font-bold ${isUnpaid ? 'text-red-800' : 'text-slate-500'}">${String(mIndex).padStart(2,'0')}</td>`;
-                                finalHtml += `<td class="font-semibold ${isUnpaid ? 'text-red-900' : 'text-slate-800'} text-left">${mNo} - ${mem.name}</td>`;
-                                
-                                matrixCols.forEach(c => {
-                                    const val = mem.totals[c.id] || 0;
-                                    groupColTotals[c.id] += val;
-                                    finalHtml += window.renderNumTd(val, 2, `font-medium ${val > 0 ? 'text-slate-800' : (isUnpaid ? 'text-red-400' : 'text-slate-300')}`);
-                                });
-                                
-                                groupRowTotal += mem.rowTotal;
-                                finalHtml += window.renderNumTd(mem.rowTotal, 2, isUnpaid ? 'font-bold text-red-700' : 'font-bold text-blue-700 bg-blue-50/50');
-                                finalHtml += `</tr>`;
-                                mIndex++;
-                            });
-                            
-                            finalHtml += `<tr class="col-total bg-slate-100">`;
-                            finalHtml += `<td colspan="2" class="text-left font-bold uppercase text-xs px-4 py-2 text-black">එකතුව</td>`;
-                            matrixCols.forEach(c => {
-                                finalHtml += window.renderNumTd(groupColTotals[c.id], 2, 'text-blue-800 font-bold');
-                            });
-                            finalHtml += window.renderNumTd(groupRowTotal, 2, 'text-blue-900 font-black');
-                            finalHtml += `</tr></tbody></table>`;
-                        });
-                        
                     } else if (dateType === 'MONTH') {
                         rM.sort((a,b) => parseInt(a) - parseInt(b)).forEach(sm => {
                             let mLabel = monthNames.find(x => x.id === sm).label;
                             matrixCols.push({ id: `${rY}-${sm}`, label: mLabel, year: rY });
                         });
-                        
-                        window.currentMatrixData = { isMatrix: true, cols: matrixCols, matrix: matrix, totalAmount: totalAmount };
-                        
-                        if(matrixCols.length > 6) document.getElementById('pdf-orientation').value = 'landscape';
-                        else document.getElementById('pdf-orientation').value = 'portrait';
-                        window.updatePrintOrientation(); 
-                        
-                        finalHtml = '';
+                    } else if (isCustomMultiRowMode) {
+                        for (let m = 0; m < 12; m++) {
+                            let actualMonth = ((fyStartMonth - 1 + m) % 12) + 1;
+                            let sm = String(actualMonth).padStart(2, '0');
+                            matrixCols.push({ id: sm, label: shortMonthNames[sm] });
+                        }
+                    }
+
+                    const headerBannerText = (group) => {
+                        const gLabel = withoutGroupSplit ? 'සියලුම සාමාජිකයින් (All Members)' : `Group: ${group.name}`;
+                        return `Branch: ${group.branch} | ${gLabel}`;
+                    };
+
+                    if (dateType === 'YEAR' || dateType === 'MONTH') {
                         sortedGroupKeys.forEach(gNameKey => {
                             const group = matrix[gNameKey];
-                            finalHtml += `<table class="matrix-table">`;
-                            finalHtml += window.buildMatrixColGroup(matrixCols.length, false);
-                            finalHtml += `
+                            html += `<table class="matrix-table">`;
+                            html += window.buildMatrixColGroup(matrixCols.length, false);
+                            html += `
                                 <thead>
-                                    <tr><th colspan="${matrixCols.length + 3}" class="text-blue-900 text-sm py-2 text-left px-4 border-b-2 border-black bg-gray-200">Branch: ${group.branch} | Group: ${group.name}</th></tr>
+                                    <tr><th colspan="${matrixCols.length + 3}" class="text-blue-900 text-sm py-2 text-left px-4 border-b-2 border-black bg-gray-200">${headerBannerText(group)}</th></tr>
                                     <tr>
                                         <th class="text-center">#</th>
                                         <th class="text-left">සාමාජික නම</th>
@@ -2229,7 +2412,6 @@
                                 </thead>
                                 <tbody>
                             `;
-                            
                             let groupColTotals = {};
                             matrixCols.forEach(c => groupColTotals[c.id] = 0);
                             let groupRowTotal = 0;
@@ -2241,52 +2423,36 @@
                                 totalMemberCount++;
                                 if (isUnpaid) unpaidMemberCount++;
                                 const rowClass = isUnpaid ? ' class="unpaid-member-row" style="background-color:#fee2e2;"' : '';
-                                finalHtml += `<tr${rowClass}>`;
-                                finalHtml += `<td class="text-center font-bold ${isUnpaid ? 'text-red-800' : 'text-slate-500'}">${String(mIndex).padStart(2,'0')}</td>`;
-                                finalHtml += `<td class="font-semibold ${isUnpaid ? 'text-red-900' : 'text-slate-800'} text-left">${mNo} - ${mem.name}</td>`;
-                                
+                                html += `<tr${rowClass}>`;
+                                html += `<td class="text-center font-bold ${isUnpaid ? 'text-red-800' : 'text-slate-500'}">${String(mIndex).padStart(2,'0')}</td>`;
+                                html += `<td class="font-semibold ${isUnpaid ? 'text-red-900' : 'text-slate-800'} text-left">${mNo} - ${mem.name}</td>`;
                                 matrixCols.forEach(c => {
                                     const val = mem.totals[c.id] || 0;
                                     groupColTotals[c.id] += val;
-                                    finalHtml += window.renderNumTd(val, 2, `font-medium ${val > 0 ? 'text-slate-800' : (isUnpaid ? 'text-red-400' : 'text-slate-300')}`);
+                                    html += window.renderNumTd(val, 2, `font-medium ${val > 0 ? 'text-slate-800' : (isUnpaid ? 'text-red-400' : 'text-slate-300')}`);
                                 });
-                                
                                 groupRowTotal += mem.rowTotal;
-                                finalHtml += window.renderNumTd(mem.rowTotal, 2, isUnpaid ? 'font-bold text-red-700' : 'font-bold text-blue-700 bg-blue-50/50');
-                                finalHtml += `</tr>`;
+                                html += window.renderNumTd(mem.rowTotal, 2, isUnpaid ? 'font-bold text-red-700' : 'font-bold text-blue-700 bg-blue-50/50');
+                                html += `</tr>`;
                                 mIndex++;
                             });
-                            
-                            finalHtml += `<tr class="col-total bg-slate-100">`;
-                            finalHtml += `<td colspan="2" class="text-left font-bold uppercase text-xs px-4 py-2 text-black">එකතුව</td>`;
+
+                            html += `<tr class="col-total bg-slate-100">`;
+                            html += `<td colspan="2" class="text-left font-bold uppercase text-xs px-4 py-2 text-black">එකතුව</td>`;
                             matrixCols.forEach(c => {
-                                finalHtml += window.renderNumTd(groupColTotals[c.id], 2, 'text-blue-800 font-bold');
+                                html += window.renderNumTd(groupColTotals[c.id], 2, 'text-blue-800 font-bold');
                             });
-                            finalHtml += window.renderNumTd(groupRowTotal, 2, 'text-blue-900 font-black');
-                            finalHtml += `</tr></tbody></table>`;
+                            html += window.renderNumTd(groupRowTotal, 2, 'text-blue-900 font-black');
+                            html += `</tr></tbody></table>`;
                         });
-                        
                     } else if (isCustomMultiRowMode) {
-                        for (let m = 0; m < 12; m++) {
-                            let actualMonth = ((fyStartMonth - 1 + m) % 12) + 1;
-                            let sm = String(actualMonth).padStart(2, '0');
-                            let mLabel = shortMonthNames[sm];
-                            matrixCols.push({ id: sm, label: mLabel });
-                        }
-
-                        window.currentMatrixData = { isMatrix: true, cols: matrixCols, matrix: matrix, totalAmount: totalAmount };
-
-                        document.getElementById('pdf-orientation').value = 'landscape';
-                        window.updatePrintOrientation(); 
-                        
-                        finalHtml = '';
                         sortedGroupKeys.forEach(gNameKey => {
                             const group = matrix[gNameKey];
-                            finalHtml += `<table class="matrix-table">`;
-                            finalHtml += window.buildMatrixColGroup(matrixCols.length, true);
-                            finalHtml += `
+                            html += `<table class="matrix-table">`;
+                            html += window.buildMatrixColGroup(matrixCols.length, true);
+                            html += `
                                 <thead>
-                                    <tr><th colspan="16" class="text-blue-900 text-sm py-2 text-left px-4 border-b-2 border-black bg-gray-200">Branch: ${group.branch} | Group: ${group.name}</th></tr>
+                                    <tr><th colspan="16" class="text-blue-900 text-sm py-2 text-left px-4 border-b-2 border-black bg-gray-200">${headerBannerText(group)}</th></tr>
                                     <tr>
                                         <th class="text-center">#</th>
                                         <th class="text-left">සාමාජික නම</th>
@@ -2297,10 +2463,9 @@
                                 </thead>
                                 <tbody>
                             `;
-                            
                             let groupRowTotal = 0;
                             let mIndex = 1;
-                            
+
                             Object.keys(group.members).sort((a,b) => a.localeCompare(b, undefined, {numeric: true})).forEach(mNo => {
                                 const mem = group.members[mNo];
                                 const isUnpaid = isUnpaidMatrixMember(mem);
@@ -2309,65 +2474,123 @@
                                 const rawYears = Object.keys(mem.years).sort();
                                 const yearsList = rawYears.length > 0 ? rawYears : ['-'];
                                 const rowClass = isUnpaid ? ' class="unpaid-member-row" style="background-color:#fee2e2;"' : '';
-                                
+
                                 yearsList.forEach((yKey, yIndex) => {
                                     const yData = mem.years[yKey] || { totals: {}, rowTotal: 0 };
-                                    finalHtml += `<tr${rowClass}>`;
-                                    
+                                    html += `<tr${rowClass}>`;
                                     if (yIndex === 0) {
-                                        finalHtml += `<td class="text-center font-bold ${isUnpaid ? 'text-red-800' : 'text-slate-500'} row-span-cell" rowspan="${yearsList.length}">${String(mIndex).padStart(2,'0')}</td>`;
-                                        finalHtml += `<td class="font-semibold ${isUnpaid ? 'text-red-900' : 'text-slate-800'} text-left row-span-cell" rowspan="${yearsList.length}">${mNo} - ${mem.name}</td>`;
+                                        html += `<td class="text-center font-bold ${isUnpaid ? 'text-red-800' : 'text-slate-500'} row-span-cell" rowspan="${yearsList.length}">${String(mIndex).padStart(2,'0')}</td>`;
+                                        html += `<td class="font-semibold ${isUnpaid ? 'text-red-900' : 'text-slate-800'} text-left row-span-cell" rowspan="${yearsList.length}">${mNo} - ${mem.name}</td>`;
                                     }
-                                    
-                                    finalHtml += `<td class="text-center font-bold ${isUnpaid ? 'text-red-700' : 'text-blue-800 bg-blue-50/30'}" style="font-size:10px;">${yKey}</td>`;
-                                    
+                                    html += `<td class="text-center font-bold ${isUnpaid ? 'text-red-700' : 'text-blue-800 bg-blue-50/30'}" style="font-size:10px;">${yKey}</td>`;
                                     matrixCols.forEach(c => {
                                         const val = yData.totals[c.id] || 0;
-                                        finalHtml += window.renderNumTd(val, 0, `font-medium ${val > 0 ? 'text-slate-800' : (isUnpaid ? 'text-red-400' : 'text-slate-300')}`);
+                                        html += window.renderNumTd(val, 0, `font-medium ${val > 0 ? 'text-slate-800' : (isUnpaid ? 'text-red-400' : 'text-slate-300')}`);
                                     });
-                                    
-                                    finalHtml += window.renderNumTd(yData.rowTotal, 0, isUnpaid ? 'font-bold text-red-700' : 'font-bold text-blue-700 bg-blue-50/50');
-                                    finalHtml += `</tr>`;
+                                    html += window.renderNumTd(yData.rowTotal, 0, isUnpaid ? 'font-bold text-red-700' : 'font-bold text-blue-700 bg-blue-50/50');
+                                    html += `</tr>`;
                                 });
-                                
+
                                 groupRowTotal += mem.mRowTotal;
                                 mIndex++;
                             });
-                            
-                            finalHtml += `<tr class="col-total bg-slate-100">`;
-                            finalHtml += `<td colspan="3" class="text-left font-bold uppercase text-xs px-4 py-2 text-black">එකතුව</td>`;
-                            matrixCols.forEach(c => {
-                                finalHtml += `<td class="bg-gray-100 border-gray-300"></td>`;
+
+                            html += `<tr class="col-total bg-slate-100">`;
+                            html += `<td colspan="3" class="text-left font-bold uppercase text-xs px-4 py-2 text-black">එකතුව</td>`;
+                            matrixCols.forEach(() => {
+                                html += `<td class="bg-gray-100 border-gray-300"></td>`;
                             });
-                            finalHtml += window.renderNumTd(groupRowTotal, 0, 'text-blue-900 font-black');
-                            finalHtml += `</tr></tbody></table>`;
+                            html += window.renderNumTd(groupRowTotal, 0, 'text-blue-900 font-black');
+                            html += `</tr></tbody></table>`;
                         });
                     }
 
-                    window.currentMatrixStats = { totalMembers: totalMemberCount, unpaidMembers: unpaidMemberCount };
-
                     if (sortedGroupKeys.length === 0) {
-                        finalHtml = `<div class="text-center py-8 text-slate-500 font-medium">No records found.</div>`;
-                    } else {
-                        finalHtml += `
+                        html = `<div class="text-center py-8 text-slate-500 font-medium">No records found.</div>`;
+                    } else if (!opts.omitGrandBox) {
+                        html += `
                             <table class="matrix-table grand-total-box" style="margin-top: 12px; margin-bottom: 0; border: 2px solid #111827; page-break-inside: avoid; break-inside: avoid;">
                                 <colgroup><col style="width:78%"><col style="width:22%"></colgroup>
                                 <tbody>
                                     <tr class="bg-blue-50">
                                         <td class="text-left font-bold px-4 py-2.5 text-blue-950 bg-blue-50" style="font-size: 12px; border: 1px solid #111827;">මුළු එකතුව</td>
-                                        <td class="num-cell text-right font-black text-blue-950 bg-blue-50 px-4 py-2.5" data-base-font="13" style="font-size: 13px; border: 1px solid #111827;">Rs. ${Math.abs(totalAmount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                                        <td class="num-cell text-right font-black text-blue-950 bg-blue-50 px-4 py-2.5" data-base-font="13" style="font-size: 13px; border: 1px solid #111827;">Rs. ${window.formatReportNum(Math.abs(sectionSignedTotal), 2)}</td>
                                     </tr>
                                 </tbody>
-                            </table>
+                            </table>`;
+                    }
+
+                    return {
+                        html,
+                        matrixData: { isMatrix: true, cols: matrixCols, matrix, totalAmount: sectionSignedTotal },
+                        totalSigned: sectionSignedTotal,
+                        totalMembers: totalMemberCount,
+                        unpaidMembers: unpaidMemberCount,
+                        isLandscape: isCustomMultiRowMode || matrixCols.length > 6
+                    };
+                };
+
+                const renderExpenseVoucherHtml = (txRows) => {
+                    let sectionSigned = 0;
+                    const accSummaryMap = new Map();
+                    const enrichedRows = txRows.map(r => {
+                        const signedAmt = r.direction === 'IN' ? r.amount : -r.amount;
+                        sectionSigned += signedAmt;
+                        const bId = window.getBranchId(r.mBranch || r.branchId);
+                        const bName = window.getBranchName(r.mBranch || r.branchId) || '-';
+                        const accInfo = r.category === 'Office Expenses' || r.category === 'Office Salaries'
+                            ? extractExpenseAccountInfo({ ...r, branchId: bId }, branchExpenseMap)
+                            : { code: r.category || 'Other', name: r.category || 'Other', label: r.category || 'Other' };
+                        const mapKey = branch === 'ALL' ? `${bName}|||${accInfo.code}|||${accInfo.label}` : `${accInfo.code}|||${accInfo.label}`;
+                        const displayAccLabel = branch === 'ALL' ? `[${bName}] ${accInfo.label}` : accInfo.label;
+                        if (!accSummaryMap.has(mapKey)) {
+                            accSummaryMap.set(mapKey, { label: displayAccLabel, count: 0, amount: 0 });
+                        }
+                        const entry = accSummaryMap.get(mapKey);
+                        entry.count += 1;
+                        entry.amount += r.amount;
+                        return { ...r, resolvedAccountLabel: displayAccLabel };
+                    });
+
+                    const accSummaryList = Array.from(accSummaryMap.values()).sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }));
+                    const summaryTotal = accSummaryList.reduce((acc, x) => acc + x.amount, 0);
+
+                    let html = '';
+                    if (enrichedRows.length > 0 && accSummaryList.length > 0) {
+                        html += `
+                            <div class="mb-5">
+                                <div class="text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wide">කාර්යාල ගිණුම් අනුව සාරාංශය (Account-Wise Summary)</div>
+                                <table class="matrix-table">
+                                    <colgroup><col style="width:7%"><col style="width:53%"><col style="width:16%"><col style="width:24%"></colgroup>
+                                    <thead>
+                                        <tr>
+                                            <th class="text-center">#</th>
+                                            <th class="text-left">ගිණුම (Expense Account)</th>
+                                            <th class="text-center">වවුචර් ගණන</th>
+                                            <th class="text-right text-rose-800">එකතුව (Rs)</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        ${accSummaryList.map((acc, idx) => `
+                                            <tr>
+                                                <td class="text-center font-bold text-slate-500">${String(idx + 1).padStart(2, '0')}</td>
+                                                <td class="text-left font-bold text-slate-800">${escapeRptHtml(acc.label)}</td>
+                                                <td class="text-center font-semibold text-slate-600">${acc.count}</td>
+                                                <td class="num-cell text-right font-bold text-rose-700">${window.formatReportNum(acc.amount, 2)}</td>
+                                            </tr>
+                                        `).join('')}
+                                        <tr class="col-total bg-slate-100">
+                                            <td colspan="2" class="text-left font-bold uppercase text-xs px-4 py-2 text-black">මුළු එකතුව</td>
+                                            <td class="text-center font-bold text-xs">${enrichedRows.length}</td>
+                                            <td class="num-cell text-right font-black text-rose-900">Rs. ${window.formatReportNum(summaryTotal, 2)}</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
                         `;
                     }
 
-                } else {
-                    window.currentMatrixData = null; 
-                    document.getElementById('pdf-orientation').value = 'portrait';
-                    window.updatePrintOrientation();
-                    
-                    finalHtml = `
+                    html += `
                     <table class="w-full min-w-[750px] text-sm text-left text-slate-600 border-collapse">
                         <thead class="text-xs text-slate-500 uppercase bg-slate-100 sticky top-0 shadow-sm z-10">
                             <tr>
@@ -2380,34 +2603,203 @@
                         </thead>
                         <tbody>
                     `;
-                    
-                    if(!filtered.length) {
-                        finalHtml += `<tr><td colspan="5" class="text-center py-8 text-slate-500 font-medium">No records found.</td></tr>`;
+
+                    if (!enrichedRows.length) {
+                        html += `<tr><td colspan="5" class="text-center py-8 text-slate-500 font-medium">No records found.</td></tr>`;
                     } else {
-                        filtered.forEach(r => {
-                            totalAmount += r.direction === 'IN' ? r.amount : -r.amount;
-                            finalHtml += `
+                        enrichedRows.forEach(r => {
+                            html += `
                                 <tr class="hover:bg-slate-50 transition border border-gray-300 text-black">
                                     <td class="px-4 py-3.5 text-xs">${r.date}</td>
-                                    <td class="px-4 py-3.5 font-semibold text-xs">${r.receiptNo}</td>
-                                    <td class="px-4 py-3.5 text-sm font-bold">${r.category}</td>
-                                    <td class="px-4 py-3.5 text-xs font-medium">${r.details || '-'}</td>
-                                    <td class="px-4 py-3.5 text-right font-bold text-sm">Rs. ${r.amount.toFixed(2)}</td>
+                                    <td class="px-4 py-3.5 font-semibold text-xs">${escapeRptHtml(r.receiptNo)}</td>
+                                    <td class="px-4 py-3.5 text-sm font-bold">${escapeRptHtml(r.resolvedAccountLabel)}</td>
+                                    <td class="px-4 py-3.5 text-xs font-medium">${escapeRptHtml(r.details || '-')}</td>
+                                    <td class="px-4 py-3.5 text-right font-bold text-sm">Rs. ${window.formatReportNum(r.amount, 2)}</td>
                                 </tr>`;
                         });
-                        finalHtml += `
+                        html += `
                             <tr class="bg-gray-200 font-bold text-black" style="border-top: 2px solid #111827; page-break-inside: avoid; break-inside: avoid;">
                                 <td colspan="4" class="px-4 py-3 text-left font-bold text-xs border border-gray-400 bg-gray-200 text-black">මුළු එකතුව</td>
-                                <td class="px-4 py-3 text-right font-black text-sm border border-gray-400 bg-gray-200 text-blue-900">Rs. ${Math.abs(totalAmount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                                <td class="px-4 py-3 text-right font-black text-sm border border-gray-400 bg-gray-200 text-blue-900">Rs. ${window.formatReportNum(Math.abs(sectionSigned), 2)}</td>
                             </tr>`;
                     }
-                    finalHtml += `</tbody></table>`;
+                    html += `</tbody></table>`;
+                    return { html, accSummaryList, enrichedRows, totalSigned: sectionSigned };
+                };
+
+                // =========================================================
+                // DETAILED REPORT DISPATCH
+                // =========================================================
+                if (!isExpense && sub === 'Loan Repayment') {
+                    const out = renderLoanRepaymentMatrixHtml(filtered, { includeFinesCategory: true });
+                    window.currentLoanMatrixData = out.loanData;
+                    window.currentMatrixStats = { totalMembers: out.loanData.totalMembers, unpaidMembers: out.loanData.unpaidMembers };
+                    totalAmount = out.loanData.grandCombinedTotal;
+                    document.getElementById('pdf-orientation').value = out.isLandscape ? 'landscape' : 'portrait';
+                    window.updatePrintOrientation();
+                    finalHtml = out.html;
+                } else if (sub === 'ALL') {
+                    if (!filtered.length) {
+                        finalHtml = `<div class="text-center py-8 text-slate-500 font-medium">No records found.</div>`;
+                        document.getElementById('pdf-orientation').value = 'portrait';
+                        window.updatePrintOrientation();
+                    } else {
+                        const multiSections = [];
+                        let needLandscape = false;
+                        let sumIn = 0;
+                        let sumOut = 0;
+                        const htmlBlocks = [];
+
+                        const makeSectionBanner = (title, isOut) => {
+                            const cls = isOut ? 'bg-rose-100 text-rose-900 border-rose-300' : 'bg-emerald-100 text-emerald-900 border-emerald-300';
+                            return `<div class="${cls} border px-4 py-2 rounded-lg font-bold text-sm mb-2">${title}</div>`;
+                        };
+
+                        if (cat === 'IN' || cat === 'ALL') {
+                            const inBuckets = [
+                                { key: 'Entrance Fee', title: 'ප්‍රවේශ ගාස්තු (Entrance Fee)', txs: [] },
+                                { key: 'Membership Fee', title: 'සාමාජික මුදල් (Membership Fee)', txs: [] },
+                                { key: 'Loan Repayment', title: 'ණය ආපසු ගෙවීම් (Loan Repayment)', txs: [] },
+                                { key: 'Loan Interest', title: 'පොලිය ලැබීම් (Interest Received)', txs: [] },
+                                { key: 'Fines', title: 'දඩ මුදල් (Fines)', txs: [] },
+                                { key: 'Other', title: 'වෙනත් ලැබීම් (Other Incomes)', txs: [] }
+                            ];
+                            filtered.filter(r => r.direction === 'IN').forEach(r => {
+                                const c = String(r.category || '').trim();
+                                if (c === 'Entrance Fee') inBuckets[0].txs.push(r);
+                                else if (c === 'Membership Fee') inBuckets[1].txs.push(r);
+                                else if (c === 'Loan Repayment') inBuckets[2].txs.push(r);
+                                else if (c === 'Interest' || c === 'Loan Interest' || c.toLowerCase().includes('interest')) inBuckets[3].txs.push(r);
+                                else if (c === 'Fines') inBuckets[4].txs.push(r);
+                                else inBuckets[5].txs.push(r);
+                            });
+
+                            inBuckets.filter(b => b.txs.length > 0).forEach(b => {
+                                if (b.key === 'Loan Repayment') {
+                                    const out = renderLoanRepaymentMatrixHtml(b.txs, { includeFinesCategory: false, omitGrandBox: true });
+                                    if (out.isLandscape) needLandscape = true;
+                                    sumIn += out.loanData.grandCombinedTotal;
+                                    htmlBlocks.push(`<div class="mb-6">${makeSectionBanner(b.title, false)}${out.html}</div>`);
+                                    multiSections.push({ type: 'LOAN_MATRIX', title: b.title, loanData: out.loanData, total: out.loanData.grandCombinedTotal });
+                                } else {
+                                    const out = renderStandardDetailedMatrixHtml(b.txs, { omitGrandBox: true });
+                                    if (out.isLandscape) needLandscape = true;
+                                    const secTotal = Math.abs(out.totalSigned);
+                                    sumIn += secTotal;
+                                    htmlBlocks.push(`<div class="mb-6">${makeSectionBanner(b.title, false)}${out.html}</div>`);
+                                    multiSections.push({ type: 'MATRIX', title: b.title, matrixData: out.matrixData, total: secTotal });
+                                }
+                            });
+                        }
+
+                        if (cat === 'OUT' || cat === 'ALL') {
+                            const outBuckets = [
+                                { key: 'Welfare Fund', title: 'සුබසාධක ගෙවීම් (Welfare Fund)', txs: [], isVouchers: false },
+                                { key: 'Loan Issue', title: 'ණය ලබාදීම් (Loan Issue)', txs: [], isVouchers: false },
+                                { key: 'Office Expenses', title: 'කාර්යාලීය වියදම් (Office Expenses)', txs: [], isVouchers: true },
+                                { key: 'Other', title: 'වෙනත් ගෙවීම් (Other Expenses)', txs: [], isVouchers: true }
+                            ];
+                            filtered.filter(r => r.direction === 'OUT').forEach(r => {
+                                const c = String(r.category || '').trim();
+                                if (c === 'Welfare Fund') outBuckets[0].txs.push(r);
+                                else if (c === 'Loan Issue') outBuckets[1].txs.push(r);
+                                else if (c === 'Office Expenses' || c === 'Office Salaries') outBuckets[2].txs.push(r);
+                                else outBuckets[3].txs.push(r);
+                            });
+
+                            outBuckets.filter(b => b.txs.length > 0).forEach(b => {
+                                if (b.isVouchers) {
+                                    const out = renderExpenseVoucherHtml(b.txs);
+                                    const secTotal = Math.abs(out.totalSigned);
+                                    sumOut += secTotal;
+                                    htmlBlocks.push(`<div class="mb-6">${makeSectionBanner(b.title, true)}${out.html}</div>`);
+                                    multiSections.push({ type: 'EXPENSE', title: b.title, rows: out.enrichedRows, accSummaryList: out.accSummaryList, total: secTotal });
+                                } else {
+                                    const out = renderStandardDetailedMatrixHtml(b.txs, { omitGrandBox: true });
+                                    if (out.isLandscape) needLandscape = true;
+                                    const secTotal = Math.abs(out.totalSigned);
+                                    sumOut += secTotal;
+                                    htmlBlocks.push(`<div class="mb-6">${makeSectionBanner(b.title, true)}${out.html}</div>`);
+                                    multiSections.push({ type: 'MATRIX', title: b.title, matrixData: out.matrixData, total: secTotal });
+                                }
+                            });
+                        }
+
+                        document.getElementById('pdf-orientation').value = needLandscape ? 'landscape' : 'portrait';
+                        window.updatePrintOrientation();
+
+                        if (cat === 'IN') {
+                            totalAmount = sumIn;
+                            finalHtml = htmlBlocks.join('') + `
+                                <table class="matrix-table grand-total-box" style="margin-top: 12px; margin-bottom: 0; border: 2px solid #111827; page-break-inside: avoid; break-inside: avoid;">
+                                    <colgroup><col style="width:78%"><col style="width:22%"></colgroup>
+                                    <tbody>
+                                        <tr class="bg-emerald-50">
+                                            <td class="text-left font-bold px-4 py-2.5 text-emerald-950 bg-emerald-50" style="font-size: 12px; border: 1px solid #111827;">මුළු ලැබීම් එකතුව</td>
+                                            <td class="num-cell text-right font-black text-emerald-950 bg-emerald-50 px-4 py-2.5" data-base-font="13" style="font-size: 13px; border: 1px solid #111827;">Rs. ${window.formatReportNum(sumIn, 2)}</td>
+                                        </tr>
+                                    </tbody>
+                                </table>`;
+                        } else if (cat === 'OUT') {
+                            totalAmount = -sumOut;
+                            finalHtml = htmlBlocks.join('') + `
+                                <table class="matrix-table grand-total-box" style="margin-top: 12px; margin-bottom: 0; border: 2px solid #111827; page-break-inside: avoid; break-inside: avoid;">
+                                    <colgroup><col style="width:78%"><col style="width:22%"></colgroup>
+                                    <tbody>
+                                        <tr class="bg-rose-50">
+                                            <td class="text-left font-bold px-4 py-2.5 text-rose-950 bg-rose-50" style="font-size: 12px; border: 1px solid #111827;">මුළු ගෙවීම් එකතුව</td>
+                                            <td class="num-cell text-right font-black text-rose-950 bg-rose-50 px-4 py-2.5" data-base-font="13" style="font-size: 13px; border: 1px solid #111827;">Rs. ${window.formatReportNum(sumOut, 2)}</td>
+                                        </tr>
+                                    </tbody>
+                                </table>`;
+                        } else {
+                            totalAmount = sumIn - sumOut;
+                            finalHtml = htmlBlocks.join('') + `
+                                <table class="matrix-table grand-total-box" style="margin-top: 14px; margin-bottom: 0; border: 2px solid #111827; page-break-inside: avoid; break-inside: avoid;">
+                                    <colgroup><col style="width:74%"><col style="width:26%"></colgroup>
+                                    <tbody>
+                                        <tr class="bg-emerald-50">
+                                            <td class="text-left font-bold px-4 py-2 text-emerald-900 bg-emerald-50" style="font-size: 12px; border: 1px solid #111827;">මුළු ලැබීම් එකතුව (Total Incomes)</td>
+                                            <td class="num-cell text-right font-black text-emerald-900 bg-emerald-50 px-4 py-2" data-base-font="12" style="font-size: 12px; border: 1px solid #111827;">Rs. ${window.formatReportNum(sumIn, 2)}</td>
+                                        </tr>
+                                        <tr class="bg-rose-50">
+                                            <td class="text-left font-bold px-4 py-2 text-rose-900 bg-rose-50" style="font-size: 12px; border: 1px solid #111827;">මුළු ගෙවීම් එකතුව (Total Payments)</td>
+                                            <td class="num-cell text-right font-black text-rose-900 bg-rose-50 px-4 py-2" data-base-font="12" style="font-size: 12px; border: 1px solid #111827;">Rs. ${window.formatReportNum(sumOut, 2)}</td>
+                                        </tr>
+                                        <tr class="bg-blue-50">
+                                            <td class="text-left font-bold px-4 py-2.5 text-blue-950 bg-blue-50" style="font-size: 12px; border: 1px solid #111827;">ශුද්ධ ශේෂය (Net Balance: ලැබීම් - ගෙවීම්)</td>
+                                            <td class="num-cell text-right font-black text-blue-950 bg-blue-50 px-4 py-2.5" data-base-font="13" style="font-size: 13px; border: 1px solid #111827;">Rs. ${window.formatReportNum(totalAmount, 2)}</td>
+                                        </tr>
+                                    </tbody>
+                                </table>`;
+                        }
+
+                        window.currentMultiDetailedData = { cat, sections: multiSections, netTotal: totalAmount };
+                    }
+                } else if (!isExpense) {
+                    const out = renderStandardDetailedMatrixHtml(filtered, { omitGrandBox: false });
+                    window.currentMatrixData = out.matrixData;
+                    window.currentMatrixStats = { totalMembers: out.totalMembers, unpaidMembers: out.unpaidMembers };
+                    totalAmount = out.totalSigned;
+                    document.getElementById('pdf-orientation').value = out.isLandscape ? 'landscape' : 'portrait';
+                    window.updatePrintOrientation();
+                    finalHtml = out.html;
+                } else {
+                    window.currentMatrixData = null;
+                    document.getElementById('pdf-orientation').value = 'portrait';
+                    window.updatePrintOrientation();
+                    const out = renderExpenseVoucherHtml(filtered);
+                    window.currentExpenseSummaryData = { accSummaryList: out.accSummaryList, rows: out.enrichedRows, totalSigned: out.totalSigned };
+                    totalAmount = out.totalSigned;
+                    finalHtml = out.html;
                 }
                 
                 const viewArea = document.getElementById('report-view-area');
                 const containerEl = document.getElementById('table-custom-report');
                 containerEl.innerHTML = finalHtml;
-                document.getElementById('rpt-total-amount').innerText = `Rs. ${Math.abs(totalAmount).toFixed(2)}`;
+                document.getElementById('rpt-total-amount').innerText = (cat === 'ALL' && sub === 'ALL')
+                    ? `Rs. ${window.formatReportNum(totalAmount, 2)}`
+                    : `Rs. ${window.formatReportNum(Math.abs(totalAmount), 2)}`;
                 viewArea.classList.remove('hidden'); 
                 viewArea.classList.add('flex');
                 window.scrollToReportPreview();
@@ -2446,7 +2838,7 @@
             } else {
                 let sinhalaSubTitle = "";
                 if (sub !== 'ALL') {
-                    const trMap = { 'Membership Fee':'සාමාජික මුදල් වාර්තාව', 'Entrance Fee':'ප්‍රවේශ ගාස්තු වාර්තාව', 'Loan Repayment':'ණය ආපසු ගෙවීම් වාර්තාව', 'Fines':'දඩ මුදල් වාර්තාව', 'Welfare Fund':'සුබසාධක අරමුදල් වාර්තාව', 'Loan Issue':'ණය නිකුත් කිරීම් වාර්තාව', 'Office Expenses':'කාර්යාලීය වියදම් වාර්තාව', 'Other':'වෙනත් ගනුදෙනු වාර්තාව' };
+                    const trMap = { 'Membership Fee':'සාමාජික මුදල් වාර්තාව', 'Entrance Fee':'ප්‍රවේශ ගාස්තු වාර්තාව', 'Loan Repayment':'ණය ආපසු ගෙවීම් වාර්තාව', 'Loan Interest':'පොලිය ලැබීම් වාර්තාව', 'Fines':'දඩ මුදල් වාර්තාව', 'Welfare Fund':'සුබසාධක අරමුදල් වාර්තාව', 'Loan Issue':'ණය නිකුත් කිරීම් වාර්තාව', 'Office Expenses':'කාර්යාලීය වියදම් වාර්තාව', 'Other':'වෙනත් ගනුදෙනු වාර්තාව' };
                     sinhalaSubTitle = trMap[sub] || sub;
                 } else {
                     const cat = document.getElementById('rpt-type').value;
@@ -2482,6 +2874,8 @@
             if (window.currentIncomeExpenditureData) return true;
             if (window.currentMemberLoanHistoryData && window.currentMemberLoanHistoryData.members && window.currentMemberLoanHistoryData.members.length > 0) return true;
             if (window.currentLoanMatrixData && window.currentLoanMatrixData.groups && window.currentLoanMatrixData.groups.length > 0) return true;
+            if (window.currentMultiDetailedData && window.currentMultiDetailedData.sections && window.currentMultiDetailedData.sections.length > 0) return true;
+            if (window.currentExpenseSummaryData && window.currentExpenseSummaryData.rows && window.currentExpenseSummaryData.rows.length > 0) return true;
             if (window.currentReportData && window.currentReportData.length > 0) return true;
             if (window.currentMatrixData && window.currentMatrixData.matrix && Object.keys(window.currentMatrixData.matrix).length > 0) return true;
             if (window.currentSummaryData && window.currentSummaryData.sections && window.currentSummaryData.sections.length > 0) return true;
@@ -2735,8 +3129,8 @@
                 csvContent += `"${ie.titleYearLabel} ණයට දුන් මුදල්","${ie.fyLoansIssued.toFixed(2)}","",""\n`;
                 csvContent += `"එකතුව","${ie.loansSubtotal.toFixed(2)}","",""\n`;
                 csvContent += `"${ie.titleYearLabel} ණය ලැබීම්","${ie.fyLoanPrincipalRepaid.toFixed(2)}","",""\n`;
-                csvContent += `"ලැබීමට ඇති ණය එකතුව","${ie.closingLoansReceivable.toFixed(2)}","${ie.closingLoansReceivable.toFixed(2)}",""\n`;
-                csvContent += `"${ie.titleYearLabel} වර්ශයට වත්කම","","${ie.closingCashAsset.toFixed(2)}",""\n`;
+                csvContent += `"ලැබීමට ඇති ණය එකතුව","${ie.closingLoansReceivable.toFixed(2)}","",""\n`;
+                csvContent += `"${ie.titleYearLabel} වර්ශයට වත්කම","","${ie.closingNetAsset.toFixed(2)}",""\n`;
                 csvContent += `"එකතුව","","${ie.grandAssetTotal.toFixed(2)}","${ie.grandAssetTotal.toFixed(2)}"\n`;
             } else if (window.currentMemberLoanHistoryData) {
                 const mlh = window.currentMemberLoanHistoryData;
@@ -2765,12 +3159,93 @@
                         let iRow = `"${group.branch}","${group.name}","${mem.mNo}","${mem.name}","පොලිය",`;
                         lData.cols.forEach(c => { iRow += `"${(mem.interestTotals[c.id] || 0).toFixed(2)}",`; });
                         iRow += `"${mem.interestRowTotal.toFixed(2)}"\n`;
-                        csvContent += pRow + iRow;
+                        let fRow = `"${group.branch}","${group.name}","${mem.mNo}","${mem.name}","දඩ මුදල්",`;
+                        lData.cols.forEach(c => { fRow += `"${((mem.penaltyTotals && mem.penaltyTotals[c.id]) || 0).toFixed(2)}",`; });
+                        fRow += `"${(mem.penaltyRowTotal || 0).toFixed(2)}"\n`;
+                        csvContent += pRow + iRow + fRow;
                     });
                 });
                 csvContent += `\n"මුළු ණය ලැබීම","","","","",${lData.cols.map(()=>'""').join(',')},"${lData.grandPrincipalTotal.toFixed(2)}"\n`;
                 csvContent += `"මුළු පොලී ලැබීම","","","","",${lData.cols.map(()=>'""').join(',')},"${lData.grandInterestTotal.toFixed(2)}"\n`;
+                csvContent += `"මුළු දඩ මුදල් ලැබීම","","","","",${lData.cols.map(()=>'""').join(',')},"${(lData.grandPenaltyTotal || 0).toFixed(2)}"\n`;
                 csvContent += `"මුළු එකතුව","","","","",${lData.cols.map(()=>'""').join(',')},"${lData.grandCombinedTotal.toFixed(2)}"\n`;
+            } else if (window.currentMultiDetailedData) {
+                const mData = window.currentMultiDetailedData;
+                const isCustom = document.getElementById('rpt-date-type').value === 'CUSTOM' || document.getElementById('rpt-date-type').value === 'ALL';
+                mData.sections.forEach((sec, idx) => {
+                    if (idx > 0) csvContent += `\n`;
+                    csvContent += `"${sec.title}"\n`;
+                    if (sec.type === 'LOAN_MATRIX' && sec.loanData) {
+                        const lData = sec.loanData;
+                        const colHeaders = lData.cols.map(c => `${c.yearLabel} ${c.monthLabel}`.trim()).join(',');
+                        csvContent += `Branch,Group,Member No,Name,ගණුදෙනුව,${colHeaders},එකතුව\n`;
+                        lData.groups.forEach(group => {
+                            Object.keys(group.members).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).forEach(mKey => {
+                                const mem = group.members[mKey];
+                                let pRow = `"${group.branch}","${group.name}","${mem.mNo}","${mem.name}","ණය ලැබීම",`;
+                                lData.cols.forEach(c => { pRow += `"${(mem.principalTotals[c.id] || 0).toFixed(2)}",`; });
+                                pRow += `"${mem.principalRowTotal.toFixed(2)}"\n`;
+                                let iRow = `"${group.branch}","${group.name}","${mem.mNo}","${mem.name}","පොලිය",`;
+                                lData.cols.forEach(c => { iRow += `"${(mem.interestTotals[c.id] || 0).toFixed(2)}",`; });
+                                iRow += `"${mem.interestRowTotal.toFixed(2)}"\n`;
+                                let fRow = `"${group.branch}","${group.name}","${mem.mNo}","${mem.name}","දඩ මුදල්",`;
+                                lData.cols.forEach(c => { fRow += `"${((mem.penaltyTotals && mem.penaltyTotals[c.id]) || 0).toFixed(2)}",`; });
+                                fRow += `"${(mem.penaltyRowTotal || 0).toFixed(2)}"\n`;
+                                csvContent += pRow + iRow + fRow;
+                            });
+                        });
+                    } else if (sec.type === 'EXPENSE') {
+                        csvContent += `Expense Account,Count,Amount\n`;
+                        (sec.accSummaryList || []).forEach(a => {
+                            csvContent += `"${a.label.replace(/"/g, '""')}","${a.count}","${a.amount.toFixed(2)}"\n`;
+                        });
+                        csvContent += `Date,Receipt,Expense Account,Details,Amount\n`;
+                        (sec.rows || []).forEach(r => {
+                            csvContent += `"${r.date}","${r.receiptNo}","${(r.resolvedAccountLabel || r.category).replace(/"/g, '""')}","${(r.details||'-').replace(/"/g, '""')}","${r.amount.toFixed(2)}"\n`;
+                        });
+                    } else if (sec.type === 'MATRIX' && sec.matrixData) {
+                        const cols = sec.matrixData.cols;
+                        const mat = sec.matrixData.matrix;
+                        if (isCustom) {
+                            csvContent += `Branch,Group,Member No,Name,Year,${cols.map(c=>c.label).join(',')},Total\n`;
+                            Object.keys(mat).sort((a,b) => a.localeCompare(b, undefined, {numeric:true})).forEach(gName => {
+                                const group = mat[gName];
+                                Object.keys(group.members).sort((a,b) => a.localeCompare(b, undefined, {numeric:true})).forEach(mNo => {
+                                    const mem = group.members[mNo];
+                                    const rawYears = Object.keys(mem.years).sort();
+                                    const yearsList = rawYears.length > 0 ? rawYears : ['-'];
+                                    yearsList.forEach(yKey => {
+                                        const yData = mem.years[yKey] || { totals: {}, rowTotal: 0 };
+                                        let rowStr = `"${group.branch}","${group.name}","${mNo}","${mem.name}","${yKey}",`;
+                                        cols.forEach(c => {
+                                            const v = yData.totals[c.id] || 0;
+                                            rowStr += `"${v > 0 ? v.toFixed(0) : 0}",`;
+                                        });
+                                        rowStr += `"${yData.rowTotal.toFixed(0)}"\n`;
+                                        csvContent += rowStr;
+                                    });
+                                });
+                            });
+                        } else {
+                            csvContent += `Branch,Group,Member No,Name,${cols.map(c=>`${c.year || ''} ${c.label}`).join(',')},Total\n`;
+                            Object.keys(mat).sort((a,b) => a.localeCompare(b, undefined, {numeric:true})).forEach(gName => {
+                                const group = mat[gName];
+                                Object.keys(group.members).sort((a,b) => a.localeCompare(b, undefined, {numeric:true})).forEach(mNo => {
+                                    const mem = group.members[mNo];
+                                    let rowStr = `"${group.branch}","${group.name}","${mNo}","${mem.name}",`;
+                                    cols.forEach(c => {
+                                        const v = mem.totals[c.id] || 0;
+                                        rowStr += `"${v > 0 ? v.toFixed(2) : 0}",`;
+                                    });
+                                    rowStr += `"${mem.rowTotal.toFixed(2)}"\n`;
+                                    csvContent += rowStr;
+                                });
+                            });
+                        }
+                    }
+                    csvContent += `"${sec.title} එකතුව","${sec.total.toFixed(2)}"\n`;
+                });
+                csvContent += `\n"මුළු එකතුව","${mData.netTotal.toFixed(2)}"\n`;
             } else if (window.currentSummaryData) {
                 const sData = window.currentSummaryData;
                 const isCustom = (sData.dateType === 'CUSTOM' || sData.dateType === 'ALL');
@@ -2784,12 +3259,12 @@
                     csvContent += `"${sec.title}"\n`;
                     if (isBranch) {
                         csvContent += isCustom
-                            ? `Branch,Year,${colHeaders},Total\n`
-                            : `Branch,${colHeaders},Total\n`;
+                            ? `Branch/Account,Year,${colHeaders},Total\n`
+                            : `Branch/Account,${colHeaders},Total\n`;
                     } else {
                         csvContent += isCustom
-                            ? `Branch,Group,Year,${colHeaders},Total\n`
-                            : `Branch,Group,${colHeaders},Total\n`;
+                            ? `Branch,Group/Account,Year,${colHeaders},Total\n`
+                            : `Branch,Group/Account,${colHeaders},Total\n`;
                     }
 
                     sec.rows.forEach(r => {
@@ -2857,6 +3332,18 @@
                     });
                     csvContent += `\n"මුළු එකතුව","","","",${cols.map(()=>'""').join(',')},"${Math.abs(window.currentMatrixData.totalAmount).toFixed(2)}"\n`;
                 }
+            } else if (window.currentExpenseSummaryData) {
+                const expData = window.currentExpenseSummaryData;
+                csvContent += `Expense Account,Count,Amount\n`;
+                expData.accSummaryList.forEach(a => {
+                    csvContent += `"${a.label.replace(/"/g, '""')}","${a.count}","${a.amount.toFixed(2)}"\n`;
+                });
+                csvContent += `\nDate,Receipt,Expense Account,Details,Amount\n`;
+                expData.rows.forEach(r => {
+                    const signedAmt = r.direction === 'OUT' ? -r.amount : r.amount;
+                    csvContent += `"${r.date}","${r.receiptNo}","${(r.resolvedAccountLabel || r.category).replace(/"/g, '""')}","${(r.details||'-').replace(/"/g, '""')}","${signedAmt.toFixed(2)}"\n`;
+                });
+                csvContent += `\n"මුළු එකතුව","","","","${Math.abs(expData.totalSigned).toFixed(2)}"\n`;
             } else {
                 csvContent += "Date,Receipt,Category,Details,Amount\n";
                 let expGrandTotal = 0;
