@@ -9,6 +9,10 @@ import {
   getSpecificTypeTransactionAmount,
   buildBranchExpenseMap,
   extractExpenseAccountInfo,
+  formatReportYearRangeTitle,
+  buildReportTitleText,
+  buildAllTypesSummaryBreakdown,
+  buildNotPaidSummaryReport,
 } from './financial-reports';
 
 test('buildLoanRepaymentMatrixData builds 3 rows per member (principal, interest, fines/penalty) and supports withoutGroupSplit', () => {
@@ -328,5 +332,167 @@ test('getSpecificTypeTransactionAmount extracts Loan Interest and extractExpense
   assert.equal(extractExpenseAccountInfo({ branchId: 'B1', details: 'Ink | Account: EXP001 (Stationary)' }, bMap).label, 'EXP001 - Stationary');
   assert.equal(extractExpenseAccountInfo({ branchId: 'B1', details: 'Staff Salary' }, bMap).code, 'OTHER_OFFICE');
 });
+
+test('formatReportYearRangeTitle and buildReportTitleText follow Sinhala naming, frequency prefixes, and outer year rules', () => {
+  // Never emit "2024-2025 සිට 2026-2027"
+  assert.equal(formatReportYearRangeTitle(2024, 2026, 3), '2024 සිට 2027');
+  assert.equal(formatReportYearRangeTitle(2026, 2026, 3), '2026 සිට 2027');
+  assert.equal(formatReportYearRangeTitle(2026, 2026, 1), '2026');
+
+  // Detailed custom month-range Membership Fee
+  assert.equal(
+    buildReportTitleText({
+      mode: 'DETAILED',
+      cat: 'IN',
+      sub: 'Membership Fee',
+      dateType: 'CUSTOM',
+      fyStartMonth: 3,
+      rF: '2026-03-01',
+      rT: '2027-02-28',
+    }),
+    'මාසික සාමාජික මුදල් වාර්තාව - 2026-03-01 සිට 2027-02-28'
+  );
+
+  // Entrance fee uses ඇතුලත්වීමේ ගාස්තු & Welfare uses සුබසාධක අරමුදල් ගෙවීම්
+  assert.equal(
+    buildReportTitleText({
+      mode: 'DETAILED',
+      cat: 'IN',
+      sub: 'Entrance Fee',
+      dateType: 'YEAR',
+      fyStartMonth: 3,
+      yFrom: 2024,
+      yTo: 2026,
+    }),
+    'වාර්ෂික ඇතුලත්වීමේ ගාස්තු වාර්තාව - 2024 සිට 2027'
+  );
+  assert.equal(
+    buildReportTitleText({
+      mode: 'DETAILED',
+      cat: 'OUT',
+      sub: 'Welfare Fund',
+      dateType: 'MONTH',
+      fyStartMonth: 1,
+      rY: '2026',
+      rM: ['03', '04'],
+    }),
+    'මාසික සුබසාධක අරමුදල් ගෙවීම් වාර්තාව - 2026-03-01 සිට 2026-04-30'
+  );
+
+  // Group summary omits trailing "වාර්තාව" after type name
+  assert.equal(
+    buildReportTitleText({
+      mode: 'SUMMARY_GROUP',
+      cat: 'IN',
+      sub: 'Membership Fee',
+      dateType: 'YEAR',
+      fyStartMonth: 3,
+      yFrom: 2024,
+      yTo: 2026,
+    }),
+    'කණ්ඩායම් සාරාංශ වාර්තාව - වාර්ෂික සාමාජික මුදල් - 2024 සිට 2027'
+  );
+});
+
+test('buildAllTypesSummaryBreakdown renders consolidated Category x Period matrix matching photo', () => {
+  const cols = [
+    { id: '2024-2025', label: '2024-2025' },
+    { id: '2025-2026', label: '2025-2026' },
+    { id: '2026-2027', label: '2026-2027' },
+  ];
+  const txs = [
+    { direction: 'IN', date: '2024-06-01', category: 'Membership Fee', amount: 288000, status: 'Active' },
+    { direction: 'IN', date: '2025-07-01', category: 'Membership Fee', amount: 432000, status: 'Active' },
+    { direction: 'IN', date: '2026-08-01', category: 'Membership Fee', amount: 648000, status: 'Active' },
+    { direction: 'IN', date: '2026-09-01', category: 'Loan Repayment', amount: 1500, principal: 0, interest: 1200, details: 'Penalty: 300', status: 'Active' },
+    { direction: 'OUT', date: '2026-05-10', category: 'Welfare Fund', amount: 50000, status: 'Active' },
+    { direction: 'OUT', date: '2026-05-15', category: 'Office Expenses', amount: 2500, status: 'Active' },
+  ];
+
+  const inBreakdown = buildAllTypesSummaryBreakdown({
+    transactions: txs,
+    direction: 'IN',
+    dateType: 'YEAR',
+    cols,
+    fyStartMonth: 3,
+  });
+
+  assert.equal(inBreakdown.col1Header, 'Incomes (මුදල් ලැබීම්)');
+  assert.equal(inBreakdown.rows[0].label, 'සාමාජික මුදල් ලැබීම්');
+  assert.equal(inBreakdown.rows[0].totals['2024-2025'], 288000);
+  assert.equal(inBreakdown.rows[0].totals['2025-2026'], 432000);
+  assert.equal(inBreakdown.rows[0].totals['2026-2027'], 648000);
+  assert.equal(inBreakdown.rows[0].rowTotal, 1368000);
+  assert.equal(inBreakdown.rows[1].label, 'පොලිය ලැබීම්');
+  assert.equal(inBreakdown.rows[1].rowTotal, 1200);
+  assert.equal(inBreakdown.rows[2].label, 'දඩ මුදල් ලැබීම්');
+  assert.equal(inBreakdown.rows[2].rowTotal, 300);
+  assert.equal(inBreakdown.grandTotal, 1369500);
+
+  const outBreakdown = buildAllTypesSummaryBreakdown({
+    transactions: txs,
+    direction: 'OUT',
+    dateType: 'YEAR',
+    cols,
+    fyStartMonth: 3,
+  });
+  assert.equal(outBreakdown.col1Header, 'Payments (මුදල් ගෙවීම්)');
+  assert.equal(outBreakdown.grandTotal, 52500);
+});
+
+test('buildNotPaidSummaryReport and NOT_PAID MemberLoanHistory filter identify unpaid active members while skipping exempted records', () => {
+  const members = [
+    { mNo: 'E001', name: 'Paid Member', branchId: 'B1', groupId: 'G1', status: 'Active' },
+    { mNo: 'E002', name: 'Exempted Member', branchId: 'B1', groupId: 'G1', status: 'Active' },
+    { mNo: 'E003', name: 'Unpaid Member', branchId: 'B1', groupId: 'G1', status: 'Active' },
+    { mNo: 'E004', name: 'Inactive Member', branchId: 'B1', groupId: 'G1', status: 'Temporary Deactive' },
+  ];
+  const paidTxs = [
+    { direction: 'IN', mNo: 'E001', date: '2026-03-05', category: 'Membership Fee', amount: 500, status: 'Active' },
+    { direction: 'IN', mNo: 'E002', date: '2026-03-05', category: 'Membership Fee', amount: 0, status: 'Active' }, // Exempted 0 amount
+    { direction: 'IN', mNo: 'E003', date: '2026-03-05', category: 'Membership Fee', amount: 500, status: 'Cancelled' },
+  ];
+
+  const summary = buildNotPaidSummaryReport({
+    members,
+    paidTransactions: paidTxs,
+    mode: 'SUMMARY_GROUP',
+    sessionBranchId: 'ALL',
+    selectedBranchId: 'ALL',
+    selectedGroupId: 'ALL',
+    resolveBranchId: (v) => String(v || ''),
+    resolveGroupId: (v) => String(v || ''),
+    resolveBranchName: () => 'Colombo',
+    resolveGroupName: () => 'Group 01',
+  });
+
+  assert.equal(summary.totalActive, 3);
+  assert.equal(summary.totalPaid, 2);
+  assert.equal(summary.totalUnpaid, 1);
+  assert.equal(summary.rows.length, 1);
+  assert.deepEqual(summary.rows[0].unpaidMembers, [{ mNo: 'E003', name: 'Unpaid Member' }]);
+
+  const loanNotPaid = buildMemberLoanHistoryReport({
+    transactions: [
+      { id: 'L1', direction: 'OUT', mNo: 'E001', date: '2026-01-01', category: 'Loan Issue', amount: 10000, status: 'Active' },
+      { id: 'R1', direction: 'IN', mNo: 'E001', date: '2026-02-01', category: 'Loan Repayment', amount: 2000, principal: 2000, interest: 0, status: 'Active' },
+      { id: 'L2', direction: 'OUT', mNo: 'E003', date: '2026-01-01', category: 'Loan Issue', amount: 10000, status: 'Active' },
+    ],
+    members,
+    sessionBranchId: 'ALL',
+    selectedBranchId: 'ALL',
+    selectedGroupId: 'ALL',
+    memberFilterMode: 'NOT_PAID',
+    resolveBranchId: (v) => String(v || ''),
+    resolveGroupId: (v) => String(v || ''),
+    resolveBranchName: () => 'Colombo',
+    resolveGroupName: () => 'Group 01',
+  });
+  assert.deepEqual(
+    loanNotPaid.members.map((m) => m.mNo),
+    ['E002', 'E003']
+  );
+});
+
 
 

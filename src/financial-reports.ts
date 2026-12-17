@@ -909,7 +909,7 @@ export function buildMemberLoanHistoryReport(params: {
   sessionBranchId: string;
   selectedBranchId: string;
   selectedGroupId: string;
-  memberFilterMode: 'ALL' | 'PAID_ONLY' | 'SPECIFIC';
+  memberFilterMode: 'ALL' | 'PAID_ONLY' | 'NOT_PAID' | 'SPECIFIC';
   specificMemberNo?: string;
   periodStart?: string;
   periodEnd?: string;
@@ -990,7 +990,7 @@ export function buildMemberLoanHistoryReport(params: {
     if (mObj) {
       ensureMemberEntry(specNo, String(mObj.name || '-'), mObj.branchId, mObj.groupId);
     }
-  } else if (memberFilterMode === 'ALL') {
+  } else if (memberFilterMode === 'ALL' || memberFilterMode === 'NOT_PAID') {
     for (const m of members) {
       if (!m || m.mNo === undefined || m.mNo === null || String(m.mNo).trim() === '') continue;
       const st = String(m.status || 'Active').trim().toLowerCase();
@@ -1159,6 +1159,9 @@ export function buildMemberLoanHistoryReport(params: {
       if (memberFilterMode === 'PAID_ONLY') {
         return e.timelineRows.length > 0;
       }
+      if (memberFilterMode === 'NOT_PAID') {
+        return e.timelineRows.filter((r) => r.kind === 'LOAN_REPAYMENT').length === 0;
+      }
       return true;
     })
     .sort((a, b) => a.mNo.localeCompare(b.mNo, undefined, { numeric: true }));
@@ -1198,3 +1201,403 @@ export function buildMemberLoanHistoryReport(params: {
     activeLoanCount,
   };
 }
+
+export type ReportModeType =
+  | 'DETAILED'
+  | 'SUMMARY_BRANCH'
+  | 'SUMMARY_GROUP'
+  | 'INCOME_EXPENDITURE'
+  | 'MEMBER_LOAN_HISTORY';
+
+export type ReportDateFilterType = 'YEAR' | 'MONTH' | 'CUSTOM' | 'ALL';
+
+/**
+ * Formats outer boundary year range for all report headings without repeating intermediate FY pairs
+ * (e.g., 2024 to 2026 with fyStartMonth=3 -> "2024 සිට 2027", 2026 with fyStartMonth=1 -> "2026").
+ */
+export function formatReportYearRangeTitle(
+  yFrom: number,
+  yTo: number,
+  fyStartMonth: number
+): string {
+  const safeFrom = Number(yFrom) || new Date().getFullYear();
+  const safeTo = Number(yTo) || safeFrom;
+  const safeFy = fyStartMonth >= 1 && fyStartMonth <= 12 ? fyStartMonth : 1;
+  if (safeFrom === safeTo && safeFy === 1) {
+    return `${safeFrom}`;
+  }
+  const endYear = safeFy === 1 ? safeTo : safeTo + 1;
+  return `${safeFrom} සිට ${endYear}`;
+}
+
+export function buildReportTitleText(params: {
+  mode: ReportModeType;
+  cat: 'IN' | 'OUT' | 'ALL';
+  sub: string;
+  dateType: ReportDateFilterType;
+  fyStartMonth: number;
+  yFrom?: number;
+  yTo?: number;
+  rY?: string;
+  rM?: string[];
+  rF?: string;
+  rT?: string;
+  branchLabel?: string;
+}): string {
+  const baseNameMap: Record<string, string> = {
+    'Entrance Fee': 'ඇතුලත්වීමේ ගාස්තු',
+    'Membership Fee': 'සාමාජික මුදල්',
+    'Loan Repayment': 'ණය ආපසු ගෙවීම්',
+    'Loan Interest': 'පොලිය ලැබීම්',
+    Fines: 'දඩ මුදල්',
+    'Welfare Fund': 'සුබසාධක අරමුදල් ගෙවීම්',
+    'Loan Issue': 'ණය නිකුත් කිරීම්',
+    'Office Expenses': 'කාර්යාලීය වියදම්',
+    Other: 'වෙනත් ගනුදෙනු',
+  };
+
+  let baseName = '';
+  if (params.sub && params.sub !== 'ALL') {
+    baseName = baseNameMap[params.sub] || params.sub;
+  } else if (params.cat === 'IN') {
+    baseName = 'මුදල් ලැබීම්';
+  } else if (params.cat === 'OUT') {
+    baseName = 'මුදල් ගෙවීම්';
+  } else {
+    baseName = 'පූර්ණ ගනුදෙනු';
+  }
+
+  let freqPrefix = '';
+  let periodStr = 'සියලුම කාලයන්';
+
+  if (params.dateType === 'MONTH') {
+    freqPrefix = 'මාසික';
+    const sortedM = [...(params.rM || [])].sort((a, b) => Number(a) - Number(b));
+    const yr = parseInt(String(params.rY || new Date().getFullYear()), 10);
+    const firstM = String(sortedM[0] || '01').padStart(2, '0');
+    const lastM = String(sortedM[sortedM.length - 1] || '12').padStart(2, '0');
+    const lastDay = new Date(yr, parseInt(lastM, 10), 0).getDate();
+    periodStr = `${yr}-${firstM}-01 සිට ${yr}-${lastM}-${String(lastDay).padStart(2, '0')}`;
+  } else if (params.dateType === 'YEAR') {
+    freqPrefix = 'වාර්ෂික';
+    const yFrom = Number(params.yFrom || new Date().getFullYear());
+    const yTo = Number(params.yTo || yFrom);
+    periodStr = formatReportYearRangeTitle(yFrom, yTo, params.fyStartMonth);
+  } else if (params.dateType === 'CUSTOM') {
+    const rF = String(params.rF || '').trim();
+    const rT = String(params.rT || '').trim();
+    if (rF && rT) {
+      freqPrefix = 'මාසික';
+      periodStr = `${rF} සිට ${rT}`;
+    } else if (rT) {
+      periodStr = `සිට ${rT}`;
+    } else if (rF) {
+      periodStr = `${rF} සිට`;
+    } else {
+      periodStr = 'සියලුම කාලයන්';
+    }
+  }
+
+  if (params.mode === 'INCOME_EXPENDITURE') {
+    const branchSuffix = params.branchLabel ? ` (${params.branchLabel})` : '';
+    return `අයවැය ලේඛනය ${periodStr}${branchSuffix}`.trim();
+  }
+
+  if (params.mode === 'MEMBER_LOAN_HISTORY') {
+    const freqPart = freqPrefix ? `${freqPrefix} ` : '';
+    const branchPart = params.branchLabel ? ` - ${params.branchLabel}` : '';
+    return `${freqPart}සාමාජික ණය ඉතිහාස වාර්තාව${branchPart} - ${periodStr}`.trim();
+  }
+
+  const typeWithFreq = freqPrefix ? `${freqPrefix} ${baseName}` : baseName;
+  if (params.mode === 'SUMMARY_BRANCH') {
+    return `ශාඛා සාරාංශ වාර්තාව - ${typeWithFreq} - ${periodStr}`;
+  }
+  if (params.mode === 'SUMMARY_GROUP') {
+    return `කණ්ඩායම් සාරාංශ වාර්තාව - ${typeWithFreq} - ${periodStr}`;
+  }
+  return `${typeWithFreq} වාර්තාව - ${periodStr}`;
+}
+
+export interface AllTypesSummaryRow {
+  key: string;
+  label: string;
+  totals: Record<string, number>;
+  rowTotal: number;
+}
+
+export interface AllTypesSummaryTable {
+  direction: 'IN' | 'OUT';
+  col1Header: string;
+  rows: AllTypesSummaryRow[];
+  colTotals: Record<string, number>;
+  grandTotal: number;
+}
+
+export function buildAllTypesSummaryBreakdown(params: {
+  transactions: ReportTransactionLike[];
+  direction: 'IN' | 'OUT';
+  dateType: ReportDateFilterType;
+  cols: Array<{ id: string; label?: string; year?: string }>;
+  fyStartMonth: number;
+}): AllTypesSummaryTable {
+  const { transactions, direction, dateType, cols, fyStartMonth } = params;
+  const safeFy = fyStartMonth >= 1 && fyStartMonth <= 12 ? fyStartMonth : 1;
+
+  const rowDefs: Array<{ key: string; label: string }> =
+    direction === 'IN'
+      ? [
+          { key: 'Membership Fee', label: 'සාමාජික මුදල් ලැබීම්' },
+          { key: 'Loan Interest', label: 'පොලිය ලැබීම්' },
+          { key: 'Fines', label: 'දඩ මුදල් ලැබීම්' },
+          { key: 'Other', label: 'වෙනත් ලැබීම්' },
+          { key: 'Entrance Fee', label: 'ඇතුලත් වීමේ මුදල් ලැබීම්' },
+          { key: 'Loan Principal', label: 'ණය ආපසු ගෙවීම් (ප්‍රාග්ධනය)' },
+        ]
+      : [
+          { key: 'Welfare Fund', label: 'සුබසාධක ගෙවීම්' },
+          { key: 'Loan Issue', label: 'ණය ලබාදීම්' },
+          { key: 'Office Expenses', label: 'කාර්යාලීය වියදම්' },
+          { key: 'Other', label: 'වෙනත් ගෙවීම්' },
+        ];
+
+  const rowMap = new Map<string, AllTypesSummaryRow>();
+  for (const def of rowDefs) {
+    const totals: Record<string, number> = {};
+    for (const c of cols) totals[c.id] = 0;
+    rowMap.set(def.key, { key: def.key, label: def.label, totals, rowTotal: 0 });
+  }
+
+  const colTotals: Record<string, number> = {};
+  for (const c of cols) colTotals[c.id] = 0;
+  const colIdSet = new Set(cols.map((c) => c.id));
+
+  const resolvePeriodColKey = (dateStr: string): string => {
+    const m = String(dateStr || '').trim().match(/^(\d{4})-(\d{2})/);
+    if (!m) return '';
+    const yr = parseInt(m[1], 10);
+    const mo = parseInt(m[2], 10);
+    if (dateType === 'YEAR') {
+      const fyStartYr = mo < safeFy ? yr - 1 : yr;
+      return safeFy === 1 ? `${fyStartYr}` : `${fyStartYr}-${fyStartYr + 1}`;
+    }
+    if (dateType === 'MONTH') {
+      return `${m[1]}-${m[2]}`;
+    }
+    return m[2];
+  };
+
+  const addVal = (rowKey: string, colKey: string, amount: number) => {
+    if (!amount) return;
+    const row = rowMap.get(rowKey);
+    if (!row) return;
+    if (colIdSet.has(colKey)) {
+      row.totals[colKey] = round2((row.totals[colKey] || 0) + amount);
+      colTotals[colKey] = round2((colTotals[colKey] || 0) + amount);
+    }
+    row.rowTotal = round2(row.rowTotal + amount);
+  };
+
+  for (const tx of transactions || []) {
+    if (String(tx.status || '').trim().toLowerCase() === 'cancelled') continue;
+    if (tx.direction !== direction) continue;
+    const colKey = resolvePeriodColKey(String(tx.date || ''));
+    const cat = String(tx.category || '').trim();
+    const amt = round2(Number(tx.amount) || 0);
+
+    if (direction === 'IN') {
+      if (cat === 'Membership Fee') {
+        addVal('Membership Fee', colKey, amt);
+      } else if (cat === 'Entrance Fee') {
+        addVal('Entrance Fee', colKey, amt);
+      } else if (cat === 'Loan Repayment') {
+        const parts = extractLoanRepaymentParts(tx);
+        if (parts.interest > 0) addVal('Loan Interest', colKey, parts.interest);
+        if (parts.penalty > 0) addVal('Fines', colKey, parts.penalty);
+        if (parts.principal > 0) addVal('Loan Principal', colKey, parts.principal);
+      } else if (cat === 'Interest' || cat === 'Loan Interest' || cat.toLowerCase().includes('interest')) {
+        addVal('Loan Interest', colKey, amt);
+      } else if (cat === 'Fines') {
+        addVal('Fines', colKey, amt);
+      } else {
+        addVal('Other', colKey, amt);
+      }
+    } else {
+      if (cat === 'Welfare Fund') {
+        addVal('Welfare Fund', colKey, amt);
+      } else if (cat === 'Loan Issue') {
+        addVal('Loan Issue', colKey, amt);
+      } else if (cat === 'Office Expenses' || cat === 'Office Salaries') {
+        addVal('Office Expenses', colKey, amt);
+      } else {
+        addVal('Other', colKey, amt);
+      }
+    }
+  }
+
+  let rows = rowDefs.map((d) => rowMap.get(d.key)!);
+  if (direction === 'IN') {
+    const loanPrinRow = rowMap.get('Loan Principal');
+    if (loanPrinRow && loanPrinRow.rowTotal <= 0) {
+      rows = rows.filter((r) => r.key !== 'Loan Principal');
+    }
+  }
+
+  const grandTotal = round2(rows.reduce((sum, r) => sum + r.rowTotal, 0));
+
+  return {
+    direction,
+    col1Header: direction === 'IN' ? 'Incomes (මුදල් ලැබීම්)' : 'Payments (මුදල් ගෙවීම්)',
+    rows,
+    colTotals,
+    grandTotal,
+  };
+}
+
+export interface NotPaidSummaryRow {
+  key: string;
+  branchId: string;
+  branchName: string;
+  groupId: string;
+  groupName: string;
+  activeCount: number;
+  paidCount: number;
+  unpaidCount: number;
+  unpaidMembers: Array<{ mNo: string; name: string }>;
+}
+
+export interface NotPaidSummaryResult {
+  rows: NotPaidSummaryRow[];
+  totalActive: number;
+  totalPaid: number;
+  totalUnpaid: number;
+}
+
+export function buildNotPaidSummaryReport(params: {
+  members: ReportMemberLike[];
+  paidTransactions: ReportTransactionLike[];
+  mode: 'SUMMARY_BRANCH' | 'SUMMARY_GROUP';
+  sessionBranchId: string;
+  selectedBranchId: string;
+  selectedGroupId: string;
+  withoutGroupSplit?: boolean;
+  resolveBranchId: (val: unknown) => string;
+  resolveGroupId: (val: unknown) => string;
+  resolveBranchName: (val: unknown) => string;
+  resolveGroupName: (val: unknown) => string;
+}): NotPaidSummaryResult {
+  const {
+    members,
+    paidTransactions,
+    mode,
+    sessionBranchId,
+    selectedBranchId,
+    selectedGroupId,
+    withoutGroupSplit = false,
+    resolveBranchId,
+    resolveGroupId,
+    resolveBranchName,
+    resolveGroupName,
+  } = params;
+
+  const sessB =
+    sessionBranchId && sessionBranchId !== 'ALL' ? String(resolveBranchId(sessionBranchId)) : 'ALL';
+  const selB =
+    selectedBranchId && selectedBranchId !== 'ALL' ? String(resolveBranchId(selectedBranchId)) : 'ALL';
+  const selG =
+    !withoutGroupSplit && selectedGroupId && selectedGroupId !== 'ALL'
+      ? String(resolveGroupId(selectedGroupId))
+      : 'ALL';
+
+  const paidMemberNos = new Set<string>();
+  for (const tx of paidTransactions || []) {
+    if (String(tx.status || '').trim().toLowerCase() === 'cancelled') continue;
+    const mNo = String(tx.mNo || '').trim();
+    if (mNo && mNo !== '-') {
+      paidMemberNos.add(mNo);
+    }
+  }
+
+  const bucketMap = new Map<string, NotPaidSummaryRow>();
+
+  for (const m of members || []) {
+    if (!m || m.mNo === undefined || m.mNo === null || String(m.mNo).trim() === '') continue;
+    const st = String(m.status || 'Active').trim().toLowerCase();
+    if (st && st !== 'active') continue;
+
+    const bId = String(resolveBranchId(m.branchId));
+    const gId = String(resolveGroupId(m.groupId));
+    if (sessB !== 'ALL' && bId !== sessB) continue;
+    if (selB !== 'ALL' && bId !== selB) continue;
+    if (mode === 'SUMMARY_GROUP' && selG !== 'ALL' && gId !== selG) continue;
+
+    const bName = resolveBranchName(bId) || '-';
+    const gName =
+      mode === 'SUMMARY_BRANCH'
+        ? '-'
+        : withoutGroupSplit
+          ? 'සියලුම සාමාජිකයින් (All Members)'
+          : resolveGroupName(gId) || '-';
+
+    const bucketKey =
+      mode === 'SUMMARY_BRANCH'
+        ? bId
+        : withoutGroupSplit
+          ? `${bId}|||__ALL_MEMBERS__`
+          : `${bId}|||${gId}`;
+
+    let row = bucketMap.get(bucketKey);
+    if (!row) {
+      row = {
+        key: bucketKey,
+        branchId: bId,
+        branchName: bName,
+        groupId: mode === 'SUMMARY_BRANCH' || withoutGroupSplit ? 'ALL' : gId,
+        groupName: gName,
+        activeCount: 0,
+        paidCount: 0,
+        unpaidCount: 0,
+        unpaidMembers: [],
+      };
+      bucketMap.set(bucketKey, row);
+    }
+
+    const mNo = String(m.mNo).trim();
+    row.activeCount += 1;
+    if (paidMemberNos.has(mNo)) {
+      row.paidCount += 1;
+    } else {
+      row.unpaidCount += 1;
+      row.unpaidMembers.push({ mNo, name: String(m.name || '-') });
+    }
+  }
+
+  let totalActive = 0;
+  let totalPaid = 0;
+  let totalUnpaid = 0;
+
+  const rows: NotPaidSummaryRow[] = [];
+  for (const row of bucketMap.values()) {
+    totalActive += row.activeCount;
+    totalPaid += row.paidCount;
+    totalUnpaid += row.unpaidCount;
+    if (row.unpaidCount > 0) {
+      row.unpaidMembers.sort((a, b) => a.mNo.localeCompare(b.mNo, undefined, { numeric: true }));
+      rows.push(row);
+    }
+  }
+
+  rows.sort((a, b) => {
+    const bCmp = a.branchName.localeCompare(b.branchName, undefined, { numeric: true });
+    if (bCmp !== 0) return bCmp;
+    return a.groupName.localeCompare(b.groupName, undefined, { numeric: true });
+  });
+
+  return {
+    rows,
+    totalActive,
+    totalPaid,
+    totalUnpaid,
+  };
+}
+

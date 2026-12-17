@@ -24,9 +24,12 @@
         @media print {
             html, body, #app-body, main { background: white !important; height: auto !important; min-height: 0 !important; width: 100% !important; overflow: visible !important; position: static !important; margin: 0 !important; padding: 0 !important; }
             #sidebar, header, #db-tabs, #sidebar-overlay, .no-print, .non-print-wrapper { display: none !important; }
-            #modal-view-member, #modal-view-member > div, #modal-view-member .overflow-y-auto { display: block !important; position: static !important; width: 100% !important; max-width: none !important; height: auto !important; max-height: none !important; overflow: visible !important; transform: none !important; margin: 0 !important; padding: 0 !important; box-shadow: none !important; border: none !important; background: white !important; }
+            body:not(.printing-members-list) #modal-members-list-preview { display: none !important; }
+            body.printing-members-list #modal-view-member { display: none !important; }
+            #modal-view-member, #modal-view-member > div, #modal-view-member .overflow-y-auto,
+            #modal-members-list-preview, #modal-members-list-preview > div, #modal-members-list-preview .overflow-y-auto { display: block !important; position: static !important; width: 100% !important; max-width: none !important; height: auto !important; max-height: none !important; overflow: visible !important; transform: none !important; margin: 0 !important; padding: 0 !important; box-shadow: none !important; border: none !important; background: white !important; }
             
-            #member-form-print-area { display: block !important; width: 100% !important; max-width: none !important; border: none !important; box-shadow: none !important; margin: 0 !important; padding: 0 !important; font-family: 'Yaldevi', sans-serif !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+            #member-form-print-area, #members-list-print-canvas { display: block !important; width: 100% !important; max-width: none !important; border: none !important; box-shadow: none !important; margin: 0 !important; padding: 0 !important; font-family: 'Yaldevi', sans-serif !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
             
             /* Increased Left Margin for Hole Punching (20mm left) */
             @page { margin: 10mm 10mm 10mm 20mm; size: A4 portrait; }
@@ -45,6 +48,10 @@
         .info-colon { font-weight: 600; color: #4b5563; text-align: center; }
         .info-value { font-weight: 700; color: #111827; font-size: 14px; }
         .info-value-eng { font-family: 'Inter', sans-serif; font-weight: 700; font-size: 13px; color: #111827; }
+        @media screen and (max-width: 639px) {
+            .info-grid, .info-grid-short { grid-template-columns: 112px 8px 1fr; gap: 3px; font-size: 12px; }
+            .info-value, .info-value-eng { font-size: 12px; word-break: break-word; }
+        }
         
         /* Highlight Classes for Status */
         .highlight-green { background-color: #dcfce7 !important; } /* Light Green */
@@ -108,12 +115,15 @@
                 <div class="p-4 md:p-6 bg-white">
                     <div id="db-sec-members" class="space-y-4">
                         <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
-                            <h4 class="font-bold text-slate-800 flex items-center text-base md:text-lg">
-                                Members List <span class="mx-2 text-slate-300">|</span> <span id="db-branch-context" class="text-blue-600 text-sm md:text-base"></span> 
+                            <h4 class="font-bold text-slate-800 flex flex-wrap items-center text-base md:text-lg gap-y-1">
+                                <span>Members List</span> <span class="mx-2 text-slate-300">|</span> <span id="db-branch-context" class="text-blue-600 text-sm md:text-base"></span> 
                                 <span id="db-member-count" class="ml-3 text-[10px] bg-blue-100 text-blue-800 px-2.5 py-0.5 rounded-full font-bold">0 shown</span>
                             </h4>
-                            <div class="flex space-x-2 w-full md:w-auto">
-                                <button onclick="window.resetMemberFilters()" class="text-xs text-slate-500 hover:text-blue-600 font-medium px-3 py-2 transition flex items-center bg-slate-50 rounded-xl border border-slate-200 flex-1 md:flex-none justify-center"><i class="fas fa-rotate-left mr-1.5"></i>Reset Filters</button>
+                            <div class="flex flex-wrap gap-2 w-full md:w-auto">
+                                <button type="button" onclick="window.previewMembersList()" class="text-xs bg-slate-800 hover:bg-slate-900 text-white font-semibold px-3.5 py-2 rounded-xl transition flex items-center justify-center shadow-sm"><i class="fas fa-eye mr-1.5"></i>Preview List</button>
+                                <button type="button" onclick="window.downloadMembersListPdf()" class="text-xs bg-rose-600 hover:bg-rose-700 text-white font-semibold px-3.5 py-2 rounded-xl transition flex items-center justify-center shadow-sm"><i class="fas fa-file-arrow-down mr-1.5"></i>Download PDF</button>
+                                <button type="button" onclick="window.exportMembersListExcel()" class="text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-3.5 py-2 rounded-xl transition flex items-center justify-center shadow-sm"><i class="fas fa-file-excel mr-1.5"></i>MS Excel</button>
+                                <button type="button" onclick="window.resetMemberFilters()" class="text-xs text-slate-600 hover:text-blue-600 font-medium px-3 py-2 transition flex items-center bg-slate-50 rounded-xl border border-slate-200 justify-center"><i class="fas fa-rotate-left mr-1.5"></i>Reset Filters</button>
                             </div>
                         </div>
 
@@ -179,31 +189,34 @@
             <div class="p-4 border-b border-slate-200 flex flex-wrap justify-between items-center bg-slate-50 shrink-0 no-print z-50 gap-3">
                 <h3 class="font-bold text-slate-800 whitespace-nowrap"><i class="fas fa-id-card text-blue-600 mr-2 bg-blue-100 p-1.5 rounded-lg"></i> Member Application Document</h3>
                 <div class="flex flex-wrap gap-2">
-                    <button onclick="window.downloadMemberPDF()" class="bg-slate-800 hover:bg-slate-900 text-white px-5 py-2.5 rounded-xl text-sm font-semibold shadow shadow-slate-500/30 transition flex items-center" title="Print or Save to PDF natively">
-                        <i class="fas fa-print mr-2"></i> Print & Save PDF
+                    <button type="button" onclick="window.downloadMemberPDF()" class="bg-slate-800 hover:bg-slate-900 text-white px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold shadow shadow-slate-500/30 transition flex items-center" title="Print or Save to PDF natively">
+                        <i class="fas fa-print mr-1.5"></i> Print & Save PDF
                     </button>
-                    <button onclick="window.closeModal('modal-view-member')" class="text-slate-400 hover:text-red-500 hover:bg-red-50 p-2 rounded-xl transition">
+                    <button type="button" onclick="window.downloadMemberFormPdfFile()" class="bg-rose-600 hover:bg-rose-700 text-white px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold shadow shadow-rose-500/30 transition flex items-center" title="Download Member Application as PDF">
+                        <i class="fas fa-file-arrow-down mr-1.5"></i> Download PDF
+                    </button>
+                    <button type="button" onclick="window.closeModal('modal-view-member')" class="text-slate-400 hover:text-red-500 hover:bg-red-50 p-2 rounded-xl transition">
                         <i class="fas fa-times text-xl"></i>
                     </button>
                 </div>
             </div>
             
-            <div class="p-4 md:p-8 overflow-y-auto flex-1 scroll-smooth bg-slate-100 flex justify-center custom-scroll">
+            <div class="p-3 sm:p-4 md:p-8 overflow-y-auto flex-1 scroll-smooth bg-slate-100 flex justify-center custom-scroll">
                 
                 <!-- Print Container -->
-                <div id="member-form-print-area" class="bg-white p-6 md:p-10 shadow-sm w-full max-w-3xl text-black relative rounded-xl border border-slate-300 mx-auto" style="font-family: 'Yaldevi', sans-serif;">
+                <div id="member-form-print-area" class="bg-white p-4 sm:p-6 md:p-10 shadow-sm w-full min-w-0 max-w-3xl text-black relative rounded-xl border border-slate-300 mx-auto" style="font-family: 'Yaldevi', sans-serif;">
                     
                     <div class="text-center pt-2 pb-4 mb-4 avoid-break border-b-2 border-gray-800">
-                        <h1 class="text-[22px] font-bold uppercase tracking-wider text-black leading-tight">ධම්මික කොස්තා පදනම</h1>
-                        <h2 class="text-[16px] font-bold text-black mt-1">නිල සාමාජික අයදුම්පත</h2>
+                        <h1 class="text-lg sm:text-[22px] font-bold uppercase tracking-wider text-black leading-tight">ධම්මික කොස්තා පදනම</h1>
+                        <h2 class="text-sm sm:text-[16px] font-bold text-black mt-1">නිල සාමාජික අයදුම්පත</h2>
                     </div>
                     
-                    <div class="flex justify-between items-end mb-4 avoid-break text-[13px] font-bold text-black">
+                    <div class="flex flex-col sm:flex-row sm:flex-wrap justify-between items-start sm:items-end gap-1.5 sm:gap-2 mb-4 avoid-break text-xs sm:text-[13px] font-bold text-black">
                         <div class="text-left">
                             සාමාජික අංකය: <span id="v-mno" class="info-value-eng text-black ml-1"></span>
                         </div>
-                        <div class="text-right">
-                            ශාඛාව: <span id="v-branch" class="info-value-eng ml-1 mr-3"></span> | 
+                        <div class="text-left sm:text-right">
+                            ශාඛාව: <span id="v-branch" class="info-value-eng ml-1 mr-2 sm:mr-3"></span> | 
                             කණ්ඩායම: <span id="v-group" class="info-value-eng ml-1"></span>
                         </div>
                     </div>
@@ -216,7 +229,7 @@
                             <div class="info-value text-black" id="v-name"></div>
                         </div>
                         
-                        <div class="grid grid-cols-2 gap-2 mt-0.5">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-1 sm:gap-2 mt-0.5">
                             <div class="info-grid avoid-break">
                                 <div class="info-label text-black">ජා.හැ.ප අංකය</div>
                                 <div class="info-colon text-black">:</div>
@@ -250,7 +263,7 @@
                             <div class="info-value text-black" id="v-chief-name"></div>
                         </div>
                         
-                        <div class="grid grid-cols-2 gap-2 mt-0.5">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-1 sm:gap-2 mt-0.5">
                             <div class="info-grid avoid-break">
                                 <div class="info-label text-black">ඥාතිත්වය</div>
                                 <div class="info-colon text-black">:</div>
@@ -272,7 +285,7 @@
                             <div class="info-value text-black" id="v-nomi-name"></div>
                         </div>
                         
-                        <div class="grid grid-cols-2 gap-2 mt-0.5">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-1 sm:gap-2 mt-0.5">
                             <div class="info-grid avoid-break">
                                 <div class="info-label text-black">ජා.හැ.ප අංකය</div>
                                 <div class="info-colon text-black">:</div>
@@ -294,8 +307,8 @@
 
                     <div class="mb-3 mt-4">
                         <div class="font-bold text-black text-[14px] mb-1.5 avoid-break">ප්‍රතිලාභ ලබන්නන්ගේ විස්තර</div>
-                        <div class="avoid-break">
-                            <table class="w-full text-[12px] text-left border-collapse border border-gray-400">
+                        <div class="avoid-break overflow-x-auto">
+                            <table class="w-full min-w-[540px] sm:min-w-0 text-[12px] text-left border-collapse border border-gray-400">
                                 <thead>
                                     <tr class="bg-gray-100 font-bold text-black">
                                         <th class="border border-gray-400 px-2 py-1 w-8 text-center font-sans">#</th>
@@ -451,8 +464,57 @@
         </div>
     </div>
 
+    <!-- Filtered Members List Preview Modal -->
+    <div id="modal-members-list-preview" class="fixed inset-0 bg-slate-900 bg-opacity-80 backdrop-blur-sm z-[125] hidden flex-col items-center p-3 md:p-8 overflow-y-auto">
+        <div class="no-print w-full max-w-5xl flex flex-wrap justify-between items-center mb-4 bg-white p-4 rounded-xl shadow-lg shrink-0 gap-3 border border-slate-200">
+            <h3 class="font-bold text-slate-800 flex items-center text-sm sm:text-base"><i class="fas fa-users text-blue-600 mr-2 bg-blue-100 p-1.5 rounded-lg"></i> Filtered Members List Preview</h3>
+            <div class="flex flex-wrap gap-2">
+                <button type="button" onclick="window.printMembersList()" class="bg-slate-800 hover:bg-slate-900 text-white px-4 py-2 rounded-xl text-xs sm:text-sm font-medium shadow transition whitespace-nowrap"><i class="fas fa-print mr-1.5"></i> Print & Save PDF</button>
+                <button type="button" onclick="window.downloadMembersListPdf()" class="bg-rose-600 hover:bg-rose-700 text-white px-4 py-2 rounded-xl text-xs sm:text-sm font-medium shadow transition whitespace-nowrap"><i class="fas fa-file-arrow-down mr-1.5"></i> Download PDF</button>
+                <button type="button" onclick="window.exportMembersListExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-xs sm:text-sm font-medium shadow transition whitespace-nowrap"><i class="fas fa-file-excel mr-1.5"></i> MS Excel</button>
+                <button type="button" onclick="window.closeModal('modal-members-list-preview')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition border border-slate-300 whitespace-nowrap"><i class="fas fa-times mr-1.5"></i> Close</button>
+            </div>
+        </div>
+        <div id="members-list-print-canvas" class="bg-white w-full max-w-5xl mx-auto rounded-xl p-4 sm:p-8 text-gray-900 h-max mb-10 shadow-md relative">
+            <div class="border-b-2 border-gray-800 pb-2 mb-2 print-heading relative">
+                <div class="text-right text-[9px] text-gray-400 leading-none mb-1" id="members-list-gen-date"></div>
+                <div class="text-center">
+                    <h1 class="text-lg sm:text-2xl font-bold uppercase text-gray-900 leading-tight">ධම්මික කොස්තා පදනම</h1>
+                    <h2 class="text-sm sm:text-base font-bold text-gray-800 mt-0.5" id="members-list-sub-title">සාමාජික නාමලේඛනය (Members Directory)</h2>
+                </div>
+            </div>
+            <div class="text-[11px] font-medium text-gray-600 mb-3 print-meta-row" id="members-list-filter-summary"></div>
+            <div data-pdf-table-wrapper class="w-full overflow-x-auto">
+                <table class="w-full min-w-[680px] sm:min-w-0 text-xs text-left border-collapse border border-gray-800">
+                    <thead>
+                        <tr class="bg-gray-100 text-gray-900 font-bold">
+                            <th class="border border-gray-700 px-2 py-1.5 text-center w-9">#</th>
+                            <th class="border border-gray-700 px-2 py-1.5">Mem. No</th>
+                            <th class="border border-gray-700 px-2 py-1.5">Name & Type</th>
+                            <th class="border border-gray-700 px-2 py-1.5">NIC</th>
+                            <th class="border border-gray-700 px-2 py-1.5">Phone</th>
+                            <th class="border border-gray-700 px-2 py-1.5">Branch & Group</th>
+                            <th class="border border-gray-700 px-2 py-1.5 text-center">Status</th>
+                            <th class="border border-gray-700 px-2 py-1.5 text-center">Reg. Date</th>
+                        </tr>
+                    </thead>
+                    <tbody id="members-list-preview-tbody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
     <script type="module">
         import { createDbClient, logoutSession } from "/src/db-client.ts";
+        import { hasDuplicateMemberNo } from "/src/dcf-helpers.ts";
+        import {
+            downloadDocumentPdf,
+            sanitizeMemberFormFilename,
+            sanitizeReportFilename,
+            buildMembersListCsv,
+            triggerBlobDownload,
+            preloadPdfEngines
+        } from "/src/report-export.ts";
 
         const navMap = [
             { id: 'dashboard', icon: 'fa-home', label: 'Dashboard', file: '/dashboard', color: 'text-blue-400' },
@@ -705,7 +767,7 @@
                         <option value="Permanently Deactivate" ${m.status==='Permanently Deactivate'?'selected':''}>Permanently Deactivate</option>
                     </select>`;
 
-                    return `<tr class="hover:bg-blue-50/50 border-b border-slate-100 transition"><td class="px-4 py-3 font-semibold text-slate-800">${m.mNo}</td><td class="px-4 py-3 font-medium text-slate-800">${m.name}<br><span class="text-[10px] text-blue-500 bg-blue-50 px-1.5 py-0.5 rounded">${m.memberType || 'Permanent'}</span></td><td class="px-4 py-3 text-xs">${m.nic}<br><span class="text-slate-400">${m.phone || '-'}</span></td><td class="px-4 py-3 text-xs font-medium">${b}<br><span class="text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded text-[10px]">${g}</span></td><td class="px-4 py-3 text-center">${statusSelect}</td><td class="px-4 py-3 text-center space-x-2 whitespace-nowrap"><button onclick="window.viewMemberForm('${String(m.mNo).replace(/'/g, "\\'")}')" title="View Document" class="text-emerald-500 hover:text-emerald-700 bg-emerald-50 hover:bg-emerald-100 p-1.5 rounded transition"><i class="fas fa-id-card text-base"></i></button><button onclick="window.openEditMember('${String(m.mNo).replace(/'/g, "\\'")}')" title="Edit Member" class="text-blue-500 hover:text-blue-700 bg-blue-50 hover:bg-blue-100 p-1.5 rounded transition ml-1"><i class="fas fa-edit text-base"></i></button></td></tr>`;
+                    return `<tr class="hover:bg-blue-50/50 border-b border-slate-100 transition"><td class="px-4 py-3 font-semibold text-slate-800">${m.mNo}</td><td class="px-4 py-3 font-medium text-slate-800">${m.name}<br><span class="text-[10px] text-blue-500 bg-blue-50 px-1.5 py-0.5 rounded">${m.memberType || 'Permanent'}</span></td><td class="px-4 py-3 text-xs">${m.nic}<br><span class="text-slate-400">${m.phone || '-'}</span></td><td class="px-4 py-3 text-xs font-medium">${b}<br><span class="text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded text-[10px]">${g}</span></td><td class="px-4 py-3 text-center">${statusSelect}</td><td class="px-4 py-3 text-center space-x-1.5 whitespace-nowrap"><button type="button" onclick="window.viewMemberForm('${String(m.mNo).replace(/'/g, "\\'")}')" title="View Document" class="text-emerald-600 hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100 p-1.5 rounded transition"><i class="fas fa-id-card text-base"></i></button><button type="button" onclick="window.quickDownloadMemberPdf('${String(m.mNo).replace(/'/g, "\\'")}')" title="Download Application PDF" class="text-rose-600 hover:text-rose-800 bg-rose-50 hover:bg-rose-100 p-1.5 rounded transition"><i class="fas fa-file-arrow-down text-base"></i></button><button type="button" onclick="window.openEditMember('${String(m.mNo).replace(/'/g, "\\'")}')" title="Edit Member" class="text-blue-600 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 p-1.5 rounded transition"><i class="fas fa-edit text-base"></i></button></td></tr>`;
                 }).join('');
                 
             const pageInfoEl = document.getElementById('db-mem-page-info');
@@ -716,10 +778,8 @@
             }
         }
 
-        window.viewMemberForm = function(mNo) {
-            const m = window.appState.members.find(x => String(x.mNo) === String(mNo));
-            if(!m) return;
-            
+        window.populateMemberFormPrintArea = function(m) {
+            if (!m) return;
             document.getElementById('modal-view-member').dataset.mno = m.mNo;
             document.getElementById('modal-view-member').dataset.mname = m.name; 
             
@@ -759,7 +819,6 @@
                     let statusLabel = 'සක්‍රිය';
                     let highlightClass = '';
                     
-                    // Kept text black, background highlighted without bold
                     if (b.status === 'Benefited') {
                         statusLabel = 'ප්‍රතිලාභ ලබා ඇත';
                         highlightClass = 'highlight-red'; 
@@ -802,14 +861,19 @@
 
             const regDateStr = m.regDate ? window.formatDateForInput(m.regDate) : new Date().toISOString().split('T')[0];
             document.getElementById('v-regdate2').innerText = regDateStr;
-            
+        };
+
+        window.viewMemberForm = function(mNo) {
+            const m = window.appState.members.find(x => String(x.mNo) === String(mNo));
+            if(!m) return;
+            window.populateMemberFormPrintArea(m);
             document.getElementById('modal-view-member').classList.remove('hidden');
             document.getElementById('modal-view-member').classList.add('flex');
+            preloadPdfEngines();
         }
         
         window.downloadMemberPDF = function() {
-            // Using Native Browser Print - Guaranteed 100% Font Quality & No Loading Freezes
-            // Allows saving to PDF locally from print dialog
+            document.body.classList.remove('printing-members-list');
             const memberName = document.getElementById('modal-view-member').dataset.mname || "Member_Application";
             const originalTitle = document.title;
             document.title = memberName.trim(); 
@@ -818,6 +882,162 @@
             
             setTimeout(() => { document.title = originalTitle; }, 1000);
         }
+
+        window.downloadMemberFormPdfFile = async function() {
+            const printEl = document.getElementById('member-form-print-area');
+            const modalEl = document.getElementById('modal-view-member');
+            const mNo = modalEl?.dataset?.mno || '';
+            const mName = modalEl?.dataset?.mname || '';
+            if (!printEl || !mNo) return;
+            const filename = sanitizeMemberFormFilename(mNo, mName);
+            Swal.fire({
+                title: 'Generating PDF...',
+                text: 'සාමාජික අයදුම්පත PDF ගොනුවක් ලෙස සකසමින් පවතී...',
+                allowOutsideClick: false,
+                didOpen: () => Swal.showLoading()
+            });
+            try {
+                const res = await downloadDocumentPdf({
+                    element: printEl,
+                    filename,
+                    orientation: 'portrait'
+                });
+                Swal.fire({
+                    toast: true,
+                    position: 'top-end',
+                    icon: 'success',
+                    title: 'PDF Downloaded',
+                    text: `${res.filename} (${res.pageCount} page${res.pageCount > 1 ? 's' : ''})`,
+                    timer: 3000,
+                    showConfirmButton: false
+                });
+            } catch (err) {
+                console.error(err);
+                Swal.fire('Error', 'PDF download failed. Please try again.', 'error');
+            }
+        };
+
+        window.quickDownloadMemberPdf = async function(mNo) {
+            const m = window.appState.members.find(x => String(x.mNo) === String(mNo));
+            if (!m) return;
+            window.populateMemberFormPrintArea(m);
+            await window.downloadMemberFormPdfFile();
+        };
+
+        window.getMembersListFilterSummary = function() {
+            const bVal = document.getElementById('filter-mem-branch')?.value || 'ALL';
+            const gVal = document.getElementById('filter-mem-group')?.value || 'ALL';
+            const sVal = document.getElementById('filter-mem-status')?.value || 'ALL';
+            const qVal = (document.getElementById('filter-mem-search')?.value || '').trim();
+            const parts = [
+                `Branch: ${bVal === 'ALL' ? 'All Branches' : window.getBranchName(bVal)}`,
+                `Group: ${gVal === 'ALL' ? 'All Groups' : window.getGroupName(gVal)}`,
+                `Status: ${sVal === 'ALL' ? 'All Statuses' : sVal}`
+            ];
+            if (qVal) parts.push(`Search: "${qVal}"`);
+            parts.push(`Total Members: ${(window.currentFilteredMembers || []).length}`);
+            return parts.join(' | ');
+        };
+
+        window.prepareMembersListPrintCanvas = function() {
+            const list = window.currentFilteredMembers || [];
+            const esc = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+            document.getElementById('members-list-gen-date').innerText = `Generated: ${new Date().toLocaleString()}`;
+            document.getElementById('members-list-filter-summary').innerText = window.getMembersListFilterSummary();
+            const tbody = document.getElementById('members-list-preview-tbody');
+            tbody.innerHTML = list.length === 0
+                ? `<tr><td colspan="8" class="border border-gray-700 px-3 py-6 text-center text-gray-500">No matching members found.</td></tr>`
+                : list.map((m, idx) => `
+                    <tr>
+                        <td class="border border-gray-700 px-2 py-1 text-center font-semibold">${idx + 1}</td>
+                        <td class="border border-gray-700 px-2 py-1 font-bold text-slate-900">${esc(m.mNo || '-')}</td>
+                        <td class="border border-gray-700 px-2 py-1">${esc(m.name || '-')} <span class="text-[10px] text-slate-500">(${esc(m.memberType || 'Permanent')})</span></td>
+                        <td class="border border-gray-700 px-2 py-1">${esc(m.nic || '-')}</td>
+                        <td class="border border-gray-700 px-2 py-1">${esc(m.phone || '-')}</td>
+                        <td class="border border-gray-700 px-2 py-1">${esc(window.getBranchName(m.branchId))} / ${esc(window.getGroupName(m.groupId))}</td>
+                        <td class="border border-gray-700 px-2 py-1 text-center">${esc(m.status || 'Active')}</td>
+                        <td class="border border-gray-700 px-2 py-1 text-center">${esc(window.formatDateForInput(m.regDate) || '-')}</td>
+                    </tr>
+                `).join('');
+        };
+
+        window.previewMembersList = function() {
+            if (!window.currentFilteredMembers || window.currentFilteredMembers.length === 0) {
+                return Swal.fire('Info', 'No matching members to preview.', 'info');
+            }
+            window.prepareMembersListPrintCanvas();
+            document.getElementById('modal-members-list-preview').classList.remove('hidden');
+            document.getElementById('modal-members-list-preview').classList.add('flex');
+            preloadPdfEngines();
+        };
+
+        window.printMembersList = function() {
+            document.body.classList.add('printing-members-list');
+            const origTitle = document.title;
+            document.title = 'DCF_Members_List';
+            window.print();
+            setTimeout(() => {
+                document.title = origTitle;
+                document.body.classList.remove('printing-members-list');
+            }, 1000);
+        };
+
+        window.downloadMembersListPdf = async function() {
+            if (!window.currentFilteredMembers || window.currentFilteredMembers.length === 0) {
+                return Swal.fire('Info', 'No matching members to download.', 'info');
+            }
+            window.prepareMembersListPrintCanvas();
+            const canvasEl = document.getElementById('members-list-print-canvas');
+            const filename = sanitizeReportFilename('Members_Directory_List');
+            Swal.fire({
+                title: 'Generating PDF...',
+                text: 'සාමාජික නාමලේඛනය PDF ගොනුවක් ලෙස සකසමින් පවතී...',
+                allowOutsideClick: false,
+                didOpen: () => Swal.showLoading()
+            });
+            try {
+                const res = await downloadDocumentPdf({
+                    element: canvasEl,
+                    filename,
+                    orientation: 'portrait',
+                    tableWrapperSelector: '[data-pdf-table-wrapper]'
+                });
+                Swal.fire({
+                    toast: true,
+                    position: 'top-end',
+                    icon: 'success',
+                    title: 'PDF Downloaded',
+                    text: `${res.filename} (${res.pageCount} page${res.pageCount > 1 ? 's' : ''})`,
+                    timer: 3000,
+                    showConfirmButton: false
+                });
+            } catch (err) {
+                console.error(err);
+                Swal.fire('Error', 'PDF download failed. Please try again.', 'error');
+            }
+        };
+
+        window.exportMembersListExcel = function() {
+            if (!window.currentFilteredMembers || window.currentFilteredMembers.length === 0) {
+                return Swal.fire('Info', 'No matching members to export.', 'info');
+            }
+            const items = window.currentFilteredMembers.map(m => ({
+                mNo: m.mNo,
+                name: m.name,
+                memberType: m.memberType || 'Permanent',
+                nic: m.nic,
+                phone: m.phone,
+                dob: window.formatDateForInput(m.dob) || '',
+                address: m.address,
+                branchName: window.getBranchName(m.branchId),
+                groupName: window.getGroupName(m.groupId),
+                status: m.status || 'Active',
+                regDate: window.formatDateForInput(m.regDate) || ''
+            }));
+            const csv = buildMembersListCsv(items, { filterSummary: window.getMembersListFilterSummary() });
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            triggerBlobDownload(blob, `DCF_Members_List_${new Date().toISOString().slice(0, 10)}.csv`);
+        };
 
         window.updateEditGroups = function() {
             const bId = document.getElementById('edit-m-branch').value;
@@ -1027,10 +1247,32 @@
         }
         
         window.submitEditMember = async function(e) {
-            e.preventDefault(); const orig = document.getElementById('edit-original-mno').value; const idx = window.appState.members.findIndex(x => String(x.mNo) === String(orig));
+            e.preventDefault();
+            const orig = document.getElementById('edit-original-mno').value;
+            const idx = window.appState.members.findIndex(x => String(x.mNo) === String(orig));
             if(idx > -1) {
+                const newMno = document.getElementById('edit-m-no').value.trim();
+                if (!newMno) {
+                    return Swal.fire('Error', 'Membership Number is required!', 'error');
+                }
+                if (hasDuplicateMemberNo(window.appState.members, newMno, orig)) {
+                    return Swal.fire('Error', `Membership Number "${newMno}" already exists!`, 'error');
+                }
+
+                const pRate = document.getElementById('edit-personal-rate').value;
+                const pFrom = document.getElementById('edit-personal-rate-from').value;
+                const pTo = document.getElementById('edit-personal-rate-to').value;
+                let personalSettings = {};
+                if (pRate !== '') {
+                    if(!pFrom || !pTo) return Swal.fire('Validation Error', 'Please select both Valid From and Valid To dates for the Personal Custom Rate.', 'error');
+                    if(pFrom > pTo) return Swal.fire('Validation Error', 'Valid From date cannot be after Valid To date.', 'error');
+                    personalSettings = { customRate: parseFloat(pRate), rateFrom: pFrom, rateTo: pTo };
+                }
+
                 const m = window.appState.members[idx];
-                m.mNo = document.getElementById('edit-m-no').value; 
+                const backup = { ...m };
+
+                m.mNo = newMno; 
                 m.branchId = document.getElementById('edit-m-branch').value; 
                 m.groupId = document.getElementById('edit-m-group').value; 
                 m.name = document.getElementById('edit-m-name').value; 
@@ -1073,21 +1315,19 @@
                 if(document.getElementById('edit-doc-spouse-nic') && document.getElementById('edit-doc-spouse-nic').checked) docs.push('Spouse NIC');
                 if(document.getElementById('edit-doc-mc') && document.getElementById('edit-doc-mc').checked) docs.push('Marriage Certificate');
                 m.docsCollected = docs;
+                m.personalSettings = personalSettings;
 
-                const pRate = document.getElementById('edit-personal-rate').value;
-                const pFrom = document.getElementById('edit-personal-rate-from').value;
-                const pTo = document.getElementById('edit-personal-rate-to').value;
-                
-                m.personalSettings = {};
-                if (pRate !== '') {
-                    if(!pFrom || !pTo) return Swal.fire('Validation Error', 'Please select both Valid From and Valid To dates for the Personal Custom Rate.', 'error');
-                    if(pFrom > pTo) return Swal.fire('Validation Error', 'Valid From date cannot be after Valid To date.', 'error');
-                    
-                    m.personalSettings = { customRate: parseFloat(pRate), rateFrom: pFrom, rateTo: pTo };
+                try {
+                    await client.execute({ sql: "UPDATE members SET mNo=?, branchId=?, groupId=?, name=?, nic=?, phone=?, dob=?, address=?, chiefName=?, chiefRel=?, chiefPhone=?, nomiName=?, nomiNic=?, nomiPhone=?, nomiRel=?, memberType=?, beneficiaries=?, docsCollected=?, personalSettings=?, regDate=? WHERE mNo=?", args: [m.mNo, m.branchId, m.groupId, m.name, m.nic, m.phone, m.dob, m.address, m.chiefName, m.chiefRel, m.chiefPhone, m.nomiName, m.nomiNic, m.nomiPhone, m.nomiRel, m.memberType, JSON.stringify(m.beneficiaries), JSON.stringify(m.docsCollected), JSON.stringify(m.personalSettings), m.regDate, orig] });
+                    window.renderDatabase(false);
+                    window.closeModal('modal-edit-member');
+                    Swal.fire({toast:true, icon:'success', title:'Saved', timer:1500, showConfirmButton:false});
+                } catch(err) {
+                    console.error(err);
+                    window.appState.members[idx] = backup;
+                    window.renderDatabase(false);
+                    Swal.fire('Error', err?.message || 'Failed to update member.', 'error');
                 }
-
-                window.renderDatabase(false); window.closeModal('modal-edit-member'); Swal.fire({toast:true, icon:'success', title:'Saved', timer:1500, showConfirmButton:false});
-                try { await client.execute({ sql: "UPDATE members SET mNo=?, branchId=?, groupId=?, name=?, nic=?, phone=?, dob=?, address=?, chiefName=?, chiefRel=?, chiefPhone=?, nomiName=?, nomiNic=?, nomiPhone=?, nomiRel=?, memberType=?, beneficiaries=?, docsCollected=?, personalSettings=?, regDate=? WHERE mNo=?", args: [m.mNo, m.branchId, m.groupId, m.name, m.nic, m.phone, m.dob, m.address, m.chiefName, m.chiefRel, m.chiefPhone, m.nomiName, m.nomiNic, m.nomiPhone, m.nomiRel, m.memberType, JSON.stringify(m.beneficiaries), JSON.stringify(m.docsCollected), JSON.stringify(m.personalSettings), m.regDate, orig] }); } catch(err) { console.error(err); }
             }
         }
 

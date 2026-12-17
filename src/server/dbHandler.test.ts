@@ -252,3 +252,104 @@ test('every static client.execute SQL statement across all DCF HTML pages is aut
   assert.ok(checkedCount >= 25, `Expected at least 25 static HTML SQL queries checked, got ${checkedCount}`);
 });
 
+test('handleApiRequest and mockDb reject duplicate member numbers case-insensitively on INSERT and UPDATE', async () => {
+  const existingMembers = [
+    { mNo: 'DCF001', name: 'Existing Member' },
+    { mNo: 'DCF002', name: 'Second Member' },
+  ];
+  const mockDb: DbExecutor = {
+    async execute(stmt) {
+      const sql = typeof stmt === 'string' ? stmt : stmt.sql;
+      if (sql === 'SELECT mNo FROM members') {
+        return { rows: existingMembers };
+      }
+      if (sql.includes('FROM users WHERE id = ?')) {
+        return { rows: [{ id: 'U1', username: 'admin', branchId: 'ALL', role: 'Admin', access: '["registration","database"]' }] };
+      }
+      return { rows: [] };
+    },
+  };
+
+  const env = { TURSO_DATABASE_URL: 'libsql://example.turso.io', TURSO_AUTH_TOKEN: 'secret-token' };
+  const token = signSessionToken(
+    {
+      id: 'U1',
+      username: 'admin',
+      branchId: 'ALL',
+      currentSessionBranchId: 'ALL',
+      branchName: 'Main',
+      role: 'Admin',
+      access: ['registration', 'database'],
+      exp: Date.now() + 60_000,
+    },
+    getSigningSecret(env)
+  );
+  const cookieHeader = `dcf_auth=${token}`;
+
+  const insertSql =
+    'INSERT INTO members (mNo, branchId, groupId, name, chiefName, chiefRel, chiefPhone, phone, dob, nic, address, nomiName, nomiNic, nomiPhone, nomiRel, status, regDate, memberType, beneficiaries, docsCollected) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)';
+  const makeInsertArgs = (mNoVal: string, nameVal: string) => [
+    mNoVal, 'B1', 'G1', nameVal, '', '', '', '', '', '', '', '', '', '', '', 'Active', '2026-01-01', 'Regular', '[]', '{}'
+  ];
+
+  const updateSql =
+    'UPDATE members SET mNo = ?, branchId = ?, groupId = ?, name = ?, nic = ?, phone = ?, dob = ?, address = ?, chiefName = ?, chiefRel = ?, chiefPhone = ?, nomiName = ?, nomiNic = ?, nomiPhone = ?, nomiRel = ?, memberType = ?, beneficiaries = ?, docsCollected = ?, personalSettings = ?, regDate = ? WHERE mNo = ?';
+  const makeUpdateArgs = (newMno: string, nameVal: string, origMno: string) => [
+    newMno, 'B1', 'G1', nameVal, '', '', '', '', '', '', '', '', '', '', '', 'Regular', '[]', '{}', '{}', '2026-01-01', origMno
+  ];
+
+  const dupInsertRes = await handleApiRequest(
+    {
+      method: 'POST',
+      path: '/api/db',
+      headers: { 'x-requested-with': 'DCF-App', cookie: cookieHeader },
+      body: {
+        sql: insertSql,
+        args: makeInsertArgs(' dcf001 ', 'Duplicate Name'),
+      },
+    },
+    { getDbClient: () => mockDb, getEnv: () => env }
+  );
+  assert.equal(dupInsertRes.status, 409);
+  assert.match(String(dupInsertRes.body.error), /already exists/i);
+
+  const dupUpdateRes = await handleApiRequest(
+    {
+      method: 'POST',
+      path: '/api/db',
+      headers: { 'x-requested-with': 'DCF-App', cookie: cookieHeader },
+      body: {
+        sql: updateSql,
+        args: makeUpdateArgs('dcf001', 'Rename Conflict', 'DCF002'),
+      },
+    },
+    { getDbClient: () => mockDb, getEnv: () => env }
+  );
+  assert.equal(dupUpdateRes.status, 409);
+  assert.match(String(dupUpdateRes.body.error), /already exists/i);
+
+  // Allowed when updating self with same normalized mNo
+  const selfUpdateRes = await handleApiRequest(
+    {
+      method: 'POST',
+      path: '/api/db',
+      headers: { 'x-requested-with': 'DCF-App', cookie: cookieHeader },
+      body: {
+        sql: updateSql,
+        args: makeUpdateArgs('dcf002', 'Second Member Renamed', 'DCF002'),
+      },
+    },
+    { getDbClient: () => mockDb, getEnv: () => env }
+  );
+  assert.equal(selfUpdateRes.status, 200);
+
+  // Verify mockDb also enforces duplicate member check
+  const { createMockDb } = await import('./mockDb');
+  const localMockDb = createMockDb();
+  await assert.rejects(
+    () => localMockDb.execute({ sql: insertSql, args: makeInsertArgs('dcf001', 'Dup') }),
+    /already exists/i
+  );
+});
+
+

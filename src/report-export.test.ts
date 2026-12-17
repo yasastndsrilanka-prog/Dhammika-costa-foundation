@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   sanitizeReportFilename,
+  sanitizeMemberFormFilename,
+  buildMembersListCsv,
   normalizeWhatsAppPhone,
   buildWhatsAppShareMessage,
   buildWhatsAppUrl,
@@ -191,3 +193,39 @@ test('classifyShareError distinguishes user cancellation from expired mobile ges
   assert.equal(classifyShareError(gestureErr), 'needs-gesture');
   assert.equal(classifyShareError(otherErr), 'failed');
 });
+
+test('sanitizeMemberFormFilename and buildMembersListCsv produce clean member downloads', () => {
+  const ts = Date.UTC(2026, 10, 26);
+  assert.equal(
+    sanitizeMemberFormFilename('DCF001', 'Kamal Perera', ts),
+    'DCF_Member_DCF001_Kamal_Perera_2026-11-26.pdf'
+  );
+  assert.equal(
+    sanitizeMemberFormFilename('E010', 'සමන්', ts),
+    'DCF_Member_E010_2026-11-26.pdf'
+  );
+
+  const csv = buildMembersListCsv(
+    [
+      {
+        mNo: 'DCF001',
+        name: 'Kamal "Test" Perera',
+        memberType: 'Permanent',
+        nic: '901234567V',
+        phone: '0771234567',
+        dob: '1990-01-01',
+        address: 'Colombo 07',
+        branchName: 'Colombo Central',
+        groupName: 'Group A',
+        status: 'Active',
+        regDate: '2026-01-15',
+      },
+    ],
+    { filterSummary: 'Branch: Colombo Central', generatedAt: '2026-11-26 10:00' }
+  );
+  assert.ok(csv.startsWith('\uFEFF"ධම්මික කොස්තා පදනම"'));
+  assert.ok(csv.includes('"Members Directory List"'));
+  assert.ok(csv.includes('"Filters: Branch: Colombo Central"'));
+  assert.ok(csv.includes('"Kamal ""Test"" Perera"'));
+});
+

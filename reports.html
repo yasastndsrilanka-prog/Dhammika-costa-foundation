@@ -68,6 +68,21 @@
             display: none;
         }
 
+        /* Mobile responsiveness (<768px) while preserving desktop & print A4 layout */
+        @media screen and (max-width: 767px) {
+            .matrix-table:not(.grand-total-box) {
+                min-width: 660px;
+            }
+            .budget-ledger-table td,
+            .budget-ledger-table th {
+                font-size: 11px;
+                padding: 4px 5px;
+            }
+            .budget-ledger-table td.sub-item-cell {
+                padding-left: 12px;
+            }
+        }
+
         /* Clean and Strict Native Print CSS */
         @media print {
             body > *:not(#report-preview-modal) {
@@ -223,8 +238,8 @@
             </div>
         </header>
 
-        <div id="reports-main-scroll" class="flex-1 min-w-0 overflow-y-auto overflow-x-hidden p-4 md:p-6 relative scroll-smooth">
-            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 md:p-8 max-w-7xl mx-auto mb-8">
+        <div id="reports-main-scroll" class="flex-1 min-w-0 overflow-y-auto overflow-x-hidden p-3 sm:p-4 md:p-6 relative scroll-smooth">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6 md:p-8 max-w-7xl mx-auto mb-6 sm:mb-8">
                 <h3 class="text-xl font-bold text-slate-800 mb-6 border-b border-slate-100 pb-3 flex items-center"><i class="fas fa-chart-pie text-blue-600 mr-2 bg-blue-50 p-2 rounded-xl"></i> Report Generator</h3>
                 <form id="form-report" onsubmit="window.generateReport(event)" class="space-y-6">
 
@@ -302,6 +317,7 @@
                             <div class="flex flex-wrap items-center gap-x-4 gap-y-2 mb-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
                                 <label class="inline-flex items-center cursor-pointer"><input type="radio" name="rpt_member_type" value="ALL" checked class="form-radio text-blue-600" onchange="window.toggleReportMemberSearch(this.value)"><span class="ml-2 text-sm font-medium text-slate-700">All Members</span></label>
                                 <label class="inline-flex items-center cursor-pointer"><input type="radio" name="rpt_member_type" value="PAID_ONLY" class="form-radio text-emerald-600" onchange="window.toggleReportMemberSearch(this.value)"><span class="ml-2 text-sm font-medium text-emerald-700">Paid / Recorded Only</span></label>
+                                <label class="inline-flex items-center cursor-pointer"><input type="radio" name="rpt_member_type" value="NOT_PAID" class="form-radio text-rose-600" onchange="window.toggleReportMemberSearch(this.value)"><span class="ml-2 text-sm font-medium text-rose-700">Not Paid (ගෙවා නැති)</span></label>
                                 <label class="inline-flex items-center cursor-pointer"><input type="radio" name="rpt_member_type" value="SPECIFIC" class="form-radio text-blue-600" onchange="window.toggleReportMemberSearch(this.value)"><span class="ml-2 text-sm font-medium text-slate-700">Specific Member</span></label>
                             </div>
                             <div id="rpt-member-search-div" class="relative hidden mb-3">
@@ -342,14 +358,14 @@
             </div>
 
             <!-- View Area (Expanded Portal for Easy Reading of Long Reports) -->
-            <div id="report-view-area" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 hidden flex-col h-auto max-w-7xl mx-auto mb-10">
-                <div class="flex flex-col md:flex-row justify-between items-start md:items-end mb-4 border-b border-slate-200 pb-3 gap-4">
-                    <div>
+            <div id="report-view-area" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-3 sm:p-6 hidden flex-col h-auto max-w-7xl mx-auto mb-10">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-end mb-4 border-b border-slate-200 pb-3 gap-3 sm:gap-4">
+                    <div class="min-w-0">
                         <h3 class="text-lg font-bold text-slate-800">Report Preview</h3>
-                        <p id="rpt-summary-text" class="text-xs text-slate-500 mt-1 font-medium"></p>
+                        <p id="rpt-summary-text" class="text-xs text-slate-500 mt-1 font-medium break-words"></p>
                     </div>
                     <div class="flex flex-wrap gap-2 w-full md:w-auto items-center">
-                        <label class="text-xs font-bold text-slate-600 mr-2 flex items-center bg-slate-100 px-3 py-2 rounded-lg border border-slate-200 shadow-sm">
+                        <label class="text-xs font-bold text-slate-600 flex items-center bg-slate-100 px-3 py-2 rounded-lg border border-slate-200 shadow-sm w-full sm:w-auto">
                             <i class="fas fa-file-pdf mr-1 text-red-500"></i> Format: 
                             <select id="pdf-orientation" class="ml-2 bg-transparent text-slate-800 font-bold outline-none cursor-pointer" onchange="window.updatePrintOrientation()">
                                 <option value="portrait">A4 Portrait</option>
@@ -357,10 +373,10 @@
                             </select>
                         </label>
                         
-                        <button onclick="window.previewCrystalReport()" class="flex-1 md:flex-none bg-slate-800 hover:bg-slate-900 text-white px-4 py-2.5 rounded-xl text-sm font-medium shadow transition whitespace-nowrap" title="Print in Browser"><i class="fas fa-print mr-1.5"></i> Print & Save PDF</button>
-                        <button onclick="window.downloadReportPdfFile()" class="flex-1 md:flex-none bg-rose-600 hover:bg-rose-700 text-white px-4 py-2.5 rounded-xl text-sm font-medium shadow transition whitespace-nowrap" title="Download Report as PDF"><i class="fas fa-file-arrow-down mr-1.5"></i> Download PDF</button>
-                        <button onclick="window.shareReportWhatsApp()" class="flex-1 md:flex-none bg-[#16a34a] hover:bg-[#15803d] text-white px-4 py-2.5 rounded-xl text-sm font-medium shadow transition whitespace-nowrap" title="Share Generated Report PDF to WhatsApp"><i class="fab fa-whatsapp mr-1.5 text-base align-middle"></i> Share WhatsApp</button>
-                        <button onclick="window.exportReportExcel()" class="flex-1 md:flex-none bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl text-sm font-medium shadow transition whitespace-nowrap"><i class="fas fa-file-excel mr-1.5"></i> MS Excel</button>
+                        <button onclick="window.previewCrystalReport()" class="flex-1 sm:flex-none bg-slate-800 hover:bg-slate-900 text-white px-3 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-medium shadow transition whitespace-nowrap" title="Print in Browser"><i class="fas fa-print mr-1.5"></i> Print & Save PDF</button>
+                        <button onclick="window.downloadReportPdfFile()" class="flex-1 sm:flex-none bg-rose-600 hover:bg-rose-700 text-white px-3 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-medium shadow transition whitespace-nowrap" title="Download Report as PDF"><i class="fas fa-file-arrow-down mr-1.5"></i> Download PDF</button>
+                        <button onclick="window.shareReportWhatsApp()" class="flex-1 sm:flex-none bg-[#16a34a] hover:bg-[#15803d] text-white px-3 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-medium shadow transition whitespace-nowrap" title="Share Generated Report PDF to WhatsApp"><i class="fab fa-whatsapp mr-1.5 text-base align-middle"></i> Share WhatsApp</button>
+                        <button onclick="window.exportReportExcel()" class="flex-1 sm:flex-none bg-emerald-600 hover:bg-emerald-700 text-white px-3 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-medium shadow transition whitespace-nowrap"><i class="fas fa-file-excel mr-1.5"></i> MS Excel</button>
                     </div>
                 </div>
                 
@@ -368,9 +384,9 @@
                     <div id="table-custom-report" class="w-full text-slate-600 text-sm"></div>
                 </div>
                 
-                <div class="bg-slate-50 font-bold text-slate-800 border-t-2 border-slate-200 p-5 flex justify-between items-center mt-2 rounded-b-xl">
+                <div class="bg-slate-50 font-bold text-slate-800 border-t-2 border-slate-200 p-4 sm:p-5 flex justify-between items-center gap-2 mt-2 rounded-b-xl">
                     <span id="rpt-total-label" class="uppercase text-xs tracking-wider text-slate-500">Net Total:</span>
-                    <span class="text-xl text-blue-700" id="rpt-total-amount">Rs. 0.00</span>
+                    <span class="text-lg sm:text-xl text-blue-700 whitespace-nowrap" id="rpt-total-amount">Rs. 0.00</span>
                 </div>
             </div>
             <div class="h-10 w-full"></div>
@@ -378,40 +394,40 @@
     </main>
 
     <!-- Web Print Report Preview Modal -->
-    <div id="report-preview-modal" class="fixed inset-0 bg-slate-900 bg-opacity-80 backdrop-blur-sm z-[100] hidden flex-col items-center p-4 md:p-8 overflow-y-auto">
-        <div class="no-print w-full max-w-5xl flex flex-wrap justify-between items-center mb-4 bg-white p-4 rounded-xl shadow-lg shrink-0 gap-3 border border-slate-200">
-            <h3 class="font-bold text-slate-800 flex items-center"><i class="fas fa-file-alt text-blue-600 mr-2 bg-blue-100 p-1.5 rounded-lg"></i> Report Preview (<span id="preview-orientation-label">Portrait</span>)</h3>
-            <div class="flex flex-wrap gap-2">
-                <button onclick="window.print()" class="bg-slate-800 hover:bg-slate-900 text-white px-5 py-2.5 rounded-xl text-sm font-medium shadow transition whitespace-nowrap"><i class="fas fa-print mr-1.5"></i> Print & Save PDF</button>
-                <button onclick="window.downloadReportPdfFile()" class="bg-rose-600 hover:bg-rose-700 text-white px-4 py-2.5 rounded-xl text-sm font-medium shadow transition whitespace-nowrap"><i class="fas fa-file-arrow-down mr-1.5"></i> Download PDF</button>
-                <button onclick="window.shareReportWhatsApp()" class="bg-[#16a34a] hover:bg-[#15803d] text-white px-4 py-2.5 rounded-xl text-sm font-medium shadow transition whitespace-nowrap"><i class="fab fa-whatsapp mr-1.5 text-base align-middle"></i> Share WhatsApp</button>
-                <button onclick="window.exportReportExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl text-sm font-medium shadow transition whitespace-nowrap"><i class="fas fa-file-excel mr-1.5"></i> MS Excel</button>
-                <button onclick="window.closeReportPreview()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-2.5 rounded-xl text-sm font-semibold transition ml-2 border border-slate-300 whitespace-nowrap"><i class="fas fa-times mr-1.5"></i> Close</button>
+    <div id="report-preview-modal" class="fixed inset-0 bg-slate-900 bg-opacity-80 backdrop-blur-sm z-[100] hidden flex-col items-center p-2 sm:p-4 md:p-8 overflow-y-auto overflow-x-hidden">
+        <div class="no-print w-full max-w-5xl flex flex-wrap justify-between items-center mb-3 sm:mb-4 bg-white p-3 sm:p-4 rounded-xl shadow-lg shrink-0 gap-2 sm:gap-3 border border-slate-200">
+            <h3 class="font-bold text-slate-800 flex items-center text-sm sm:text-base"><i class="fas fa-file-alt text-blue-600 mr-2 bg-blue-100 p-1.5 rounded-lg"></i> Report Preview (<span id="preview-orientation-label">Portrait</span>)</h3>
+            <div class="flex flex-wrap gap-2 w-full sm:w-auto">
+                <button onclick="window.print()" class="flex-1 sm:flex-none bg-slate-800 hover:bg-slate-900 text-white px-3 sm:px-5 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-medium shadow transition whitespace-nowrap"><i class="fas fa-print mr-1.5"></i> Print & Save PDF</button>
+                <button onclick="window.downloadReportPdfFile()" class="flex-1 sm:flex-none bg-rose-600 hover:bg-rose-700 text-white px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-medium shadow transition whitespace-nowrap"><i class="fas fa-file-arrow-down mr-1.5"></i> Download PDF</button>
+                <button onclick="window.shareReportWhatsApp()" class="flex-1 sm:flex-none bg-[#16a34a] hover:bg-[#15803d] text-white px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-medium shadow transition whitespace-nowrap"><i class="fab fa-whatsapp mr-1.5 text-base align-middle"></i> Share WhatsApp</button>
+                <button onclick="window.exportReportExcel()" class="flex-1 sm:flex-none bg-emerald-600 hover:bg-emerald-700 text-white px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-medium shadow transition whitespace-nowrap"><i class="fas fa-file-excel mr-1.5"></i> MS Excel</button>
+                <button onclick="window.closeReportPreview()" class="flex-1 sm:flex-none bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition sm:ml-2 border border-slate-300 whitespace-nowrap"><i class="fas fa-times mr-1.5"></i> Close</button>
             </div>
         </div>
         
-        <div id="print-canvas" class="print-container bg-white w-full max-w-5xl mx-auto rounded-xl p-8 md:p-12 text-gray-900 font-sans h-max mb-10 overflow-visible transition-all duration-300">
+        <div id="print-canvas" class="print-container bg-white w-full max-w-5xl mx-auto rounded-xl p-4 sm:p-8 md:p-10 text-gray-900 font-sans h-max mb-10 overflow-visible transition-all duration-300">
             <table class="print-layout-table w-full">
                 <thead class="print-margin-thead"><tr><td><div class="print-margin-spacer"></div></td></tr></thead>
                 <tbody>
                     <tr class="print-layout-row">
                         <td class="print-layout-cell">
-                            <div class="text-center border-b-2 border-gray-800 pb-4 mb-6 print-heading">
-                                <h1 class="text-2xl md:text-3xl font-bold uppercase text-gray-900" id="print-main-title">ධම්මික කොස්තා පදනම</h1>
-                                <h2 class="text-lg md:text-xl font-bold text-gray-800 mt-2" id="print-sub-title"></h2>
-                            </div>
-                            
-                            <div class="flex justify-between items-end mb-4 print-meta-row">
-                                <div>
-                                    <p class="text-xs font-medium text-gray-600" id="preview-summary-text-doc" style="display:none;"></p>
+                            <div class="border-b-2 border-gray-800 pb-2.5 mb-3 print-heading">
+                                <div class="flex justify-end mb-0.5">
+                                    <p class="text-[9px] text-gray-400 leading-none">Generated Date: <span id="preview-gen-date"></span></p>
                                 </div>
-                                <div class="text-right text-[11px] text-gray-600">
-                                    <p><strong>Generated Date:</strong> <span id="preview-gen-date"></span></p>
+                                <div class="text-center">
+                                    <h1 class="text-xl md:text-2xl font-bold uppercase text-gray-900 leading-tight" id="print-main-title">ධම්මික කොස්තා පදනම</h1>
+                                    <h2 class="text-sm md:text-base font-bold text-gray-800 mt-1 leading-snug" id="print-sub-title"></h2>
                                 </div>
                             </div>
                             
-                            <div class="mb-8">
-                                <div id="preview-table-wrapper" class="w-full"></div>
+                            <div class="mb-2 print-meta-row">
+                                <p class="text-[11px] font-medium text-gray-600" id="preview-summary-text-doc" style="display:none;"></p>
+                            </div>
+                            
+                            <div class="mb-6">
+                                <div id="preview-table-wrapper" class="w-full overflow-x-auto print:overflow-visible"></div>
                             </div>
                         </td>
                     </tr>
@@ -435,7 +451,11 @@
             extractLoanRepaymentParts,
             getSpecificTypeTransactionAmount,
             buildBranchExpenseMap,
-            extractExpenseAccountInfo
+            extractExpenseAccountInfo,
+            formatReportYearRangeTitle,
+            buildReportTitleText,
+            buildAllTypesSummaryBreakdown,
+            buildNotPaidSummaryReport
         } from "/src/financial-reports.ts";
         import {
             downloadReportPdf,
@@ -479,6 +499,9 @@
         window.currentIncomeExpenditureData = null;
         window.currentMemberLoanHistoryData = null;
         window.currentMultiDetailedData = null;
+        window.currentAllTypesSummaryData = null;
+        window.currentNotPaidSummaryData = null;
+        window.currentReportTitleParams = null;
         window.reportSubTitleRaw = "";
 
         window.formatReportNum = function(val, decimals = 2) {
@@ -791,15 +814,17 @@
                 let minYear = sortedYears[0] || cy;
                 let maxYear = sortedYears[sortedYears.length - 1] || cy;
 
+                const safeMinYear = Math.min(2000, minYear);
+
                 multiYearContainer.innerHTML = `
                     <div class="flex items-center space-x-3 w-full">
                         <div class="flex-1">
                             <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wide mb-1">From Year</label>
-                            <input type="number" id="rpt-year-from" value="${maxYear}" min="${minYear}" max="${maxYear + 5}" class="w-full border border-slate-300 rounded-lg p-2.5 text-sm focus:ring-1 focus:ring-blue-500 bg-white outline-none font-medium">
+                            <input type="number" id="rpt-year-from" value="${maxYear}" min="${safeMinYear}" max="${maxYear + 5}" class="w-full border border-slate-300 rounded-lg p-2.5 text-sm focus:ring-1 focus:ring-blue-500 bg-white outline-none font-medium">
                         </div>
                         <div class="flex-1">
                             <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wide mb-1">To Year</label>
-                            <input type="number" id="rpt-year-to" value="${maxYear}" min="${minYear}" max="${maxYear + 5}" class="w-full border border-slate-300 rounded-lg p-2.5 text-sm focus:ring-1 focus:ring-blue-500 bg-white outline-none font-medium">
+                            <input type="number" id="rpt-year-to" value="${maxYear}" min="${safeMinYear}" max="${maxYear + 5}" class="w-full border border-slate-300 rounded-lg p-2.5 text-sm focus:ring-1 focus:ring-blue-500 bg-white outline-none font-medium">
                         </div>
                     </div>
                 `;
@@ -853,11 +878,11 @@
             
             sub.innerHTML = '<option value="ALL">-- All Types --</option>';
             if (cat === 'IN') {
-                sub.innerHTML += '<option value="Entrance Fee">Entrance Fee (ප්‍රවේශ ගාස්තු)</option><option value="Membership Fee">Membership Fee (සාමාජික මුදල්)</option><option value="Loan Repayment">Loan Repayment (ණය ආපසු ගෙවීම්)</option><option value="Loan Interest">Interest Received (පොලිය ලැබීම්)</option><option value="Fines">Fines (දඩ)</option><option value="Other">Other</option>';
+                sub.innerHTML += '<option value="Entrance Fee">Entrance Fee (ඇතුලත්වීමේ ගාස්තු)</option><option value="Membership Fee">Membership Fee (සාමාජික මුදල්)</option><option value="Loan Repayment">Loan Repayment (ණය ආපසු ගෙවීම්)</option><option value="Loan Interest">Interest Received (පොලිය ලැබීම්)</option><option value="Fines">Fines (දඩ)</option><option value="Other">Other</option>';
             } else if (cat === 'OUT') {
-                sub.innerHTML += '<option value="Welfare Fund">Welfare Fund (සුබසාධක ගෙවීම්)</option><option value="Loan Issue">Loan Issue (ණය ලබාදීම්)</option><option value="Office Expenses">Office Expenses (කාර්යාලීය වියදම්)</option><option value="Other">Other Expenses (වෙනත් වියදම්)</option>';
+                sub.innerHTML += '<option value="Welfare Fund">Welfare Fund (සුබසාධක අරමුදල් ගෙවීම්)</option><option value="Loan Issue">Loan Issue (ණය ලබාදීම්)</option><option value="Office Expenses">Office Expenses (කාර්යාලීය වියදම්)</option><option value="Other">Other Expenses (වෙනත් වියදම්)</option>';
             } else {
-                sub.innerHTML += '<option value="Entrance Fee">Entrance Fee (ප්‍රවේශ ගාස්තු)</option><option value="Membership Fee">Membership Fee (සාමාජික මුදල්)</option><option value="Loan Repayment">Loan Repayment (ණය ආපසු ගෙවීම්)</option><option value="Loan Interest">Interest Received (පොලිය ලැබීම්)</option><option value="Fines">Fines (දඩ)</option><option value="Welfare Fund">Welfare Fund (සුබසාධක ගෙවීම්)</option><option value="Loan Issue">Loan Issue (ණය ලබාදීම්)</option><option value="Office Expenses">Office Expenses (කාර්යාලීය වියදම්)</option><option value="Other">Other</option>';
+                sub.innerHTML += '<option value="Entrance Fee">Entrance Fee (ඇතුලත්වීමේ ගාස්තු)</option><option value="Membership Fee">Membership Fee (සාමාජික මුදල්)</option><option value="Loan Repayment">Loan Repayment (ණය ආපසු ගෙවීම්)</option><option value="Loan Interest">Interest Received (පොලිය ලැබීම්)</option><option value="Fines">Fines (දඩ)</option><option value="Welfare Fund">Welfare Fund (සුබසාධක අරමුදල් ගෙවීම්)</option><option value="Loan Issue">Loan Issue (ණය ලබාදීම්)</option><option value="Office Expenses">Office Expenses (කාර්යාලීය වියදම්)</option><option value="Other">Other</option>';
             }
             
             window.handleSpecificTypeChange();
@@ -904,7 +929,7 @@
                 }
             } else {
                 expDiv.classList.add('hidden');
-                if (mode === 'DETAILED') {
+                if (mode === 'DETAILED' || mode === 'SUMMARY_BRANCH' || mode === 'SUMMARY_GROUP') {
                     memDiv.classList.remove('hidden');
                 } else {
                     memDiv.classList.add('hidden');
@@ -938,9 +963,7 @@
                 const bId = window.getBranchId(rawBranch);
                 const bName = window.getBranchName(rawBranch) || 'Unknown Branch';
                 const accInfo = extractExpenseAccountInfo({ ...r, branchId: bId }, branchExpenseMap);
-                const displayLabel = branchLabelFilter === 'ALL'
-                    ? `[${bName}] ${accInfo.label}`
-                    : accInfo.label;
+                const displayLabel = `[${bName}] ${accInfo.label}`;
                 return { bId, bName, accInfo, displayLabel };
             };
 
@@ -951,7 +974,7 @@
                     let rowLabel = '';
                     if (groupByExpenseAccount) {
                         const info = resolveAccRowInfo(r);
-                        rowKey = branchLabelFilter === 'ALL' ? `${info.bName}|||${info.accInfo.code}|||${info.accInfo.label}` : `${info.accInfo.code}|||${info.accInfo.label}`;
+                        rowKey = `${info.bName}|||${info.accInfo.code}|||${info.accInfo.label}`;
                         rowLabel = info.displayLabel;
                     } else {
                         rowLabel = window.getBranchName(r.mBranch) || 'Unknown Branch';
@@ -1260,7 +1283,7 @@
                 const selectedExpAcc = document.getElementById('rpt-expense-acc').value;
                 const branchExpenseMap = buildBranchExpenseMap(window.appState.branches, window.getBranchId);
 
-                if (((mode === 'DETAILED' && !isExpense) || mode === 'MEMBER_LOAN_HISTORY') && memType === 'SPECIFIC' && !mNo) {
+                if (!isExpense && mode !== 'INCOME_EXPENDITURE' && memType === 'SPECIFIC' && !mNo) {
                     Swal.fire('Error', 'Please select a member.', 'error');
                     return;
                 }
@@ -1278,6 +1301,7 @@
                 });
 
                 let rM=[], rY="", rF="", rT="", fyStart="", fyEnd="";
+                let yFromVal = null, yToVal = null;
                 let dateTitleString = ""; 
                 
                 let fyStartMonth = 1; 
@@ -1298,31 +1322,25 @@
                     dateTitleString = `- ${rY}`; 
                 }
                 if(dateType==='YEAR') {
-                    const yFrom = parseInt(document.getElementById('rpt-year-from').value);
-                    const yTo = parseInt(document.getElementById('rpt-year-to').value);
+                    yFromVal = parseInt(document.getElementById('rpt-year-from').value);
+                    yToVal = parseInt(document.getElementById('rpt-year-to').value);
                     
-                    if (isNaN(yFrom) || isNaN(yTo) || yFrom > yTo) {
+                    if (isNaN(yFromVal) || isNaN(yToVal) || yFromVal > yToVal) {
                         Swal.fire('Error', 'Please select a valid year range.', 'error');
                         return;
                     }
                     
-                    if (yFrom === yTo) {
-                        if (fyStartMonth === 1) dateTitleString = `- ${yFrom}`;
-                        else dateTitleString = `- ${yFrom}-${yFrom+1}`;
-                    } else {
-                        if (fyStartMonth === 1) dateTitleString = `- ${yFrom} සිට ${yTo}`;
-                        else dateTitleString = `- ${yFrom}-${yFrom+1} සිට ${yTo}-${yTo+1}`;
-                    }
+                    dateTitleString = `- ${formatReportYearRangeTitle(yFromVal, yToVal, fyStartMonth)}`;
 
                     let startM = String(fyStartMonth).padStart(2, '0');
-                    fyStart = `${yFrom}-${startM}-01`;
+                    fyStart = `${yFromVal}-${startM}-01`;
                     
-                    let endYear = yTo;
+                    let endYear = yToVal;
                     let endM = fyStartMonth - 1;
                     if (endM === 0) {
                         endM = 12;
                     } else {
-                        endYear = yTo + 1; 
+                        endYear = yToVal + 1; 
                     }
                     let lastDay = new Date(endYear, endM, 0).getDate();
                     let endMStr = String(endM).padStart(2, '0');
@@ -1345,6 +1363,26 @@
                 }
 
                 window.reportSubTitleRaw = dateTitleString;
+                const resolvedScopeBranchLabel = branch === 'ALL'
+                    ? (window.appState.currentUser?.currentSessionBranchId === 'ALL'
+                        ? 'All Branches'
+                        : window.getBranchName(window.appState.currentUser.currentSessionBranchId))
+                    : window.getBranchName(branch);
+                window.currentReportTitleParams = {
+                    mode,
+                    cat,
+                    sub,
+                    dateType,
+                    fyStartMonth,
+                    yFrom: yFromVal,
+                    yTo: yToVal,
+                    rY,
+                    rM,
+                    rF,
+                    rT,
+                    branchLabel: resolvedScopeBranchLabel,
+                    memType
+                };
 
                 let filtered = [];
                 dataset.forEach(i => {
@@ -1376,7 +1414,7 @@
                             const matchesExplicit = i.details && i.details.includes(`Account: ${selectedExpAcc}`);
                             if (!matchesExplicit && accInfo.code !== String(selectedExpAcc).trim().toUpperCase()) return;
                         }
-                    } else if (mode === 'DETAILED') {
+                    } else if (mode === 'DETAILED' || mode === 'SUMMARY_BRANCH' || mode === 'SUMMARY_GROUP') {
                         if(memType==='SPECIFIC' && String(i.mNo)!==String(mNo)) return;
                     }
                     
@@ -1412,6 +1450,8 @@
                 window.currentMemberLoanHistoryData = null;
                 window.currentMultiDetailedData = null;
                 window.currentExpenseSummaryData = null;
+                window.currentAllTypesSummaryData = null;
+                window.currentNotPaidSummaryData = null;
                 let finalHtml = '';
                 let totalAmount = 0;
 
@@ -1430,11 +1470,7 @@
                         const yTo = parseInt(document.getElementById('rpt-year-to').value);
                         pStart = fyStart;
                         pEnd = fyEnd;
-                        if (yFrom === yTo) {
-                            titleYearLabel = fyStartMonth === 1 ? `${yFrom}` : `${yFrom}-${yFrom + 1}`;
-                        } else {
-                            titleYearLabel = fyStartMonth === 1 ? `${yFrom}-${yTo}` : `${yFrom}-${yTo + 1}`;
-                        }
+                        titleYearLabel = formatReportYearRangeTitle(yFrom, yTo, fyStartMonth);
                     } else if (dateType === 'MONTH') {
                         const sortedM = [...rM].sort((a, b) => Number(a) - Number(b));
                         const firstM = sortedM[0] || '01';
@@ -1886,53 +1922,142 @@
                     }
                     window.updatePrintOrientation();
 
+                    if (!isExpense && memType === 'NOT_PAID') {
+                        const notPaidData = buildNotPaidSummaryReport({
+                            members: window.appState.members,
+                            paidTransactions: filtered,
+                            mode,
+                            sessionBranchId: window.appState.currentUser?.currentSessionBranchId || 'ALL',
+                            selectedBranchId: branch,
+                            selectedGroupId: grp,
+                            withoutGroupSplit,
+                            resolveBranchId: window.getBranchId,
+                            resolveGroupId: window.getGroupId,
+                            resolveBranchName: window.getBranchName,
+                            resolveGroupName: window.getGroupName
+                        });
+
+                        window.currentNotPaidSummaryData = { ...notPaidData, mode };
+                        document.getElementById('pdf-orientation').value = 'landscape';
+                        window.updatePrintOrientation();
+
+                        if (notPaidData.rows.length === 0) {
+                            finalHtml = `<div class="text-center py-8 text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl font-semibold">සියලුම සක්‍රීය සාමාජිකයින් මෙම කාලසීමාව සඳහා ගෙවීම් සිදු කර ඇත (No Unpaid Members).</div>`;
+                        } else {
+                            const isGroupSummary = mode === 'SUMMARY_GROUP';
+                            const colSpanAll = isGroupSummary ? 7 : 6;
+                            const colGroupHtml = isGroupSummary
+                                ? `<colgroup><col style="width:4%"><col style="width:13%"><col style="width:15%"><col style="width:8%"><col style="width:8%"><col style="width:8%"><col style="width:44%"></colgroup>`
+                                : `<colgroup><col style="width:4%"><col style="width:17%"><col style="width:9%"><col style="width:9%"><col style="width:9%"><col style="width:52%"></colgroup>`;
+
+                            const rowsHtml = notPaidData.rows.map((r, idx) => {
+                                const memListHtml = r.unpaidMembers.map(m => `${escapeRptHtml(m.mNo)} - ${escapeRptHtml(m.name)}`).join(', ');
+                                return `
+                                    <tr class="unpaid-member-row">
+                                        <td class="text-center font-bold text-red-800">${String(idx + 1).padStart(2, '0')}</td>
+                                        <td class="text-left font-bold text-red-900">${escapeRptHtml(r.branchName)}</td>
+                                        ${isGroupSummary ? `<td class="text-left font-semibold text-red-900">${escapeRptHtml(r.groupName)}</td>` : ''}
+                                        <td class="text-center font-semibold text-slate-800">${r.activeCount}</td>
+                                        <td class="text-center font-semibold text-emerald-700">${r.paidCount}</td>
+                                        <td class="text-center font-black text-red-700">${r.unpaidCount}</td>
+                                        <td class="text-left text-xs text-red-900 leading-relaxed" style="white-space:normal;">${memListHtml}</td>
+                                    </tr>
+                                `;
+                            }).join('');
+
+                            finalHtml = `
+                                <table class="matrix-table">
+                                    ${colGroupHtml}
+                                    <thead>
+                                        <tr><th colspan="${colSpanAll}" class="bg-rose-50 text-rose-900 text-sm py-2 text-left px-4 border-b-2 border-black">ගෙවා නැති සාමාජිකයින්ගේ සාරාංශය (Not Paid Members Summary)</th></tr>
+                                        <tr>
+                                            <th class="text-center">#</th>
+                                            <th class="text-left">ශාඛාව (Branch)</th>
+                                            ${isGroupSummary ? '<th class="text-left">කණ්ඩායම (Group)</th>' : ''}
+                                            <th class="text-center">සක්‍රීය</th>
+                                            <th class="text-center">ගෙවූ</th>
+                                            <th class="text-center text-red-800">ගෙවා නැති</th>
+                                            <th class="text-left">ගෙවා නැති සාමාජිකයින් (Member List)</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        ${rowsHtml}
+                                        <tr class="col-total bg-slate-100">
+                                            <td colspan="${isGroupSummary ? 3 : 2}" class="text-left font-bold uppercase text-xs px-4 py-2 text-black">මුළු එකතුව</td>
+                                            <td class="text-center font-bold">${notPaidData.totalActive}</td>
+                                            <td class="text-center font-bold text-emerald-800">${notPaidData.totalPaid}</td>
+                                            <td class="text-center font-black text-red-800">${notPaidData.totalUnpaid}</td>
+                                            <td class="text-left text-xs font-bold text-red-800">Unpaid: ${notPaidData.totalUnpaid} / ${notPaidData.totalActive} Members</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            `;
+                        }
+
+                        const viewArea = document.getElementById('report-view-area');
+                        const containerEl = document.getElementById('table-custom-report');
+                        containerEl.innerHTML = finalHtml;
+                        const totalLabelEl = document.getElementById('rpt-total-label');
+                        if (totalLabelEl) totalLabelEl.innerText = 'Unpaid Members (ගෙවා නැති සාමාජිකයින්):';
+                        document.getElementById('rpt-total-amount').innerText = `${notPaidData.totalUnpaid} Members`;
+                        viewArea.classList.remove('hidden');
+                        viewArea.classList.add('flex');
+                        window.scrollToReportPreview();
+                        document.getElementById('rpt-summary-text').innerText = `Generated ${mode === 'SUMMARY_BRANCH' ? 'Branch Summary' : 'Group Summary'} (Not Paid) | Active: ${notPaidData.totalActive} | Paid: ${notPaidData.totalPaid} | Not Paid: ${notPaidData.totalUnpaid}`;
+                        window.cachedReportPdf = null;
+                        preloadPdfEngines();
+                        requestAnimationFrame(() => window.fitTableNumbers(containerEl));
+                        Swal.close();
+                        return;
+                    }
+
                     const scopeLabel = mode === 'SUMMARY_BRANCH' ? 'ශාඛා' : 'කණ්ඩායම්';
                     const exportSections = [];
 
-                    const buildCategorizedSummaryBuckets = (sourceRows, direction) => {
-                        if (direction === 'IN') {
-                            const buckets = [
-                                { key: 'Entrance Fee', title: `${scopeLabel} අනුව ප්‍රවේශ ගාස්තු (Entrance Fee)`, rows: [] },
-                                { key: 'Membership Fee', title: `${scopeLabel} අනුව සාමාජික මුදල් (Membership Fee)`, rows: [] },
-                                { key: 'Loan Principal', title: `${scopeLabel} අනුව ණය ආපසු ගෙවීම් - ප්‍රාග්ධනය (Loan Principal Repaid)`, rows: [] },
-                                { key: 'Loan Interest', title: `${scopeLabel} අනුව පොලිය ලැබීම් (Interest Received)`, rows: [] },
-                                { key: 'Fines', title: `${scopeLabel} අනුව දඩ මුදල් ලැබීම් (Fines & Penalties)`, rows: [] },
-                                { key: 'Other', title: `${scopeLabel} අනුව වෙනත් ලැබීම් (Other Incomes)`, rows: [] }
-                            ];
-                            sourceRows.forEach(r => {
-                                const c = String(r.category || '').trim();
-                                if (c === 'Entrance Fee') buckets[0].rows.push(r);
-                                else if (c === 'Membership Fee') buckets[1].rows.push(r);
-                                else if (c === 'Loan Repayment') {
-                                    const parts = extractLoanRepaymentParts(r);
-                                    if (parts.principal > 0) buckets[2].rows.push({ ...r, amount: parts.principal });
-                                    if (parts.interest > 0) buckets[3].rows.push({ ...r, amount: parts.interest });
-                                    if (parts.penalty > 0) buckets[4].rows.push({ ...r, amount: parts.penalty });
-                                } else if (c === 'Interest' || c === 'Loan Interest' || c.toLowerCase().includes('interest')) {
-                                    buckets[3].rows.push(r);
-                                } else if (c === 'Fines') {
-                                    buckets[4].rows.push(r);
-                                } else {
-                                    buckets[5].rows.push(r);
-                                }
-                            });
-                            return buckets.filter(b => b.rows.length > 0).map(b => ({ ...b, options: { withoutGroupSplit } }));
-                        } else {
-                            const buckets = [
-                                { key: 'Welfare Fund', title: `${scopeLabel} අනුව සුබසාධක ගෙවීම් (Welfare Fund)`, rows: [], options: { withoutGroupSplit } },
-                                { key: 'Loan Issue', title: `${scopeLabel} අනුව ණය ලබාදීම් (Loan Issue)`, rows: [], options: { withoutGroupSplit } },
-                                { key: 'Office Expenses', title: `${scopeLabel} අනුව කාර්යාලීය වියදම් - ගිණුම් අනුව (Office Expenses by Account)`, rows: [], options: { groupByExpenseAccount: true, branchExpenseMap, branchLabelFilter: branch, withoutGroupSplit } },
-                                { key: 'Other', title: `${scopeLabel} අනුව වෙනත් ගෙවීම් (Other Expenses)`, rows: [], options: { withoutGroupSplit } }
-                            ];
-                            sourceRows.forEach(r => {
-                                const c = String(r.category || '').trim();
-                                if (c === 'Welfare Fund') buckets[0].rows.push(r);
-                                else if (c === 'Loan Issue') buckets[1].rows.push(r);
-                                else if (c === 'Office Expenses' || c === 'Office Salaries') buckets[2].rows.push(r);
-                                else buckets[3].rows.push(r);
-                            });
-                            return buckets.filter(b => b.rows.length > 0);
+                    const renderAllTypesTableHtml = (tableData, bannerTitle) => {
+                        const isOut = tableData.direction === 'OUT';
+                        const headerBg = isOut ? 'bg-rose-50 text-rose-900' : 'bg-emerald-50 text-emerald-900';
+                        const totalText = isOut ? 'text-rose-800' : 'text-emerald-800';
+                        const totalCellBg = isOut ? 'bg-rose-50/50 text-rose-700' : 'bg-emerald-50/50 text-emerald-700';
+                        const decimals = (dateType === 'CUSTOM' || dateType === 'ALL') ? 0 : 2;
+                        const pCount = matrixCols.length;
+                        const nameW = pCount <= 2 ? 42 : (pCount <= 4 ? 32 : (pCount <= 6 ? 26 : 20));
+                        const totalW = pCount <= 2 ? 20 : (pCount <= 4 ? 16 : 12);
+                        const colW = pCount > 0 ? ((100 - nameW - totalW) / pCount).toFixed(4) : '15';
+                        let colGrp = `<colgroup><col style="width:${nameW}%">`;
+                        for (let i = 0; i < pCount; i++) colGrp += `<col style="width:${colW}%">`;
+                        colGrp += `<col style="width:${totalW}%"></colgroup>`;
+
+                        let tbl = `<table class="matrix-table">${colGrp}<thead>`;
+                        if (bannerTitle) {
+                            tbl += `<tr><th colspan="${pCount + 2}" class="${headerBg} text-sm py-2 text-left px-4 border-b-2 border-black">${escapeRptHtml(bannerTitle)}</th></tr>`;
                         }
+                        tbl += `<tr>
+                            <th class="text-left px-3">${escapeRptHtml(tableData.col1Header)}</th>
+                            ${matrixCols.map(c => `<th class="text-center whitespace-nowrap pt-1">${c.year ? `<div class="text-[9px] text-slate-500 font-bold mb-0.5 leading-none text-center">${escapeRptHtml(c.year)}</div>` : ''}<div class="text-center">${escapeRptHtml(c.label)}</div></th>`).join('')}
+                            <th class="text-right ${totalText} align-bottom">එකතුව</th>
+                        </tr></thead><tbody>`;
+
+                        tableData.rows.forEach(row => {
+                            tbl += `<tr>`;
+                            tbl += `<td class="text-left font-bold text-slate-800 px-3">${escapeRptHtml(row.label)}</td>`;
+                            matrixCols.forEach(c => {
+                                const val = row.totals[c.id] || 0;
+                                tbl += window.renderNumTd(val, decimals, `font-medium ${val > 0 ? 'text-slate-800' : 'text-slate-300'}`);
+                            });
+                            tbl += window.renderNumTd(row.rowTotal, decimals, `font-bold ${totalCellBg}`);
+                            tbl += `</tr>`;
+                        });
+
+                        tbl += `<tr class="col-total bg-slate-100">`;
+                        tbl += `<td class="text-left font-bold uppercase text-xs px-3 py-2 text-black">එකතුව</td>`;
+                        matrixCols.forEach(c => {
+                            const cVal = tableData.colTotals[c.id] || 0;
+                            tbl += window.renderNumTd(cVal, decimals, `${totalText} font-bold`);
+                        });
+                        tbl += window.renderNumTd(tableData.grandTotal, decimals, `${totalText} font-black`);
+                        tbl += `</tr></tbody></table>`;
+                        return tbl;
                     };
 
                     if (!filtered.length) {
@@ -1941,26 +2066,61 @@
                         let totalIn = 0;
                         let totalOut = 0;
                         const htmlParts = [];
+                        const allTypesExportSections = [];
 
-                        if (cat === 'IN' || cat === 'ALL') {
-                            const inBuckets = buildCategorizedSummaryBuckets(filtered.filter(r => r.direction === 'IN'), 'IN');
-                            inBuckets.forEach(b => {
-                                const res = window.buildSummarySection(b.rows, mode, dateType, matrixCols, fyStartMonth, b.key, b.title, 'IN', b.options);
-                                totalIn += res.grandTotal;
-                                htmlParts.push(`<div class="mb-4">${res.html}</div>`);
-                                exportSections.push({ title: b.title, rows: res.exportRows, total: res.grandTotal });
+                        const scopeEntities = [];
+                        if (mode === 'SUMMARY_GROUP' && grp === 'ALL' && !withoutGroupSplit) {
+                            const grpMap = new Map();
+                            filtered.forEach(r => {
+                                const bName = window.getBranchName(r.mBranch) || 'Unknown Branch';
+                                const rawGName = window.getGroupName(r.mGroup);
+                                const gName = (!rawGName || rawGName === '-') ? 'කාර්යාලීය / පොදු (General)' : rawGName;
+                                const key = `${bName}|||${gName}`;
+                                if (!grpMap.has(key)) grpMap.set(key, { title: `Branch: ${bName} | Group: ${gName}`, rows: [] });
+                                grpMap.get(key).rows.push(r);
                             });
+                            Array.from(grpMap.keys()).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).forEach(k => {
+                                scopeEntities.push(grpMap.get(k));
+                            });
+                        } else {
+                            const singleGroupTitle = mode === 'SUMMARY_GROUP'
+                                ? (withoutGroupSplit ? 'සියලුම සාමාජිකයින් (All Members)' : `Group: ${window.getGroupName(grp)}`)
+                                : '';
+                            const scopeBanner = singleGroupTitle
+                                ? `Branch: ${resolvedScopeBranchLabel} | ${singleGroupTitle}`
+                                : `Branch: ${resolvedScopeBranchLabel}`;
+                            scopeEntities.push({ title: scopeBanner, rows: filtered });
                         }
 
-                        if (cat === 'OUT' || cat === 'ALL') {
-                            const outBuckets = buildCategorizedSummaryBuckets(filtered.filter(r => r.direction === 'OUT'), 'OUT');
-                            outBuckets.forEach(b => {
-                                const res = window.buildSummarySection(b.rows, mode, dateType, matrixCols, fyStartMonth, b.key, b.title, 'OUT', b.options);
-                                totalOut += res.grandTotal;
-                                htmlParts.push(`<div class="mb-4">${res.html}</div>`);
-                                exportSections.push({ title: b.title, rows: res.exportRows, total: res.grandTotal });
-                            });
-                        }
+                        scopeEntities.forEach(entity => {
+                            if (cat === 'IN' || cat === 'ALL') {
+                                const inTable = buildAllTypesSummaryBreakdown({
+                                    transactions: entity.rows,
+                                    direction: 'IN',
+                                    dateType,
+                                    cols: matrixCols,
+                                    fyStartMonth
+                                });
+                                totalIn += inTable.grandTotal;
+                                const banner = `${entity.title} — ${inTable.col1Header}`;
+                                htmlParts.push(`<div class="mb-4">${renderAllTypesTableHtml(inTable, banner)}</div>`);
+                                allTypesExportSections.push({ title: banner, table: inTable });
+                            }
+
+                            if (cat === 'OUT' || cat === 'ALL') {
+                                const outTable = buildAllTypesSummaryBreakdown({
+                                    transactions: entity.rows,
+                                    direction: 'OUT',
+                                    dateType,
+                                    cols: matrixCols,
+                                    fyStartMonth
+                                });
+                                totalOut += outTable.grandTotal;
+                                const banner = `${entity.title} — ${outTable.col1Header}`;
+                                htmlParts.push(`<div class="mb-4">${renderAllTypesTableHtml(outTable, banner)}</div>`);
+                                allTypesExportSections.push({ title: banner, table: outTable });
+                            }
+                        });
 
                         if (cat === 'IN') {
                             totalAmount = totalIn;
@@ -2007,6 +2167,15 @@
                                     </tbody>
                                 </table>`;
                         }
+
+                        window.currentAllTypesSummaryData = {
+                            mode,
+                            dateType,
+                            cat,
+                            cols: matrixCols,
+                            sections: allTypesExportSections,
+                            netTotal: totalAmount
+                        };
                     } else if (cat === 'IN') {
                         const inRows = filtered.filter(r => r.direction === 'IN');
                         const secTitle = sub === 'Loan Interest'
@@ -2099,14 +2268,16 @@
                             </table>`;
                     }
 
-                    window.currentSummaryData = {
-                        mode,
-                        dateType,
-                        cat,
-                        cols: matrixCols,
-                        sections: exportSections,
-                        netTotal: totalAmount
-                    };
+                    if (!window.currentAllTypesSummaryData) {
+                        window.currentSummaryData = {
+                            mode,
+                            dateType,
+                            cat,
+                            cols: matrixCols,
+                            sections: exportSections,
+                            netTotal: totalAmount
+                        };
+                    }
 
                     const viewArea = document.getElementById('report-view-area');
                     const containerEl = document.getElementById('table-custom-report');
@@ -2163,9 +2334,35 @@
                         resolveGroupName: window.getGroupName
                     });
 
+                    if (memType === 'NOT_PAID') {
+                        loanData.groups.forEach(group => {
+                            Object.keys(group.members).forEach(mKey => {
+                                const mem = group.members[mKey];
+                                const isUnpaid = mem.txCount === 0 && mem.principalRowTotal <= 0 && mem.interestRowTotal <= 0 && mem.penaltyRowTotal <= 0;
+                                if (!isUnpaid) {
+                                    delete group.members[mKey];
+                                }
+                            });
+                            Object.keys(group.principalColTotals || {}).forEach(k => { group.principalColTotals[k] = 0; });
+                            Object.keys(group.interestColTotals || {}).forEach(k => { group.interestColTotals[k] = 0; });
+                            Object.keys(group.penaltyColTotals || {}).forEach(k => { group.penaltyColTotals[k] = 0; });
+                            group.principalGroupTotal = 0;
+                            group.interestGroupTotal = 0;
+                            group.penaltyGroupTotal = 0;
+                        });
+                        loanData.groups = loanData.groups.filter(g => Object.keys(g.members).length > 0);
+                        const remCount = loanData.groups.reduce((sum, g) => sum + Object.keys(g.members).length, 0);
+                        loanData.totalMembers = remCount;
+                        loanData.unpaidMembers = remCount;
+                        loanData.grandPrincipalTotal = 0;
+                        loanData.grandInterestTotal = 0;
+                        loanData.grandPenaltyTotal = 0;
+                        loanData.grandCombinedTotal = 0;
+                    }
+
                     let html = '';
                     if (loanData.groups.length === 0) {
-                        html = `<div class="text-center py-8 text-slate-500 font-medium">No records found.</div>`;
+                        html = `<div class="text-center py-8 text-slate-500 font-medium">${memType === 'NOT_PAID' ? 'ගෙවා නැති සාමාජිකයින් නොමැත (All active members paid).' : 'No records found.'}</div>`;
                     } else {
                         const hashW = 2.8;
                         const nameW = 14.5;
@@ -2315,7 +2512,7 @@
                         return matrix[gKey].members[memNo];
                     };
 
-                    if (memType === 'ALL') {
+                    if (memType === 'ALL' || memType === 'NOT_PAID') {
                         const sessionBranchId = window.appState.currentUser?.currentSessionBranchId || 'ALL';
                         window.appState.members.forEach(m => {
                             if (shouldIncludeMemberInAllMembersReport(m, {
@@ -2363,6 +2560,21 @@
                             memberEntry.mRowTotal += r.amount;
                         }
                     });
+
+                    if (memType === 'NOT_PAID') {
+                        Object.keys(matrix).forEach(gKey => {
+                            const gMembers = matrix[gKey].members;
+                            Object.keys(gMembers).forEach(mNoKey => {
+                                if (!isUnpaidMatrixMember(gMembers[mNoKey])) {
+                                    delete gMembers[mNoKey];
+                                }
+                            });
+                            if (Object.keys(gMembers).length === 0) {
+                                delete matrix[gKey];
+                            }
+                        });
+                        sectionSignedTotal = 0;
+                    }
 
                     const sortedGroupKeys = Object.keys(matrix).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
                     let matrixCols = [];
@@ -2541,8 +2753,8 @@
                         const accInfo = r.category === 'Office Expenses' || r.category === 'Office Salaries'
                             ? extractExpenseAccountInfo({ ...r, branchId: bId }, branchExpenseMap)
                             : { code: r.category || 'Other', name: r.category || 'Other', label: r.category || 'Other' };
-                        const mapKey = branch === 'ALL' ? `${bName}|||${accInfo.code}|||${accInfo.label}` : `${accInfo.code}|||${accInfo.label}`;
-                        const displayAccLabel = branch === 'ALL' ? `[${bName}] ${accInfo.label}` : accInfo.label;
+                        const mapKey = `${bName}|||${accInfo.code}|||${accInfo.label}`;
+                        const displayAccLabel = `[${bName}] ${accInfo.label}`;
                         if (!accSummaryMap.has(mapKey)) {
                             accSummaryMap.set(mapKey, { label: displayAccLabel, count: 0, amount: 0 });
                         }
@@ -2559,7 +2771,7 @@
                     if (enrichedRows.length > 0 && accSummaryList.length > 0) {
                         html += `
                             <div class="mb-5">
-                                <div class="text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wide">කාර්යාල ගිණුම් අනුව සාරාංශය (Account-Wise Summary)</div>
+                                <div class="text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wide">කාර්යාල ගිණුම් අනුව සාරාංශය (Account-Wise Summary) — Branch: ${escapeRptHtml(resolvedScopeBranchLabel)}</div>
                                 <table class="matrix-table">
                                     <colgroup><col style="width:7%"><col style="width:53%"><col style="width:16%"><col style="width:24%"></colgroup>
                                     <thead>
@@ -2638,6 +2850,14 @@
                     document.getElementById('pdf-orientation').value = out.isLandscape ? 'landscape' : 'portrait';
                     window.updatePrintOrientation();
                     finalHtml = out.html;
+                } else if (!isExpense && memType === 'NOT_PAID') {
+                    const out = renderStandardDetailedMatrixHtml(filtered, { omitGrandBox: false });
+                    window.currentMatrixData = out.matrixData;
+                    window.currentMatrixStats = { totalMembers: out.totalMembers, unpaidMembers: out.unpaidMembers };
+                    totalAmount = out.totalSigned;
+                    document.getElementById('pdf-orientation').value = out.isLandscape ? 'landscape' : 'portrait';
+                    window.updatePrintOrientation();
+                    finalHtml = out.html;
                 } else if (sub === 'ALL') {
                     if (!filtered.length) {
                         finalHtml = `<div class="text-center py-8 text-slate-500 font-medium">No records found.</div>`;
@@ -2657,7 +2877,7 @@
 
                         if (cat === 'IN' || cat === 'ALL') {
                             const inBuckets = [
-                                { key: 'Entrance Fee', title: 'ප්‍රවේශ ගාස්තු (Entrance Fee)', txs: [] },
+                                { key: 'Entrance Fee', title: 'ඇතුලත්වීමේ ගාස්තු (Entrance Fee)', txs: [] },
                                 { key: 'Membership Fee', title: 'සාමාජික මුදල් (Membership Fee)', txs: [] },
                                 { key: 'Loan Repayment', title: 'ණය ආපසු ගෙවීම් (Loan Repayment)', txs: [] },
                                 { key: 'Loan Interest', title: 'පොලිය ලැබීම් (Interest Received)', txs: [] },
@@ -2694,7 +2914,7 @@
 
                         if (cat === 'OUT' || cat === 'ALL') {
                             const outBuckets = [
-                                { key: 'Welfare Fund', title: 'සුබසාධක ගෙවීම් (Welfare Fund)', txs: [], isVouchers: false },
+                                { key: 'Welfare Fund', title: 'සුබසාධක අරමුදල් ගෙවීම් (Welfare Fund)', txs: [], isVouchers: false },
                                 { key: 'Loan Issue', title: 'ණය ලබාදීම් (Loan Issue)', txs: [], isVouchers: false },
                                 { key: 'Office Expenses', title: 'කාර්යාලීය වියදම් (Office Expenses)', txs: [], isVouchers: true },
                                 { key: 'Other', title: 'වෙනත් ගෙවීම් (Other Expenses)', txs: [], isVouchers: true }
@@ -2825,33 +3045,30 @@
             tableWrapper.innerHTML = document.getElementById('table-custom-report').innerHTML;
 
             const mode = window.getSelectedReportMode();
+            const cat = document.getElementById('rpt-type').value;
             const sub = document.getElementById('rpt-sub-type').value;
+            const params = window.currentReportTitleParams;
             let fullSubTitle = "";
 
-            if (mode === 'INCOME_EXPENDITURE' && window.currentIncomeExpenditureData) {
+            if (params) {
+                fullSubTitle = buildReportTitleText(params);
+                if (params.memType === 'NOT_PAID' && mode !== 'INCOME_EXPENDITURE') {
+                    fullSubTitle += ' (ගෙවා නැති සාමාජිකයින්)';
+                }
+            } else if (mode === 'INCOME_EXPENDITURE' && window.currentIncomeExpenditureData) {
                 const ie = window.currentIncomeExpenditureData;
-                const periodRange = (ie.periodStart && ie.periodEnd) ? ` | ${ie.periodStart} - ${ie.periodEnd}` : '';
-                fullSubTitle = `අයවැය ලේඛනය ${ie.titleYearLabel} (${ie.branchLabel}${periodRange})`.trim();
+                fullSubTitle = `අයවැය ලේඛනය ${ie.titleYearLabel} (${ie.branchLabel})`.trim();
             } else if (mode === 'MEMBER_LOAN_HISTORY' && window.currentMemberLoanHistoryData) {
                 const mlh = window.currentMemberLoanHistoryData;
-                fullSubTitle = `සාමාජික ණය ඉතිහාස වාර්තාව - ${mlh.branchLabel} (${mlh.titleYearLabel})`.trim();
+                fullSubTitle = `සාමාජික ණය ඉතිහාස වාර්තාව - ${mlh.branchLabel} - ${mlh.titleYearLabel}`.trim();
             } else {
-                let sinhalaSubTitle = "";
-                if (sub !== 'ALL') {
-                    const trMap = { 'Membership Fee':'සාමාජික මුදල් වාර්තාව', 'Entrance Fee':'ප්‍රවේශ ගාස්තු වාර්තාව', 'Loan Repayment':'ණය ආපසු ගෙවීම් වාර්තාව', 'Loan Interest':'පොලිය ලැබීම් වාර්තාව', 'Fines':'දඩ මුදල් වාර්තාව', 'Welfare Fund':'සුබසාධක අරමුදල් වාර්තාව', 'Loan Issue':'ණය නිකුත් කිරීම් වාර්තාව', 'Office Expenses':'කාර්යාලීය වියදම් වාර්තාව', 'Other':'වෙනත් ගනුදෙනු වාර්තාව' };
-                    sinhalaSubTitle = trMap[sub] || sub;
-                } else {
-                    const cat = document.getElementById('rpt-type').value;
-                    if (cat === 'IN') sinhalaSubTitle = 'මුදල් ලැබීම් වාර්තාව';
-                    else if (cat === 'OUT') sinhalaSubTitle = 'මුදල් ගෙවීම් වාර්තාව';
-                    else sinhalaSubTitle = 'පූර්ණ ගනුදෙනු වාර්තාව';
-                }
-
-                let prefix = '';
-                if (mode === 'SUMMARY_BRANCH') prefix = 'ශාඛා සාරාංශ වාර්තාව - ';
-                else if (mode === 'SUMMARY_GROUP') prefix = 'කණ්ඩායම් සාරාංශ වාර්තාව - ';
-
-                fullSubTitle = `${prefix}${sinhalaSubTitle} ${window.reportSubTitleRaw}`.trim();
+                fullSubTitle = buildReportTitleText({
+                    mode,
+                    cat,
+                    sub,
+                    dateType: document.getElementById('rpt-date-type')?.value || 'ALL',
+                    fyStartMonth: 1
+                });
             }
 
             const mainTitle = "ධම්මික කොස්තා පදනම";
@@ -2873,6 +3090,8 @@
         window.hasRenderableReportData = function() {
             if (window.currentIncomeExpenditureData) return true;
             if (window.currentMemberLoanHistoryData && window.currentMemberLoanHistoryData.members && window.currentMemberLoanHistoryData.members.length > 0) return true;
+            if (window.currentNotPaidSummaryData) return true;
+            if (window.currentAllTypesSummaryData && window.currentAllTypesSummaryData.sections && window.currentAllTypesSummaryData.sections.length > 0) return true;
             if (window.currentLoanMatrixData && window.currentLoanMatrixData.groups && window.currentLoanMatrixData.groups.length > 0) return true;
             if (window.currentMultiDetailedData && window.currentMultiDetailedData.sections && window.currentMultiDetailedData.sections.length > 0) return true;
             if (window.currentExpenseSummaryData && window.currentExpenseSummaryData.rows && window.currentExpenseSummaryData.rows.length > 0) return true;
@@ -3104,9 +3323,66 @@
         window.exportReportExcel = function() {
             if(!window.hasRenderableReportData()) return Swal.fire('Info','No data available to export.','info');
             
-            let csvContent = "\uFEFF"; 
+            const exportOpts = window.prepareReportPrintCanvas();
+            const genDateText = document.getElementById('preview-gen-date')?.innerText || new Date().toLocaleString();
+            const csvEsc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
 
-            if (window.currentIncomeExpenditureData) {
+            let csvContent = "\uFEFF"; 
+            csvContent += `${csvEsc(exportOpts.mainTitle)}\n`;
+            if (exportOpts.subTitle) csvContent += `${csvEsc(exportOpts.subTitle)}\n`;
+            if (exportOpts.summaryText) csvContent += `${csvEsc(exportOpts.summaryText)}\n`;
+            csvContent += `${csvEsc('Generated Date: ' + genDateText)}\n\n`;
+
+            if (window.currentNotPaidSummaryData) {
+                const np = window.currentNotPaidSummaryData;
+                const isGroupSummary = np.mode === 'SUMMARY_GROUP';
+                csvContent += isGroupSummary
+                    ? `#,Branch,Group,Active Members,Paid,Not Paid,Unpaid Members\n`
+                    : `#,Branch,Active Members,Paid,Not Paid,Unpaid Members\n`;
+                np.rows.forEach((r, idx) => {
+                    const memList = r.unpaidMembers.map(m => `${m.mNo} - ${m.name}`).join('; ');
+                    if (isGroupSummary) {
+                        csvContent += `${csvEsc(idx + 1)},${csvEsc(r.branchName)},${csvEsc(r.groupName)},${csvEsc(r.activeCount)},${csvEsc(r.paidCount)},${csvEsc(r.unpaidCount)},${csvEsc(memList)}\n`;
+                    } else {
+                        csvContent += `${csvEsc(idx + 1)},${csvEsc(r.branchName)},${csvEsc(r.activeCount)},${csvEsc(r.paidCount)},${csvEsc(r.unpaidCount)},${csvEsc(memList)}\n`;
+                    }
+                });
+                csvContent += isGroupSummary
+                    ? `"මුළු එකතුව","","",${csvEsc(np.totalActive)},${csvEsc(np.totalPaid)},${csvEsc(np.totalUnpaid)},""\n`
+                    : `"මුළු එකතුව","",${csvEsc(np.totalActive)},${csvEsc(np.totalPaid)},${csvEsc(np.totalUnpaid)},""\n`;
+            } else if (window.currentAllTypesSummaryData) {
+                const aData = window.currentAllTypesSummaryData;
+                const isCustom = (aData.dateType === 'CUSTOM' || aData.dateType === 'ALL');
+                const cols = aData.cols;
+                const decimals = isCustom ? 0 : 2;
+                const colHeaders = cols.map(c => (isCustom || !c.year) ? c.label : `${c.year} ${c.label}`.trim()).map(csvEsc).join(',');
+
+                aData.sections.forEach((sec, idx) => {
+                    if (idx > 0) csvContent += `\n`;
+                    csvContent += `${csvEsc(sec.title)}\n`;
+                    csvContent += `${csvEsc(sec.table.col1Header)},${colHeaders},"එකතුව"\n`;
+                    sec.table.rows.forEach(row => {
+                        let line = `${csvEsc(row.label)},`;
+                        cols.forEach(c => {
+                            const v = row.totals[c.id] || 0;
+                            line += `"${v > 0 ? v.toFixed(decimals) : 0}",`;
+                        });
+                        line += `"${row.rowTotal.toFixed(decimals)}"\n`;
+                        csvContent += line;
+                    });
+                    let footLine = `"එකතුව",`;
+                    cols.forEach(c => {
+                        const cv = sec.table.colTotals[c.id] || 0;
+                        footLine += `"${cv > 0 ? cv.toFixed(decimals) : 0}",`;
+                    });
+                    footLine += `"${sec.table.grandTotal.toFixed(2)}"\n`;
+                    csvContent += footLine;
+                });
+
+                if (aData.cat === 'ALL') {
+                    csvContent += `\n"ශුද්ධ ශේෂය (Net Balance)","${aData.netTotal.toFixed(2)}"\n`;
+                }
+            } else if (window.currentIncomeExpenditureData) {
                 const ie = window.currentIncomeExpenditureData;
                 csvContent += `"අයවැය ලේඛනය ${ie.titleYearLabel} - ${ie.branchLabel}"\n`;
                 csvContent += `"විස්තරය","Col 1","Col 2","Col 3"\n`;

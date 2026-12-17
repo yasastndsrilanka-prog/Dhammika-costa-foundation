@@ -252,3 +252,46 @@ export function isUnpaidMatrixMember(entry: {
   }
   return (entry.rowTotal || 0) <= 0 && (entry.mRowTotal || 0) <= 0;
 }
+
+/**
+ * Normalizes a membership number for case-insensitive trimmed uniqueness checks.
+ */
+export function normalizeMemberNo(mNo: unknown): string {
+  return String(mNo ?? '').trim().toUpperCase();
+}
+
+/**
+ * Checks whether `candidateMNo` already exists in `members` (case-insensitive & trimmed),
+ * optionally excluding the specific member row being edited (`excludeOriginalMNo`).
+ */
+export function hasDuplicateMemberNo(
+  members: Array<{ mNo?: unknown }>,
+  candidateMNo: unknown,
+  excludeOriginalMNo?: unknown
+): boolean {
+  const candidateNorm = normalizeMemberNo(candidateMNo);
+  if (!candidateNorm) return false;
+
+  const hasExclude =
+    excludeOriginalMNo !== undefined &&
+    excludeOriginalMNo !== null &&
+    String(excludeOriginalMNo).trim() !== '';
+  const excludeRawTrimmed = hasExclude ? String(excludeOriginalMNo).trim() : '';
+  const excludeNorm = hasExclude ? normalizeMemberNo(excludeOriginalMNo) : '';
+
+  let skippedEditedRow = false;
+  for (const m of members || []) {
+    const existingRaw = String(m?.mNo ?? '').trim();
+    const existingNorm = normalizeMemberNo(existingRaw);
+    if (!existingNorm || existingNorm !== candidateNorm) continue;
+
+    // When editing a member, skip the single row matching the original mNo
+    if (hasExclude && !skippedEditedRow && (existingRaw === excludeRawTrimmed || existingNorm === excludeNorm)) {
+      skippedEditedRow = true;
+      continue;
+    }
+    return true;
+  }
+  return false;
+}
+

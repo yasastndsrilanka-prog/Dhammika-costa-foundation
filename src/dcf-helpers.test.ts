@@ -6,6 +6,8 @@ import {
   filterHistoryTransactions,
   shouldIncludeMemberInAllMembersReport,
   isUnpaidMatrixMember,
+  normalizeMemberNo,
+  hasDuplicateMemberNo,
 } from './dcf-helpers';
 
 test('computeNextSequentialCode increments receipt and voucher codes preserving zero-padding', () => {
@@ -216,4 +218,18 @@ test('filterHistoryTransactions filters by statusFilter (ALL, Active, Cancelled)
     ['PV00010', 'EM00729']
   );
 });
+
+test('normalizeMemberNo and hasDuplicateMemberNo block duplicates case-insensitively and allow editing self', () => {
+  assert.equal(normalizeMemberNo('  dcf001 '), 'DCF001');
+  const members = [{ mNo: 'DCF001' }, { mNo: 'E050' }];
+
+  assert.equal(hasDuplicateMemberNo(members, 'dcf001'), true);
+  assert.equal(hasDuplicateMemberNo(members, ' DCF001 '), true);
+  assert.equal(hasDuplicateMemberNo(members, 'DCF002'), false);
+  // Editing self keeps own mNo valid, even if casing/whitespace changed
+  assert.equal(hasDuplicateMemberNo(members, 'dcf001', 'DCF001'), false);
+  // Editing E050 to DCF001 still detects conflict
+  assert.equal(hasDuplicateMemberNo(members, 'dcf001', 'E050'), true);
+});
+
 

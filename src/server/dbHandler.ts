@@ -581,6 +581,48 @@ export async function handleApiRequest(
         return jsonResponse(200, { rows: result.rows || [] });
       }
 
+      // Enforce unique case-insensitive Membership Number (mNo) on INSERT and UPDATE
+      if (authCheck.rule.canonicalSql.startsWith('INSERT INTO members ')) {
+        const newMNo = String(rawArgs[0] ?? '').trim();
+        if (!newMNo) {
+          return jsonResponse(400, { error: 'Membership Number is required.' });
+        }
+        const existingRes = await db.execute('SELECT mNo FROM members');
+        const duplicate = existingRes.rows.some(
+          (row) => String(row.mNo ?? '').trim().toUpperCase() === newMNo.toUpperCase()
+        );
+        if (duplicate) {
+          return jsonResponse(409, {
+            error: `Membership Number "${newMNo}" already exists!`,
+          });
+        }
+        rawArgs[0] = newMNo;
+      } else if (authCheck.rule.canonicalSql.startsWith('UPDATE members SET mNo = ?')) {
+        const newMNo = String(rawArgs[0] ?? '').trim();
+        const origMNo = String(rawArgs[20] ?? '').trim();
+        if (!newMNo) {
+          return jsonResponse(400, { error: 'Membership Number is required.' });
+        }
+        const existingRes = await db.execute('SELECT mNo FROM members');
+        let skippedSelf = false;
+        const duplicate = existingRes.rows.some((row) => {
+          const rowRaw = String(row.mNo ?? '').trim();
+          const rowUpper = rowRaw.toUpperCase();
+          if (rowUpper !== newMNo.toUpperCase()) return false;
+          if (!skippedSelf && (rowRaw === origMNo || rowUpper === origMNo.toUpperCase())) {
+            skippedSelf = true;
+            return false;
+          }
+          return true;
+        });
+        if (duplicate) {
+          return jsonResponse(409, {
+            error: `Membership Number "${newMNo}" already exists!`,
+          });
+        }
+        rawArgs[0] = newMNo;
+      }
+
       const result =
         rawArgs.length > 0
           ? await db.execute({ sql: authCheck.rule.canonicalSql, args: rawArgs })

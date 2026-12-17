@@ -241,6 +241,7 @@
 
     <script type="module">
         import { createDbClient, logoutSession } from "/src/db-client.ts";
+        import { hasDuplicateMemberNo, normalizeMemberNo } from "/src/dcf-helpers.ts";
 
         const navMap = [
             { id: 'dashboard', icon: 'fa-home', label: 'Dashboard', file: '/dashboard', color: 'text-blue-400' },
@@ -398,8 +399,11 @@
         window.saveNewMember = async function(e) {
             e.preventDefault();
             const mNo = document.getElementById('reg-mno').value.trim();
-            if(window.appState.members.some(m => String(m.mNo).trim() === mNo)) {
-                return Swal.fire('Error', 'Membership Number already exists!', 'error');
+            if (!mNo) {
+                return Swal.fire('Error', 'Please enter a valid Membership Number.', 'error');
+            }
+            if (hasDuplicateMemberNo(window.appState.members, mNo)) {
+                return Swal.fire('Error', `Membership Number "${mNo}" already exists!`, 'error');
             }
 
             const isAll = (window.appState.currentUser.currentSessionBranchId === 'ALL' || window.appState.currentUser.branchId === 'ALL');
@@ -478,8 +482,8 @@
                 window.renderBeneficiaryTable();
             } catch(err) { 
                 console.error(err); 
-                window.appState.members = window.appState.members.filter(m => String(m.mNo) !== mNo);
-                Swal.fire('Database Error', 'Failed to save member. Error: ' + err.message, 'error');
+                window.appState.members = window.appState.members.filter(m => normalizeMemberNo(m.mNo) !== normalizeMemberNo(mNo));
+                Swal.fire('Database Error', err?.message || 'Failed to save member.', 'error');
             }
         }
         

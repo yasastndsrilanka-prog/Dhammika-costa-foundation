@@ -90,6 +90,87 @@ export function sanitizeReportFilename(title: string, timestamp = Date.now()): s
   return `${base}_${datePart}.pdf`;
 }
 
+export function sanitizeMemberFormFilename(
+  mNo: string,
+  name: string,
+  timestamp = Date.now()
+): string {
+  const datePart = new Date(timestamp).toISOString().slice(0, 10);
+  const cleanPart = (val: string, maxLen: number) =>
+    String(val || '')
+      .replace(/[^\w\s-]/g, ' ')
+      .replace(/[-_\s]+/g, '_')
+      .replace(/^_+|_+$/g, '')
+      .slice(0, maxLen);
+  const noSlug = cleanPart(mNo, 20);
+  const nameSlug = cleanPart(name, 30);
+  const parts = ['DCF_Member', noSlug, nameSlug].filter(Boolean);
+  return `${parts.join('_')}_${datePart}.pdf`;
+}
+
+export interface MembersListExportItem {
+  mNo?: string | null;
+  name?: string | null;
+  memberType?: string | null;
+  nic?: string | null;
+  phone?: string | null;
+  dob?: string | null;
+  address?: string | null;
+  branchName?: string | null;
+  groupName?: string | null;
+  status?: string | null;
+  regDate?: string | null;
+}
+
+export function buildMembersListCsv(
+  members: MembersListExportItem[],
+  meta: { filterSummary?: string; generatedAt?: string } = {}
+): string {
+  const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const lines: string[] = [
+    esc('ධම්මික කොස්තා පදනම'),
+    esc('Members Directory List'),
+  ];
+  if (meta.filterSummary) {
+    lines.push(esc(`Filters: ${meta.filterSummary}`));
+  }
+  lines.push(esc(`Generated Date: ${meta.generatedAt || new Date().toLocaleString()}`));
+  lines.push('');
+  lines.push(
+    [
+      'Member No',
+      'Name',
+      'Type',
+      'NIC',
+      'Phone',
+      'DOB',
+      'Address',
+      'Branch',
+      'Group',
+      'Status',
+      'Registered Date',
+    ].join(',')
+  );
+  for (const m of members || []) {
+    lines.push(
+      [
+        esc(m.mNo || '-'),
+        esc(m.name || '-'),
+        esc(m.memberType || 'Permanent'),
+        esc(m.nic || '-'),
+        esc(m.phone || '-'),
+        esc(m.dob || '-'),
+        esc(m.address || '-'),
+        esc(m.branchName || '-'),
+        esc(m.groupName || '-'),
+        esc(m.status || 'Active'),
+        esc(m.regDate || '-'),
+      ].join(',')
+    );
+  }
+  return `\uFEFF${lines.join('\n')}`;
+}
+
 export function normalizeWhatsAppPhone(rawPhone?: string): string {
   if (!rawPhone) return '';
   const digits = rawPhone.replace(/\D/g, '');
@@ -374,7 +455,8 @@ function getRowMaxSpan(row: HTMLTableRowElement): number {
 
 export async function generateReportPdfBlob(
   sourceElement: HTMLElement,
-  orientation: ReportOrientation
+  orientation: ReportOrientation,
+  options?: { tableWrapperSelector?: string }
 ): Promise<{ blob: Blob; pageCount: number }> {
   const [{ default: html2canvas }, { jsPDF }] = await Promise.all([
     import('html2canvas'),
@@ -421,6 +503,25 @@ export async function generateReportPdfBlob(
     tbl.style.width = '100%';
   });
 
+  // Force desktop 2-column form grids inside PDF export even when triggered on small mobile viewports
+  measureRoot.querySelectorAll('.info-grid').forEach((el) => {
+    const hEl = el as HTMLElement;
+    hEl.style.display = 'grid';
+    hEl.style.gridTemplateColumns = '140px 10px 1fr';
+  });
+  measureRoot.querySelectorAll('.info-grid-short').forEach((el) => {
+    const hEl = el as HTMLElement;
+    hEl.style.display = 'grid';
+    hEl.style.gridTemplateColumns = '85px 10px 1fr';
+  });
+  measureRoot.querySelectorAll('.grid').forEach((el) => {
+    const hEl = el as HTMLElement;
+    if (hEl.classList.contains('sm:grid-cols-2') || hEl.classList.contains('grid-cols-2')) {
+      hEl.style.display = 'grid';
+      hEl.style.gridTemplateColumns = 'repeat(2, minmax(0, 1fr))';
+    }
+  });
+
   // Hide print-only spacer rows if present inside sourceElement
   measureRoot.querySelectorAll('.print-margin-thead, .print-margin-tfoot').forEach((el) => {
     (el as HTMLElement).style.display = 'none';
@@ -442,8 +543,61 @@ export async function generateReportPdfBlob(
 
     const headingEl = measureRoot.querySelector('.print-heading') as HTMLElement | null;
     const metaEl = measureRoot.querySelector('.print-meta-row') as HTMLElement | null;
-    const tableWrapper = measureRoot.querySelector('#preview-table-wrapper') as HTMLElement | null;
+    const wrapperSel = options?.tableWrapperSelector || '#preview-table-wrapper';
+    const tableWrapper = measureRoot.querySelector(wrapperSel) as HTMLElement | null;
     const resolvedFontFamily = window.getComputedStyle(measureRoot).fontFamily;
+
+    // Standalone single/fixed document fallback (e.g. Member Application Form #member-form-print-area)
+    if (!tableWrapper) {
+      measureRoot.style.padding = '24px 32px';
+      measureRoot.style.border = 'none';
+      const standaloneCanvas = await html2canvas(measureRoot, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: '#ffffff',
+        logging: false,
+        windowWidth: contentWidthPx,
+        onclone: (clonedDoc) => {
+          const clonedHost = clonedDoc.getElementById('dcf-pdf-render-host');
+          if (clonedHost && clonedDoc.body) {
+            Array.from(clonedDoc.body.children).forEach((child) => {
+              if (child !== clonedHost) child.remove();
+            });
+            clonedHost.style.left = '0';
+            clonedHost.style.position = 'static';
+          }
+        },
+      });
+      const pdf = new jsPDF({ orientation, unit: 'mm', format: 'a4', compress: true });
+      const rawHeightMm = (standaloneCanvas.height / standaloneCanvas.width) * contentWidthMm;
+      if (rawHeightMm <= contentHeightMm * 1.15) {
+        let drawW = contentWidthMm;
+        let drawH = rawHeightMm;
+        if (drawH > contentHeightMm) {
+          const ratio = contentHeightMm / drawH;
+          drawH = contentHeightMm;
+          drawW = contentWidthMm * ratio;
+        }
+        const drawX = marginMm + (contentWidthMm - drawW) / 2;
+        pdf.addImage(standaloneCanvas.toDataURL('image/jpeg', 0.95), 'JPEG', drawX, marginMm, drawW, drawH, undefined, 'FAST');
+        return { blob: pdf.output('blob'), pageCount: 1 };
+      }
+      const layout = computePdfPageSlices(standaloneCanvas.width, standaloneCanvas.height, orientation, marginMm);
+      const scratch = document.createElement('canvas');
+      const sctx = scratch.getContext('2d');
+      layout.slices.forEach((slice, sIdx) => {
+        if (sIdx > 0) pdf.addPage('a4', orientation);
+        scratch.width = standaloneCanvas.width;
+        scratch.height = slice.sourceHeight;
+        if (sctx) {
+          sctx.fillStyle = '#ffffff';
+          sctx.fillRect(0, 0, scratch.width, scratch.height);
+          sctx.drawImage(standaloneCanvas, 0, slice.sourceY, standaloneCanvas.width, slice.sourceHeight, 0, 0, scratch.width, slice.sourceHeight);
+        }
+        pdf.addImage(scratch.toDataURL('image/jpeg', 0.95), 'JPEG', marginMm, marginMm, contentWidthMm, slice.destHeightMm, undefined, 'FAST');
+      });
+      return { blob: pdf.output('blob'), pageCount: Math.max(1, layout.slices.length) };
+    }
 
     let headerHeightPx = 0;
     if (headingEl) {
@@ -836,3 +990,29 @@ export async function shareReportPdfToWhatsApp(
     whatsappUrl: buildWhatsAppDirectChatUrl(),
   };
 }
+
+export async function generateDocumentPdfBlob(params: {
+  element: HTMLElement;
+  orientation?: ReportOrientation;
+  tableWrapperSelector?: string;
+}): Promise<{ blob: Blob; pageCount: number }> {
+  return generateReportPdfBlob(params.element, params.orientation || 'portrait', {
+    tableWrapperSelector: params.tableWrapperSelector,
+  });
+}
+
+export async function downloadDocumentPdf(params: {
+  element: HTMLElement;
+  filename: string;
+  orientation?: ReportOrientation;
+  tableWrapperSelector?: string;
+}): Promise<{ filename: string; pageCount: number; blob: Blob }> {
+  const { blob, pageCount } = await generateDocumentPdfBlob({
+    element: params.element,
+    orientation: params.orientation || 'portrait',
+    tableWrapperSelector: params.tableWrapperSelector,
+  });
+  triggerBlobDownload(blob, params.filename);
+  return { filename: params.filename, pageCount, blob };
+}
+

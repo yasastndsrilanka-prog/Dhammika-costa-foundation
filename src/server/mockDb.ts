@@ -547,8 +547,19 @@ export function createMockDb(): DbExecutor {
           'INSERT INTO members (mNo, branchId, groupId, name, chiefName, chiefRel, chiefPhone, phone, dob, nic, address, nomiName, nomiNic, nomiPhone, nomiRel, status, regDate, memberType, beneficiaries, docsCollected) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)'
         )
       ) {
+        const candidateMNo = String(args[0] ?? '').trim();
+        if (!candidateMNo) {
+          throw new Error('Membership Number is required.');
+        }
+        if (
+          state.members.some(
+            (row) => String(row.mNo || '').trim().toUpperCase() === candidateMNo.toUpperCase()
+          )
+        ) {
+          throw new Error(`Membership Number "${candidateMNo}" already exists!`);
+        }
         state.members.push({
-          mNo: String(args[0] ?? ''),
+          mNo: candidateMNo,
           branchId: String(args[1] ?? ''),
           groupId: String(args[2] ?? ''),
           name: String(args[3] ?? ''),
@@ -588,10 +599,22 @@ export function createMockDb(): DbExecutor {
           'UPDATE members SET mNo = ?, branchId = ?, groupId = ?, name = ?, nic = ?, phone = ?, dob = ?, address = ?, chiefName = ?, chiefRel = ?, chiefPhone = ?, nomiName = ?, nomiNic = ?, nomiPhone = ?, nomiRel = ?, memberType = ?, beneficiaries = ?, docsCollected = ?, personalSettings = ?, regDate = ? WHERE mNo = ?'
         )
       ) {
-        const origMNo = String(args[20] ?? '');
+        const newMNo = String(args[0] ?? '').trim();
+        const origMNo = String(args[20] ?? '').trim();
+        if (!newMNo) {
+          throw new Error('Membership Number is required.');
+        }
         const m = state.members.find((row) => String(row.mNo) === origMNo);
+        if (
+          state.members.some(
+            (row) =>
+              row !== m && String(row.mNo || '').trim().toUpperCase() === newMNo.toUpperCase()
+          )
+        ) {
+          throw new Error(`Membership Number "${newMNo}" already exists!`);
+        }
         if (m) {
-          m.mNo = String(args[0] ?? m.mNo);
+          m.mNo = newMNo;
           m.branchId = String(args[1] ?? m.branchId);
           m.groupId = String(args[2] ?? m.groupId);
           m.name = String(args[3] ?? m.name);
