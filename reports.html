@@ -28,10 +28,12 @@
         .matrix-table td.text-left { text-align: left; padding-left: 6px; padding-right: 6px; }
         .matrix-table td.text-center { text-align: center; }
         .matrix-table td.num-cell { white-space: nowrap; font-variant-numeric: tabular-nums; padding-left: 3px; padding-right: 3px; line-height: 1.25; }
-        .matrix-table .col-total { font-weight: bold; background-color: #f9fafb; color: #111827; }
+        .matrix-table tr.col-total { font-weight: bold; background-color: transparent !important; color: #111827; }
+        .matrix-table tr.col-total > td { font-weight: bold; background-color: #f1f5f9 !important; color: #111827; }
         .matrix-table .row-span-cell { vertical-align: middle; background-color: #ffffff; }
-        .matrix-table tr.unpaid-member-row td { background-color: #fee2e2 !important; color: #991b1b; }
-        .matrix-table tr.unpaid-member-row td.row-span-cell { background-color: #fee2e2 !important; }
+        .matrix-table tr.unpaid-member-row { background-color: transparent !important; }
+        .matrix-table tr.unpaid-member-row > td { background-color: #fee2e2 !important; color: #991b1b; }
+        .matrix-table tr.unpaid-member-row > td.row-span-cell { background-color: #fee2e2 !important; }
 
         /* Income & Expenditure Budget Ledger Table (Photo 4 Layout) */
         .budget-ledger-table { width: 100%; border-collapse: collapse; border: 2px solid #111827; table-layout: fixed; background-color: #ffffff; }
@@ -45,7 +47,7 @@
         .budget-ledger-table td.sub-item-cell { padding-left: 22px; }
         .budget-ledger-table td.section-gap-top { padding-top: 16px; }
         #print-canvas .ie-screen-heading { display: none !important; }
-        .loan-matrix-table th.loan-month-th { font-size: 9.5px; padding: 5px 2px; line-height: 1.15; }
+        .loan-matrix-table th.loan-month-th { font-size: 8.5px; padding: 4px 1px; line-height: 1.15; white-space: nowrap; }
 
         .month-checkbox-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
         .month-checkbox-label { display: flex; align-items: center; justify-content: center; background-color: white; border: 1px solid #cbd5e1; padding: 4px 8px; border-radius: 0.5rem; cursor: pointer; transition: all 0.2s; font-size: 11px; font-weight: 600; color: #475569; }
@@ -1309,6 +1311,13 @@
                 if (effFyBranch !== 'ALL') {
                     const b = window.appState.branches.find(x => String(x.id) === String(effFyBranch));
                     if (b && b.fyStartMonth) fyStartMonth = parseInt(b.fyStartMonth);
+                } else if (Array.isArray(window.appState.branches) && window.appState.branches.length > 0) {
+                    const activeBranches = window.appState.branches.filter(b => b.status !== 'Inactive');
+                    const pool = activeBranches.length > 0 ? activeBranches : window.appState.branches;
+                    const uniqueFyMonths = new Set(pool.map(b => parseInt(b.fyStartMonth, 10) || 1));
+                    if (uniqueFyMonths.size === 1) {
+                        fyStartMonth = Array.from(uniqueFyMonths)[0];
+                    }
                 }
                 
                 if(dateType==='MONTH'){
@@ -1549,49 +1558,47 @@
                         `).join('');
 
                         finalHtml += `
-                            <div class="mb-6">
-                                <div class="text-center font-bold text-slate-900 text-sm mb-2">සාමාජික ණය ඉතිහාස සාරාංශය (Member Loan History Summary) — ${escapeRptHtml(branchLabel)} (${escapeRptHtml(titleYearLabel)})</div>
-                                <table class="matrix-table" style="margin-bottom:0;">
-                                    <colgroup>
-                                        <col style="width:4%">
-                                        <col style="width:8%">
-                                        <col style="width:17%">
-                                        <col style="width:11%">
-                                        <col style="width:8%">
-                                        <col style="width:10.5%">
-                                        <col style="width:10.5%">
-                                        <col style="width:10.5%">
-                                        <col style="width:10%">
-                                        <col style="width:10.5%">
-                                    </colgroup>
-                                    <thead>
-                                        <tr>
-                                            <th class="text-center">#</th>
-                                            <th class="text-left">අංකය</th>
-                                            <th class="text-left">සාමාජික නම</th>
-                                            <th class="text-left">කණ්ඩායම</th>
-                                            <th class="text-center">ණය ගණන</th>
-                                            <th class="text-right">මුළු ණය ගැනීම්</th>
-                                            <th class="text-right">ගෙවූ ප්‍රාග්ධනය</th>
-                                            <th class="text-right">අයකළ පොලිය</th>
-                                            <th class="text-right">දඩ ගෙවීම්</th>
-                                            <th class="text-right">ඉතිරි ශේෂය</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        ${summaryRowsHtml}
-                                        <tr class="col-total bg-slate-100">
-                                            <td colspan="4" class="text-left font-bold text-xs px-3 py-2 text-black">මුළු එකතුව (${mlhData.members.length} Members)</td>
-                                            <td class="text-center font-bold text-xs">${mlhData.totalLoanCount}</td>
-                                            <td class="num-cell font-bold text-orange-800">${fmtM(mlhData.grandLoansIssued)}</td>
-                                            <td class="num-cell font-bold text-emerald-800">${fmtM(mlhData.grandPrincipalRepaid)}</td>
-                                            <td class="num-cell font-bold text-blue-800">${fmtM(mlhData.grandInterestCollected)}</td>
-                                            <td class="num-cell font-bold text-rose-800">${fmtM(mlhData.grandPenaltyAndFines)}</td>
-                                            <td class="num-cell font-black text-red-800">${fmtM(mlhData.grandOutstandingBalance)}</td>
-                                        </tr>
-                                    </tbody>
-                                </table>
-                            </div>
+                            <div data-keep-with-next="true" class="text-center font-bold text-slate-900 text-sm mb-2">සාමාජික ණය ඉතිහාස සාරාංශය (Member Loan History Summary) — ${escapeRptHtml(branchLabel)} (${escapeRptHtml(titleYearLabel)})</div>
+                            <table class="matrix-table" style="margin-bottom:18px;">
+                                <colgroup>
+                                    <col style="width:4%">
+                                    <col style="width:8%">
+                                    <col style="width:17%">
+                                    <col style="width:11%">
+                                    <col style="width:8%">
+                                    <col style="width:10.5%">
+                                    <col style="width:10.5%">
+                                    <col style="width:10.5%">
+                                    <col style="width:10%">
+                                    <col style="width:10.5%">
+                                </colgroup>
+                                <thead>
+                                    <tr>
+                                        <th class="text-center">#</th>
+                                        <th class="text-left">අංකය</th>
+                                        <th class="text-left">සාමාජික නම</th>
+                                        <th class="text-left">කණ්ඩායම</th>
+                                        <th class="text-center">ණය ගණන</th>
+                                        <th class="text-right">මුළු ණය ගැනීම්</th>
+                                        <th class="text-right">ගෙවූ ප්‍රාග්ධනය</th>
+                                        <th class="text-right">අයකළ පොලිය</th>
+                                        <th class="text-right">දඩ ගෙවීම්</th>
+                                        <th class="text-right">ඉතිරි ශේෂය</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${summaryRowsHtml}
+                                    <tr class="col-total bg-slate-100">
+                                        <td colspan="4" class="text-left font-bold text-xs px-3 py-2 text-black">මුළු එකතුව (${mlhData.members.length} Members)</td>
+                                        <td class="text-center font-bold text-xs">${mlhData.totalLoanCount}</td>
+                                        <td class="num-cell font-bold text-orange-800">${fmtM(mlhData.grandLoansIssued)}</td>
+                                        <td class="num-cell font-bold text-emerald-800">${fmtM(mlhData.grandPrincipalRepaid)}</td>
+                                        <td class="num-cell font-bold text-blue-800">${fmtM(mlhData.grandInterestCollected)}</td>
+                                        <td class="num-cell font-bold text-rose-800">${fmtM(mlhData.grandPenaltyAndFines)}</td>
+                                        <td class="num-cell font-black text-red-800">${fmtM(mlhData.grandOutstandingBalance)}</td>
+                                    </tr>
+                                </tbody>
+                            </table>
                         `;
 
                         // 2. Detailed Member-by-Member Chronological Credit & Repayment Ledgers
@@ -1629,56 +1636,54 @@
                                 }).join('');
 
                             finalHtml += `
-                                <div class="mb-6 border border-slate-300 rounded-lg p-3 bg-white" style="page-break-inside: avoid; break-inside: avoid;">
-                                    <div class="flex flex-wrap justify-between items-center gap-2 pb-2 mb-2 border-b border-slate-200">
-                                        <div class="text-xs sm:text-sm font-bold text-slate-900">
-                                            ${escapeRptHtml(mem.mNo)} - ${escapeRptHtml(mem.name)}
-                                            <span class="text-slate-500 font-medium text-xs ml-2">(${escapeRptHtml(mem.branchName)} | ${escapeRptHtml(mem.groupName)})</span>
-                                        </div>
-                                        <div>${statusBadge}</div>
+                                <div data-keep-with-next="true" class="flex flex-wrap justify-between items-center gap-2 pb-1.5 pt-2 mb-1.5 border-b border-slate-300 bg-white">
+                                    <div class="text-xs sm:text-sm font-bold text-slate-900">
+                                        ${escapeRptHtml(mem.mNo)} - ${escapeRptHtml(mem.name)}
+                                        <span class="text-slate-500 font-medium text-xs ml-2">(${escapeRptHtml(mem.branchName)} | ${escapeRptHtml(mem.groupName)})</span>
                                     </div>
-                                    <table class="matrix-table" style="margin-bottom:0;">
-                                        <colgroup>
-                                            <col style="width:8.5%">
-                                            <col style="width:8.5%">
-                                            <col style="width:14%">
-                                            <col style="width:9.5%">
-                                            <col style="width:9.5%">
-                                            <col style="width:9.5%">
-                                            <col style="width:9%">
-                                            <col style="width:9.5%">
-                                            <col style="width:9.5%">
-                                            <col style="width:12.5%">
-                                        </colgroup>
-                                        <thead>
-                                            <tr>
-                                                <th class="text-center">දිනය</th>
-                                                <th class="text-center">වවුචර් / රිසිට්</th>
-                                                <th class="text-left">ගනුදෙනු වර්ගය</th>
-                                                <th class="text-right">ණය ගැනීම</th>
-                                                <th class="text-right">ණය ගෙවීම (Prin)</th>
-                                                <th class="text-right">පොලිය</th>
-                                                <th class="text-right">දඩ ගෙවීම්</th>
-                                                <th class="text-right">මුළු ගෙවීම</th>
-                                                <th class="text-right">ඉතිරි ශේෂය</th>
-                                                <th class="text-left">විස්තරය</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            ${ledgerRowsHtml}
-                                            <tr class="col-total bg-slate-100">
-                                                <td colspan="3" class="text-left font-bold text-xs px-2 py-1.5 text-black">සාමාජික එකතුව (${mem.loanCount} Loans)</td>
-                                                <td class="num-cell font-bold text-orange-800">${fmtM(mem.totalLoansIssued)}</td>
-                                                <td class="num-cell font-bold text-emerald-800">${fmtM(mem.totalPrincipalRepaid)}</td>
-                                                <td class="num-cell font-bold text-blue-800">${fmtM(mem.totalInterestCollected)}</td>
-                                                <td class="num-cell font-bold text-rose-800">${fmtM(mem.totalPenaltyAndFines)}</td>
-                                                <td class="num-cell font-bold text-slate-900">${fmtM(mem.totalPrincipalRepaid + mem.totalInterestCollected + mem.totalPenaltyAndFines)}</td>
-                                                <td class="num-cell font-black text-red-800">${fmtM(mem.outstandingBalance)}</td>
-                                                <td></td>
-                                            </tr>
-                                        </tbody>
-                                    </table>
+                                    <div>${statusBadge}</div>
                                 </div>
+                                <table class="matrix-table" style="margin-bottom:18px;">
+                                    <colgroup>
+                                        <col style="width:8.5%">
+                                        <col style="width:8.5%">
+                                        <col style="width:14%">
+                                        <col style="width:9.5%">
+                                        <col style="width:9.5%">
+                                        <col style="width:9.5%">
+                                        <col style="width:9%">
+                                        <col style="width:9.5%">
+                                        <col style="width:9.5%">
+                                        <col style="width:12.5%">
+                                    </colgroup>
+                                    <thead>
+                                        <tr>
+                                            <th class="text-center">දිනය</th>
+                                            <th class="text-center">වවුචර් / රිසිට්</th>
+                                            <th class="text-left">ගනුදෙනු වර්ගය</th>
+                                            <th class="text-right">ණය ගැනීම</th>
+                                            <th class="text-right">ණය ගෙවීම (Prin)</th>
+                                            <th class="text-right">පොලිය</th>
+                                            <th class="text-right">දඩ ගෙවීම්</th>
+                                            <th class="text-right">මුළු ගෙවීම</th>
+                                            <th class="text-right">ඉතිරි ශේෂය</th>
+                                            <th class="text-left">විස්තරය</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        ${ledgerRowsHtml}
+                                        <tr class="col-total bg-slate-100">
+                                            <td colspan="3" class="text-left font-bold text-xs px-2 py-1.5 text-black">සාමාජික එකතුව (${mem.loanCount} Loans)</td>
+                                            <td class="num-cell font-bold text-orange-800">${fmtM(mem.totalLoansIssued)}</td>
+                                            <td class="num-cell font-bold text-emerald-800">${fmtM(mem.totalPrincipalRepaid)}</td>
+                                            <td class="num-cell font-bold text-blue-800">${fmtM(mem.totalInterestCollected)}</td>
+                                            <td class="num-cell font-bold text-rose-800">${fmtM(mem.totalPenaltyAndFines)}</td>
+                                            <td class="num-cell font-bold text-slate-900">${fmtM(mem.totalPrincipalRepaid + mem.totalInterestCollected + mem.totalPenaltyAndFines)}</td>
+                                            <td class="num-cell font-black text-red-800">${fmtM(mem.outstandingBalance)}</td>
+                                            <td></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
                             `;
                         });
                     }
@@ -2076,12 +2081,27 @@
                                 const rawGName = window.getGroupName(r.mGroup);
                                 const gName = (!rawGName || rawGName === '-') ? 'කාර්යාලීය / පොදු (General)' : rawGName;
                                 const key = `${bName}|||${gName}`;
-                                if (!grpMap.has(key)) grpMap.set(key, { title: `Branch: ${bName} | Group: ${gName}`, rows: [] });
+                                if (!grpMap.has(key)) grpMap.set(key, { title: `Branch: ${bName} | Group: ${gName}`, rows: [], isConsolidated: false });
                                 grpMap.get(key).rows.push(r);
                             });
                             Array.from(grpMap.keys()).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).forEach(k => {
                                 scopeEntities.push(grpMap.get(k));
                             });
+                        } else if (mode === 'SUMMARY_BRANCH' && branch === 'ALL') {
+                            const brMap = new Map();
+                            filtered.forEach(r => {
+                                const bName = window.getBranchName(r.mBranch) || 'Unknown Branch';
+                                if (!brMap.has(bName)) brMap.set(bName, { title: `Branch: ${bName}`, rows: [], isConsolidated: false });
+                                brMap.get(bName).rows.push(r);
+                            });
+                            const sortedBranchKeys = Array.from(brMap.keys()).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+                            if (sortedBranchKeys.length > 1) {
+                                sortedBranchKeys.forEach(k => scopeEntities.push(brMap.get(k)));
+                                scopeEntities.push({ title: 'සියලුම ශාඛා එකතුව (All Branches Total)', rows: filtered, isConsolidated: true });
+                            } else {
+                                const onlyBranch = sortedBranchKeys[0] || resolvedScopeBranchLabel;
+                                scopeEntities.push({ title: `Branch: ${onlyBranch}`, rows: filtered, isConsolidated: false });
+                            }
                         } else {
                             const singleGroupTitle = mode === 'SUMMARY_GROUP'
                                 ? (withoutGroupSplit ? 'සියලුම සාමාජිකයින් (All Members)' : `Group: ${window.getGroupName(grp)}`)
@@ -2089,7 +2109,7 @@
                             const scopeBanner = singleGroupTitle
                                 ? `Branch: ${resolvedScopeBranchLabel} | ${singleGroupTitle}`
                                 : `Branch: ${resolvedScopeBranchLabel}`;
-                            scopeEntities.push({ title: scopeBanner, rows: filtered });
+                            scopeEntities.push({ title: scopeBanner, rows: filtered, isConsolidated: false });
                         }
 
                         scopeEntities.forEach(entity => {
@@ -2101,9 +2121,9 @@
                                     cols: matrixCols,
                                     fyStartMonth
                                 });
-                                totalIn += inTable.grandTotal;
+                                if (!entity.isConsolidated) totalIn += inTable.grandTotal;
                                 const banner = `${entity.title} — ${inTable.col1Header}`;
-                                htmlParts.push(`<div class="mb-4">${renderAllTypesTableHtml(inTable, banner)}</div>`);
+                                htmlParts.push(renderAllTypesTableHtml(inTable, banner));
                                 allTypesExportSections.push({ title: banner, table: inTable });
                             }
 
@@ -2115,9 +2135,9 @@
                                     cols: matrixCols,
                                     fyStartMonth
                                 });
-                                totalOut += outTable.grandTotal;
+                                if (!entity.isConsolidated) totalOut += outTable.grandTotal;
                                 const banner = `${entity.title} — ${outTable.col1Header}`;
-                                htmlParts.push(`<div class="mb-4">${renderAllTypesTableHtml(outTable, banner)}</div>`);
+                                htmlParts.push(renderAllTypesTableHtml(outTable, banner));
                                 allTypesExportSections.push({ title: banner, table: outTable });
                             }
                         });
@@ -2378,9 +2398,8 @@
                             const monthThHtml = loanData.cols.map(c => `<th class="loan-month-th text-center font-bold bg-gray-50">${c.monthLabel}</th>`).join('');
                             const groupLabelHtml = withoutGroupSplit ? 'සියලුම සාමාජිකයින් (All Members)' : `Group: ${group.name}`;
 
-                            html += `<div class="mb-6">`;
-                            html += `<div class="text-center font-bold text-slate-900 text-xs sm:text-sm mb-1.5">Branch: ${group.branch} | ${groupLabelHtml}</div>`;
-                            html += `<table class="matrix-table loan-matrix-table" style="margin-bottom:0;">${loanColGroup}
+                            html += `<div data-keep-with-next="true" class="text-center font-bold text-slate-900 text-xs sm:text-sm mb-1.5 mt-3">Branch: ${group.branch} | ${groupLabelHtml}</div>`;
+                            html += `<table class="matrix-table loan-matrix-table" style="margin-bottom:16px;">${loanColGroup}
                                 <thead>
                                     <tr>
                                         <th rowspan="2" class="text-center align-middle">#</th>
@@ -2397,7 +2416,7 @@
                             Object.keys(group.members).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).forEach(mKey => {
                                 const mem = group.members[mKey];
                                 const isUnpaid = mem.txCount === 0 && mem.principalRowTotal <= 0 && mem.interestRowTotal <= 0 && mem.penaltyRowTotal <= 0;
-                                const rowCls = isUnpaid ? ' class="unpaid-member-row" style="background-color:#fee2e2;"' : '';
+                                const rowCls = isUnpaid ? ' class="unpaid-member-row"' : '';
 
                                 // Row 1: ණය ලැබීම (Principal)
                                 html += `<tr${rowCls}>`;
@@ -2435,7 +2454,7 @@
                             });
 
                             // Group Totals Footer (Principal, Interest & Fines)
-                            html += `<tr class="col-total bg-slate-100">`;
+                            html += `<tr class="col-total">`;
                             html += `<td rowspan="3" colspan="2" class="text-left font-bold uppercase text-xs px-4 py-2 align-middle text-black">එකතුව</td>`;
                             html += `<td class="text-left font-bold text-blue-900 whitespace-nowrap">ණය ලැබීම</td>`;
                             loanData.cols.forEach(c => {
@@ -2444,7 +2463,7 @@
                             html += window.renderNumTd(group.principalGroupTotal, 2, 'text-blue-900 font-black');
                             html += `</tr>`;
 
-                            html += `<tr class="col-total bg-slate-100">`;
+                            html += `<tr class="col-total">`;
                             html += `<td class="text-left font-bold text-emerald-800 whitespace-nowrap">පොලිය</td>`;
                             loanData.cols.forEach(c => {
                                 html += window.renderNumTd(group.interestColTotals[c.id] || 0, 2, 'text-emerald-800 font-bold');
@@ -2452,38 +2471,51 @@
                             html += window.renderNumTd(group.interestGroupTotal, 2, 'text-emerald-900 font-black');
                             html += `</tr>`;
 
-                            html += `<tr class="col-total bg-slate-100">`;
+                            html += `<tr class="col-total">`;
                             html += `<td class="text-left font-bold text-rose-800 whitespace-nowrap">දඩ මුදල්</td>`;
                             loanData.cols.forEach(c => {
                                 html += window.renderNumTd((group.penaltyColTotals && group.penaltyColTotals[c.id]) || 0, 2, 'text-rose-800 font-bold');
                             });
                             html += window.renderNumTd(group.penaltyGroupTotal || 0, 2, 'text-rose-900 font-black');
-                            html += `</tr></tbody></table></div>`;
+                            html += `</tr></tbody></table>`;
                         });
 
                         if (!opts.omitGrandBox) {
-                            html += `
-                                <table class="matrix-table grand-total-box" style="margin-top: 12px; margin-bottom: 0; border: 2px solid #111827; page-break-inside: avoid; break-inside: avoid;">
-                                    <colgroup><col style="width:74%"><col style="width:26%"></colgroup>
-                                    <tbody>
-                                        <tr class="bg-slate-50">
-                                            <td class="text-left font-bold px-4 py-2 text-slate-800" style="font-size: 12px; border: 1px solid #111827;">මුළු ණය ලැබීම (Total Principal Repaid)</td>
-                                            <td class="num-cell text-right font-bold text-blue-900 px-4 py-2" data-base-font="12" style="font-size: 12px; border: 1px solid #111827;">Rs. ${window.formatReportNum(loanData.grandPrincipalTotal, 2)}</td>
-                                        </tr>
-                                        <tr class="bg-slate-50">
-                                            <td class="text-left font-bold px-4 py-2 text-slate-800" style="font-size: 12px; border: 1px solid #111827;">මුළු පොලී ලැබීම (Total Interest Received)</td>
-                                            <td class="num-cell text-right font-bold text-emerald-800 px-4 py-2" data-base-font="12" style="font-size: 12px; border: 1px solid #111827;">Rs. ${window.formatReportNum(loanData.grandInterestTotal, 2)}</td>
-                                        </tr>
-                                        <tr class="bg-slate-50">
-                                            <td class="text-left font-bold px-4 py-2 text-slate-800" style="font-size: 12px; border: 1px solid #111827;">මුළු දඩ මුදල් ලැබීම (Total Fines & Penalties)</td>
-                                            <td class="num-cell text-right font-bold text-rose-800 px-4 py-2" data-base-font="12" style="font-size: 12px; border: 1px solid #111827;">Rs. ${window.formatReportNum(loanData.grandPenaltyTotal, 2)}</td>
-                                        </tr>
-                                        <tr class="bg-blue-50">
-                                            <td class="text-left font-bold px-4 py-2.5 text-blue-950 bg-blue-50" style="font-size: 12px; border: 1px solid #111827;">මුළු එකතුව (Principal + Interest + Fines)</td>
-                                            <td class="num-cell text-right font-black text-blue-950 bg-blue-50 px-4 py-2.5" data-base-font="13" style="font-size: 13px; border: 1px solid #111827;">Rs. ${window.formatReportNum(loanData.grandCombinedTotal, 2)}</td>
-                                        </tr>
-                                    </tbody>
-                                </table>`;
+                            if (memType === 'NOT_PAID') {
+                                html += `
+                                    <table class="matrix-table grand-total-box" style="margin-top: 12px; margin-bottom: 0; border: 2px solid #111827; page-break-inside: avoid; break-inside: avoid;">
+                                        <colgroup><col style="width:74%"><col style="width:26%"></colgroup>
+                                        <tbody>
+                                            <tr class="bg-rose-50">
+                                                <td class="text-left font-bold px-4 py-2.5 text-rose-950 bg-rose-50" style="font-size: 12px; border: 1px solid #111827;">ගෙවා නැති මුළු සාමාජිකයින් (Total Unpaid Members)</td>
+                                                <td class="num-cell text-right font-black text-rose-950 bg-rose-50 px-4 py-2.5" data-base-font="13" style="font-size: 13px; border: 1px solid #111827;">${loanData.unpaidMembers} Members</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>`;
+                            } else {
+                                html += `
+                                    <table class="matrix-table grand-total-box" style="margin-top: 12px; margin-bottom: 0; border: 2px solid #111827; page-break-inside: avoid; break-inside: avoid;">
+                                        <colgroup><col style="width:74%"><col style="width:26%"></colgroup>
+                                        <tbody>
+                                            <tr class="bg-slate-50">
+                                                <td class="text-left font-bold px-4 py-2 text-slate-800" style="font-size: 12px; border: 1px solid #111827;">මුළු ණය ලැබීම (Total Principal Repaid)</td>
+                                                <td class="num-cell text-right font-bold text-blue-900 px-4 py-2" data-base-font="12" style="font-size: 12px; border: 1px solid #111827;">Rs. ${window.formatReportNum(loanData.grandPrincipalTotal, 2)}</td>
+                                            </tr>
+                                            <tr class="bg-slate-50">
+                                                <td class="text-left font-bold px-4 py-2 text-slate-800" style="font-size: 12px; border: 1px solid #111827;">මුළු පොලී ලැබීම (Total Interest Received)</td>
+                                                <td class="num-cell text-right font-bold text-emerald-800 px-4 py-2" data-base-font="12" style="font-size: 12px; border: 1px solid #111827;">Rs. ${window.formatReportNum(loanData.grandInterestTotal, 2)}</td>
+                                            </tr>
+                                            <tr class="bg-slate-50">
+                                                <td class="text-left font-bold px-4 py-2 text-slate-800" style="font-size: 12px; border: 1px solid #111827;">මුළු දඩ මුදල් ලැබීම (Total Fines & Penalties)</td>
+                                                <td class="num-cell text-right font-bold text-rose-800 px-4 py-2" data-base-font="12" style="font-size: 12px; border: 1px solid #111827;">Rs. ${window.formatReportNum(loanData.grandPenaltyTotal, 2)}</td>
+                                            </tr>
+                                            <tr class="bg-blue-50">
+                                                <td class="text-left font-bold px-4 py-2.5 text-blue-950 bg-blue-50" style="font-size: 12px; border: 1px solid #111827;">මුළු එකතුව (Principal + Interest + Fines)</td>
+                                                <td class="num-cell text-right font-black text-blue-950 bg-blue-50 px-4 py-2.5" data-base-font="13" style="font-size: 13px; border: 1px solid #111827;">Rs. ${window.formatReportNum(loanData.grandCombinedTotal, 2)}</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>`;
+                            }
                         }
                     }
                     return { html, loanData, isLandscape: loanData.cols.length > 6 };
@@ -2634,7 +2666,7 @@
                                 const isUnpaid = isUnpaidMatrixMember(mem);
                                 totalMemberCount++;
                                 if (isUnpaid) unpaidMemberCount++;
-                                const rowClass = isUnpaid ? ' class="unpaid-member-row" style="background-color:#fee2e2;"' : '';
+                                const rowClass = isUnpaid ? ' class="unpaid-member-row"' : '';
                                 html += `<tr${rowClass}>`;
                                 html += `<td class="text-center font-bold ${isUnpaid ? 'text-red-800' : 'text-slate-500'}">${String(mIndex).padStart(2,'0')}</td>`;
                                 html += `<td class="font-semibold ${isUnpaid ? 'text-red-900' : 'text-slate-800'} text-left">${mNo} - ${mem.name}</td>`;
@@ -2685,7 +2717,7 @@
                                 if (isUnpaid) unpaidMemberCount++;
                                 const rawYears = Object.keys(mem.years).sort();
                                 const yearsList = rawYears.length > 0 ? rawYears : ['-'];
-                                const rowClass = isUnpaid ? ' class="unpaid-member-row" style="background-color:#fee2e2;"' : '';
+                                const rowClass = isUnpaid ? ' class="unpaid-member-row"' : '';
 
                                 yearsList.forEach((yKey, yIndex) => {
                                     const yData = mem.years[yKey] || { totals: {}, rowTotal: 0 };
@@ -2720,16 +2752,29 @@
                     if (sortedGroupKeys.length === 0) {
                         html = `<div class="text-center py-8 text-slate-500 font-medium">No records found.</div>`;
                     } else if (!opts.omitGrandBox) {
-                        html += `
-                            <table class="matrix-table grand-total-box" style="margin-top: 12px; margin-bottom: 0; border: 2px solid #111827; page-break-inside: avoid; break-inside: avoid;">
-                                <colgroup><col style="width:78%"><col style="width:22%"></colgroup>
-                                <tbody>
-                                    <tr class="bg-blue-50">
-                                        <td class="text-left font-bold px-4 py-2.5 text-blue-950 bg-blue-50" style="font-size: 12px; border: 1px solid #111827;">මුළු එකතුව</td>
-                                        <td class="num-cell text-right font-black text-blue-950 bg-blue-50 px-4 py-2.5" data-base-font="13" style="font-size: 13px; border: 1px solid #111827;">Rs. ${window.formatReportNum(Math.abs(sectionSignedTotal), 2)}</td>
-                                    </tr>
-                                </tbody>
-                            </table>`;
+                        if (memType === 'NOT_PAID') {
+                            html += `
+                                <table class="matrix-table grand-total-box" style="margin-top: 12px; margin-bottom: 0; border: 2px solid #111827; page-break-inside: avoid; break-inside: avoid;">
+                                    <colgroup><col style="width:78%"><col style="width:22%"></colgroup>
+                                    <tbody>
+                                        <tr class="bg-rose-50">
+                                            <td class="text-left font-bold px-4 py-2.5 text-rose-950 bg-rose-50" style="font-size: 12px; border: 1px solid #111827;">ගෙවා නැති මුළු සාමාජිකයින් (Total Unpaid Members)</td>
+                                            <td class="num-cell text-right font-black text-rose-950 bg-rose-50 px-4 py-2.5" data-base-font="13" style="font-size: 13px; border: 1px solid #111827;">${unpaidMemberCount} Members</td>
+                                        </tr>
+                                    </tbody>
+                                </table>`;
+                        } else {
+                            html += `
+                                <table class="matrix-table grand-total-box" style="margin-top: 12px; margin-bottom: 0; border: 2px solid #111827; page-break-inside: avoid; break-inside: avoid;">
+                                    <colgroup><col style="width:78%"><col style="width:22%"></colgroup>
+                                    <tbody>
+                                        <tr class="bg-blue-50">
+                                            <td class="text-left font-bold px-4 py-2.5 text-blue-950 bg-blue-50" style="font-size: 12px; border: 1px solid #111827;">මුළු එකතුව</td>
+                                            <td class="num-cell text-right font-black text-blue-950 bg-blue-50 px-4 py-2.5" data-base-font="13" style="font-size: 13px; border: 1px solid #111827;">Rs. ${window.formatReportNum(Math.abs(sectionSignedTotal), 2)}</td>
+                                        </tr>
+                                    </tbody>
+                                </table>`;
+                        }
                     }
 
                     return {
@@ -2770,35 +2815,33 @@
                     let html = '';
                     if (enrichedRows.length > 0 && accSummaryList.length > 0) {
                         html += `
-                            <div class="mb-5">
-                                <div class="text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wide">කාර්යාල ගිණුම් අනුව සාරාංශය (Account-Wise Summary) — Branch: ${escapeRptHtml(resolvedScopeBranchLabel)}</div>
-                                <table class="matrix-table">
-                                    <colgroup><col style="width:7%"><col style="width:53%"><col style="width:16%"><col style="width:24%"></colgroup>
-                                    <thead>
+                            <div data-keep-with-next="true" class="text-xs font-bold text-slate-700 mb-1.5 mt-2 uppercase tracking-wide">කාර්යාල ගිණුම් අනුව සාරාංශය (Account-Wise Summary) — Branch: ${escapeRptHtml(resolvedScopeBranchLabel)}</div>
+                            <table class="matrix-table" style="margin-bottom:16px;">
+                                <colgroup><col style="width:7%"><col style="width:53%"><col style="width:16%"><col style="width:24%"></colgroup>
+                                <thead>
+                                    <tr>
+                                        <th class="text-center">#</th>
+                                        <th class="text-left">ගිණුම (Expense Account)</th>
+                                        <th class="text-center">වවුචර් ගණන</th>
+                                        <th class="text-right text-rose-800">එකතුව (Rs)</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${accSummaryList.map((acc, idx) => `
                                         <tr>
-                                            <th class="text-center">#</th>
-                                            <th class="text-left">ගිණුම (Expense Account)</th>
-                                            <th class="text-center">වවුචර් ගණන</th>
-                                            <th class="text-right text-rose-800">එකතුව (Rs)</th>
+                                            <td class="text-center font-bold text-slate-500">${String(idx + 1).padStart(2, '0')}</td>
+                                            <td class="text-left font-bold text-slate-800">${escapeRptHtml(acc.label)}</td>
+                                            <td class="text-center font-semibold text-slate-600">${acc.count}</td>
+                                            <td class="num-cell text-right font-bold text-rose-700">${window.formatReportNum(acc.amount, 2)}</td>
                                         </tr>
-                                    </thead>
-                                    <tbody>
-                                        ${accSummaryList.map((acc, idx) => `
-                                            <tr>
-                                                <td class="text-center font-bold text-slate-500">${String(idx + 1).padStart(2, '0')}</td>
-                                                <td class="text-left font-bold text-slate-800">${escapeRptHtml(acc.label)}</td>
-                                                <td class="text-center font-semibold text-slate-600">${acc.count}</td>
-                                                <td class="num-cell text-right font-bold text-rose-700">${window.formatReportNum(acc.amount, 2)}</td>
-                                            </tr>
-                                        `).join('')}
-                                        <tr class="col-total bg-slate-100">
-                                            <td colspan="2" class="text-left font-bold uppercase text-xs px-4 py-2 text-black">මුළු එකතුව</td>
-                                            <td class="text-center font-bold text-xs">${enrichedRows.length}</td>
-                                            <td class="num-cell text-right font-black text-rose-900">Rs. ${window.formatReportNum(summaryTotal, 2)}</td>
-                                        </tr>
-                                    </tbody>
-                                </table>
-                            </div>
+                                    `).join('')}
+                                    <tr class="col-total bg-slate-100">
+                                        <td colspan="2" class="text-left font-bold uppercase text-xs px-4 py-2 text-black">මුළු එකතුව</td>
+                                        <td class="text-center font-bold text-xs">${enrichedRows.length}</td>
+                                        <td class="num-cell text-right font-black text-rose-900">Rs. ${window.formatReportNum(summaryTotal, 2)}</td>
+                                    </tr>
+                                </tbody>
+                            </table>
                         `;
                     }
 
@@ -2872,7 +2915,7 @@
 
                         const makeSectionBanner = (title, isOut) => {
                             const cls = isOut ? 'bg-rose-100 text-rose-900 border-rose-300' : 'bg-emerald-100 text-emerald-900 border-emerald-300';
-                            return `<div class="${cls} border px-4 py-2 rounded-lg font-bold text-sm mb-2">${title}</div>`;
+                            return `<div data-keep-with-next="true" class="${cls} border px-4 py-2 rounded-lg font-bold text-sm mt-4 mb-2">${title}</div>`;
                         };
 
                         if (cat === 'IN' || cat === 'ALL') {
@@ -2899,14 +2942,14 @@
                                     const out = renderLoanRepaymentMatrixHtml(b.txs, { includeFinesCategory: false, omitGrandBox: true });
                                     if (out.isLandscape) needLandscape = true;
                                     sumIn += out.loanData.grandCombinedTotal;
-                                    htmlBlocks.push(`<div class="mb-6">${makeSectionBanner(b.title, false)}${out.html}</div>`);
+                                    htmlBlocks.push(`${makeSectionBanner(b.title, false)}${out.html}`);
                                     multiSections.push({ type: 'LOAN_MATRIX', title: b.title, loanData: out.loanData, total: out.loanData.grandCombinedTotal });
                                 } else {
                                     const out = renderStandardDetailedMatrixHtml(b.txs, { omitGrandBox: true });
                                     if (out.isLandscape) needLandscape = true;
                                     const secTotal = Math.abs(out.totalSigned);
                                     sumIn += secTotal;
-                                    htmlBlocks.push(`<div class="mb-6">${makeSectionBanner(b.title, false)}${out.html}</div>`);
+                                    htmlBlocks.push(`${makeSectionBanner(b.title, false)}${out.html}`);
                                     multiSections.push({ type: 'MATRIX', title: b.title, matrixData: out.matrixData, total: secTotal });
                                 }
                             });
@@ -2932,14 +2975,14 @@
                                     const out = renderExpenseVoucherHtml(b.txs);
                                     const secTotal = Math.abs(out.totalSigned);
                                     sumOut += secTotal;
-                                    htmlBlocks.push(`<div class="mb-6">${makeSectionBanner(b.title, true)}${out.html}</div>`);
+                                    htmlBlocks.push(`${makeSectionBanner(b.title, true)}${out.html}`);
                                     multiSections.push({ type: 'EXPENSE', title: b.title, rows: out.enrichedRows, accSummaryList: out.accSummaryList, total: secTotal });
                                 } else {
                                     const out = renderStandardDetailedMatrixHtml(b.txs, { omitGrandBox: true });
                                     if (out.isLandscape) needLandscape = true;
                                     const secTotal = Math.abs(out.totalSigned);
                                     sumOut += secTotal;
-                                    htmlBlocks.push(`<div class="mb-6">${makeSectionBanner(b.title, true)}${out.html}</div>`);
+                                    htmlBlocks.push(`${makeSectionBanner(b.title, true)}${out.html}`);
                                     multiSections.push({ type: 'MATRIX', title: b.title, matrixData: out.matrixData, total: secTotal });
                                 }
                             });
@@ -3017,15 +3060,25 @@
                 const viewArea = document.getElementById('report-view-area');
                 const containerEl = document.getElementById('table-custom-report');
                 containerEl.innerHTML = finalHtml;
-                document.getElementById('rpt-total-amount').innerText = (cat === 'ALL' && sub === 'ALL')
-                    ? `Rs. ${window.formatReportNum(totalAmount, 2)}`
-                    : `Rs. ${window.formatReportNum(Math.abs(totalAmount), 2)}`;
+                const totalLabelEl = document.getElementById('rpt-total-label');
+                const unpaidCount = window.currentMatrixStats ? (window.currentMatrixStats.unpaidMembers || 0) : 0;
+                if (!isExpense && memType === 'NOT_PAID') {
+                    if (totalLabelEl) totalLabelEl.innerText = 'Unpaid Members (ගෙවා නැති සාමාජිකයින්):';
+                    document.getElementById('rpt-total-amount').innerText = `${unpaidCount} Members`;
+                } else {
+                    if (totalLabelEl) totalLabelEl.innerText = 'Net Total:';
+                    document.getElementById('rpt-total-amount').innerText = (cat === 'ALL' && sub === 'ALL')
+                        ? `Rs. ${window.formatReportNum(totalAmount, 2)}`
+                        : `Rs. ${window.formatReportNum(Math.abs(totalAmount), 2)}`;
+                }
                 viewArea.classList.remove('hidden'); 
                 viewArea.classList.add('flex');
                 window.scrollToReportPreview();
                 
                 let summaryText = `Generated Report | Transactions: ${filtered.length}`;
-                if (!isExpense && window.currentMatrixStats && window.currentMatrixStats.totalMembers > 0) {
+                if (!isExpense && memType === 'NOT_PAID') {
+                    summaryText = `Generated Report (Not Paid) | Unpaid Members: ${unpaidCount}`;
+                } else if (!isExpense && window.currentMatrixStats && window.currentMatrixStats.totalMembers > 0) {
                     const paidCount = window.currentMatrixStats.totalMembers - window.currentMatrixStats.unpaidMembers;
                     summaryText = memType === 'ALL'
                         ? `Generated Report | Members: ${window.currentMatrixStats.totalMembers} (Recorded: ${paidCount}, Unpaid: ${window.currentMatrixStats.unpaidMembers}) | Transactions: ${filtered.length}`

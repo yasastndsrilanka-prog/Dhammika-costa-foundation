@@ -50,7 +50,7 @@ export interface SubTypeOption {
 }
 
 const IN_SUB_TYPES: SubTypeOption[] = [
-  { value: 'Entrance Fee', label: 'Entrance Fee (ප්‍රවේශ ගාස්තු)' },
+  { value: 'Entrance Fee', label: 'Entrance Fee (ඇතුලත්වීමේ ගාස්තු)' },
   { value: 'Membership Fee', label: 'Membership Fee (සාමාජික මුදල්)' },
   { value: 'Loan Repayment', label: 'Loan Repayment (ණය ආපසු ගෙවීම්)' },
   { value: 'Fines', label: 'Fines (දඩ)' },
@@ -58,7 +58,7 @@ const IN_SUB_TYPES: SubTypeOption[] = [
 ];
 
 const OUT_SUB_TYPES: SubTypeOption[] = [
-  { value: 'Welfare Fund', label: 'Welfare Fund (සුබසාධක ගෙවීම්)' },
+  { value: 'Welfare Fund', label: 'Welfare Fund (සුබසාධක අරමුදල් ගෙවීම්)' },
   { value: 'Loan Issue', label: 'Loan Issue (ණය ලබාදීම්)' },
   { value: 'Office Expenses', label: 'Office Expenses (කාර්යාලීය වියදම්)' },
   { value: 'Other', label: 'Other Expenses (වෙනත් වියදම්)' },

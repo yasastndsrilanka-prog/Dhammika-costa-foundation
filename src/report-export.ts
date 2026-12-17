@@ -46,6 +46,7 @@ export type PaginatableSection =
       sectionIndex: number;
       heightPx: number;
       marginBottomPx: number;
+      keepWithNext?: boolean;
     }
   | {
       kind: 'table';
@@ -298,7 +299,8 @@ export function groupTableRowsForRowspan(rows: RowSpanInput[]): number[][] {
  * Computes exact DOM page breaks across report blocks and tables so:
  * - No table row or multi-year rowspan member block is ever sliced in half
  * - Table headers (<thead>) repeat cleanly on every continued page
- * - Table headers are never orphaned at the bottom of a page without at least one row group
+ * - Table headers and section banners (keepWithNext) are never orphaned at the bottom of a page
+ * - Page 1 never renders blank with only the report heading
  * - Trailing blank pages are never created
  */
 export function paginateReportSections(
@@ -326,12 +328,44 @@ export function paginateReportSections(
     usedHeight = 0;
   };
 
-  for (const section of sections) {
+  // Lookahead helper: computes total height of a keepWithNext chain plus the minimum first slice of the following section
+  const computeKeepChainMinHeight = (startIdx: number): number => {
+    let total = 0;
+    let idx = startIdx;
+    while (idx < sections.length) {
+      const s = sections[idx];
+      if (s.kind === 'block') {
+        const h = Math.max(0, s.heightPx);
+        if (h > 0) {
+          total += h + (s.keepWithNext ? Math.max(0, s.marginBottomPx) : 0);
+        }
+        if (!s.keepWithNext) {
+          break;
+        }
+        idx += 1;
+      } else {
+        if (s.rowGroups.length > 0) {
+          total += Math.max(0, s.theadHeightPx) + Math.max(0, s.rowGroups[0].heightPx);
+        }
+        break;
+      }
+    }
+    return total;
+  };
+
+  for (let sIdx = 0; sIdx < sections.length; sIdx += 1) {
+    const section = sections[sIdx];
+
     if (section.kind === 'block') {
       const h = Math.max(0, section.heightPx);
       if (h === 0) continue;
 
-      if (usedHeight > 0 && usedHeight + h > safeMaxHeight) {
+      const requiredHeight = section.keepWithNext ? computeKeepChainMinHeight(sIdx) : h;
+      const canBreak =
+        currentPage.items.length > 0 ||
+        (usedHeight > 0 && requiredHeight <= safeMaxHeight);
+
+      if (canBreak && usedHeight > 0 && usedHeight + requiredHeight > safeMaxHeight) {
         pushCurrentAndStartNext();
       }
       currentPage.items.push({
@@ -349,9 +383,15 @@ export function paginateReportSections(
 
     const theadH = Math.max(0, section.theadHeightPx);
     const firstGroupH = Math.max(0, section.rowGroups[0].heightPx);
+    const minTableStartH = theadH + firstGroupH;
 
     // Avoid stranding table header at the bottom of a page without its first atomic row group
-    if (usedHeight > 0 && usedHeight + theadH + firstGroupH > safeMaxHeight) {
+    // Never push away from Page 1 if no items have been placed yet and the table start exceeds a full page
+    const canBreakBeforeTable =
+      currentPage.items.length > 0 ||
+      (usedHeight > 0 && minTableStartH <= safeMaxHeight);
+
+    if (canBreakBeforeTable && usedHeight > 0 && usedHeight + minTableStartH > safeMaxHeight) {
       pushCurrentAndStartNext();
     }
 
@@ -609,19 +649,63 @@ export async function generateReportPdfBlob(
       headerHeightPx += m.height + m.marginBottom;
     }
 
-    const childElements = tableWrapper
-      ? (Array.from(tableWrapper.children).filter(
-          (node): node is HTMLElement => node instanceof HTMLElement
-        ) as HTMLElement[])
-      : [];
+    interface CollectedNode {
+      el: HTMLElement;
+      keepWithNext: boolean;
+    }
+
+    const collectPaginatableNodes = (container: HTMLElement): CollectedNode[] => {
+      const result: CollectedNode[] = [];
+      const rawChildren = Array.from(container.children).filter(
+        (node): node is HTMLElement => node instanceof HTMLElement
+      );
+
+      rawChildren.forEach((el, idx) => {
+        const style = window.getComputedStyle(el);
+        if (style.display === 'none' || style.visibility === 'hidden') return;
+        const rect = el.getBoundingClientRect();
+        if (rect.height <= 0.5 && rect.width <= 0.5) return;
+
+        if (el.tagName === 'TABLE') {
+          result.push({ el, keepWithNext: false });
+          return;
+        }
+
+        if (el.querySelector('table')) {
+          const nested = collectPaginatableNodes(el);
+          result.push(...nested);
+          return;
+        }
+
+        const nextSibling = rawChildren.slice(idx + 1).find((sib) => {
+          const s = window.getComputedStyle(sib);
+          return s.display !== 'none' && s.visibility !== 'hidden';
+        });
+        const looksLikeHeading =
+          el.dataset.keepWithNext === 'true' ||
+          (rect.height <= 120 &&
+            nextSibling !== undefined &&
+            (nextSibling.tagName === 'TABLE' ||
+              Boolean(nextSibling.querySelector('table')) ||
+              nextSibling.dataset.keepWithNext === 'true'));
+
+        result.push({ el, keepWithNext: looksLikeHeading });
+      });
+
+      return result;
+    };
+
+    const collectedNodes = tableWrapper ? collectPaginatableNodes(tableWrapper) : [];
+    const childElements: HTMLElement[] = collectedNodes.map((n) => n.el);
 
     const sections: PaginatableSection[] = [];
 
-    childElements.forEach((el, sectionIndex) => {
+    collectedNodes.forEach((node, sectionIndex) => {
+      const el = node.el;
       const isDataTable =
         el.tagName === 'TABLE' &&
         !el.classList.contains('grand-total-box') &&
-        el.querySelector('tbody');
+        Boolean(el.querySelector('tbody'));
 
       if (!isDataTable) {
         const metrics = getElementOuterHeight(el);
@@ -630,6 +714,7 @@ export async function generateReportPdfBlob(
           sectionIndex,
           heightPx: metrics.height,
           marginBottomPx: Math.min(metrics.marginBottom, 18),
+          keepWithNext: node.keepWithNext,
         });
         return;
       }
@@ -657,7 +742,7 @@ export async function generateReportPdfBlob(
       });
 
       const computed = window.getComputedStyle(tableEl);
-      const marginBottomPx = Math.min(parseFloat(computed.marginBottom) || 16, 18);
+      const marginBottomPx = Math.min(parseFloat(computed.marginBottom) || 14, 18);
 
       sections.push({
         kind: 'table',
@@ -696,6 +781,9 @@ export async function generateReportPdfBlob(
 
         if (item.kind === 'block') {
           const clonedBlock = sourceChild.cloneNode(true) as HTMLElement;
+          if (itemIdx === 0 && !plan.includeReportHeader) {
+            clonedBlock.style.marginTop = '0';
+          }
           if (isLastOnPage) {
             clonedBlock.style.marginBottom = '0';
           }
@@ -709,7 +797,7 @@ export async function generateReportPdfBlob(
         fragTable.style.width = '100%';
         fragTable.style.minWidth = '0';
         fragTable.style.marginTop = itemIdx === 0 && !plan.includeReportHeader ? '0' : '';
-        fragTable.style.marginBottom = isLastOnPage ? '0' : '16px';
+        fragTable.style.marginBottom = isLastOnPage ? '0' : '14px';
 
         const colgroup = origTable.querySelector('colgroup');
         if (colgroup) {
@@ -814,6 +902,49 @@ export async function generateReportPdfBlob(
         const sh = Math.min(batchCanvas.height - sy, Math.ceil(bounds.height * scaleY));
         if (sh <= 2) continue;
 
+        const rawHeightMm = (sh / batchCanvas.width) * contentWidthMm;
+
+        // If a single rendered page slightly exceeds A4 height (<= 6%), gently scale to fit;
+        // if it significantly exceeds A4 height, slice cleanly across full-width A4 pages so it NEVER shrinks into a thin needle.
+        if (rawHeightMm > contentHeightMm * 1.06) {
+          const sliceLayout = computePdfPageSlices(batchCanvas.width, sh, orientation, marginMm);
+          for (const slice of sliceLayout.slices) {
+            if (renderedPages > 0) {
+              pdf.addPage('a4', orientation);
+            }
+            scratchCanvas.width = batchCanvas.width;
+            scratchCanvas.height = slice.sourceHeight;
+            if (scratchCtx) {
+              scratchCtx.fillStyle = '#ffffff';
+              scratchCtx.fillRect(0, 0, scratchCanvas.width, scratchCanvas.height);
+              scratchCtx.drawImage(
+                batchCanvas,
+                0,
+                sy + slice.sourceY,
+                batchCanvas.width,
+                slice.sourceHeight,
+                0,
+                0,
+                batchCanvas.width,
+                slice.sourceHeight
+              );
+            }
+            const imgData = scratchCanvas.toDataURL('image/jpeg', 0.95);
+            pdf.addImage(
+              imgData,
+              'JPEG',
+              marginMm,
+              marginMm,
+              contentWidthMm,
+              slice.destHeightMm,
+              undefined,
+              'FAST'
+            );
+            renderedPages += 1;
+          }
+          continue;
+        }
+
         if (renderedPages > 0) {
           pdf.addPage('a4', orientation);
         }
@@ -836,7 +967,6 @@ export async function generateReportPdfBlob(
           );
         }
 
-        const rawHeightMm = (sh / batchCanvas.width) * contentWidthMm;
         let drawWidthMm = contentWidthMm;
         let drawHeightMm = rawHeightMm;
         if (drawHeightMm > contentHeightMm) {

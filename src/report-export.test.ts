@@ -182,6 +182,74 @@ test('paginateReportSections never orphans a table header at the bottom of a pag
   }
 });
 
+test('paginateReportSections keeps section banners attached to their following table and never leaves Page 1 blank', () => {
+  // Simulates Detailed + All Types: Report header (110px) + Banner (keepWithNext, 36px) + 12 group tables (each thead 45px + 3 rows of 30px = 135px) + Grand Total box (44px)
+  const sections: Parameters<typeof paginateReportSections>[0] = [
+    { kind: 'block', sectionIndex: 0, heightPx: 36, marginBottomPx: 8, keepWithNext: true },
+  ];
+  for (let i = 1; i <= 12; i++) {
+    sections.push({
+      kind: 'table',
+      sectionIndex: i,
+      theadHeightPx: 45,
+      marginBottomPx: 14,
+      rowGroups: [
+        { rowIndices: [0], heightPx: 30 },
+        { rowIndices: [1], heightPx: 30 },
+        { rowIndices: [2], heightPx: 30 },
+      ],
+    });
+  }
+  sections.push({ kind: 'block', sectionIndex: 13, heightPx: 44, marginBottomPx: 0 });
+
+  const pages = paginateReportSections(sections, 500, 110);
+  // Page 1 MUST contain the report header, the banner (section 0), AND at least the first table (section 1)
+  assert.equal(pages[0].includeReportHeader, true);
+  assert.ok(pages[0].items.length >= 2, 'Page 1 must not be blank or orphan the banner');
+  assert.equal(pages[0].items[0].sectionIndex, 0);
+  assert.equal(pages[0].items[1].sectionIndex, 1);
+  // Every page has content and total pages stays compact (around 4 pages for 12 tables)
+  assert.ok(pages.every((p) => p.items.length > 0));
+  assert.ok(pages.length >= 3 && pages.length <= 6);
+});
+
+test('paginateReportSections moves a keepWithNext banner to the next page when its following table cannot fit on the current page', () => {
+  // Page 1: header (100px) + Table 0 (thead 40 + 2 rows 80 + margin 14 = 134) => 234px used out of 300px (66px left).
+  // Next is Banner (keepWithNext: true, 36px + 8 margin = 44px) + Table 1 (thead 45 + first row 30 = 75px) => chain needs 119px > 66px.
+  // Banner MUST move together with Table 1 to Page 2 rather than sitting orphaned at the bottom of Page 1!
+  const pages = paginateReportSections(
+    [
+      {
+        kind: 'table',
+        sectionIndex: 0,
+        theadHeightPx: 40,
+        marginBottomPx: 14,
+        rowGroups: [
+          { rowIndices: [0], heightPx: 40 },
+          { rowIndices: [1], heightPx: 40 },
+        ],
+      },
+      { kind: 'block', sectionIndex: 1, heightPx: 36, marginBottomPx: 8, keepWithNext: true },
+      {
+        kind: 'table',
+        sectionIndex: 2,
+        theadHeightPx: 45,
+        marginBottomPx: 0,
+        rowGroups: [{ rowIndices: [0], heightPx: 30 }],
+      },
+    ],
+    300,
+    100
+  );
+
+  assert.equal(pages.length, 2);
+  assert.equal(pages[0].items.length, 1);
+  assert.equal(pages[0].items[0].sectionIndex, 0);
+  assert.equal(pages[1].items.length, 2);
+  assert.equal(pages[1].items[0].sectionIndex, 1);
+  assert.equal(pages[1].items[1].sectionIndex, 2);
+});
+
 test('classifyShareError distinguishes user cancellation from expired mobile gesture', () => {
   const abortErr = Object.assign(new Error('Share canceled'), { name: 'AbortError' });
   const gestureErr = Object.assign(new Error('Must be handling a user gesture'), {
